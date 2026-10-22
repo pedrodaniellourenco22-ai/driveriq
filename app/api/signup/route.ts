@@ -49,7 +49,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, userId: user.id }, { status: 201 });
   } catch (error: any) {
-    console.error('Signup error:', error);
+    // Log only the error type: the full error may contain request data.
+    console.error('Signup error:', error?.name ?? 'unknown');
     return NextResponse.json({ error: 'Ocorreu um erro. Tente novamente.' }, { status: 500 });
   }
 }
