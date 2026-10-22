@@ -21,8 +21,12 @@ export class CostItemsRepository {
     if (!userId) throw new Error('CostItemsRepository requires an authenticated userId');
   }
 
-  async findAll(): Promise<CostItem[]> {
-    return prisma.costItem.findMany({ where: { userId: this.userId }, orderBy: { createdAt: 'desc' } });
+  async findAll(filter: { demo?: boolean } = {}) {
+    return prisma.costItem.findMany({
+      where: { userId: this.userId, isDemo: filter.demo },
+      include: { vehicle: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async findById(id: string): Promise<CostItem | null> {
@@ -30,12 +34,12 @@ export class CostItemsRepository {
   }
 
   async create(data: CostItemInput): Promise<CostItem> {
-    await assertVehicleOwned(prisma, this.userId, data.vehicleId);
+    await assertVehicleOwned(prisma, this.userId, data.vehicleId, { demo: false });
     return prisma.costItem.create({ data: { ...data, userId: this.userId } });
   }
 
   async update(id: string, data: Partial<CostItemInput>): Promise<CostItem | null> {
-    await assertVehicleOwned(prisma, this.userId, data.vehicleId);
+    await assertVehicleOwned(prisma, this.userId, data.vehicleId, { demo: false });
     const { count } = await prisma.costItem.updateMany({ where: { id, userId: this.userId }, data });
     return count === 0 ? null : this.findById(id);
   }

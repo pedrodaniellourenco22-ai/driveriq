@@ -11,23 +11,26 @@ export class OwnershipError extends Error {
   }
 }
 
+/** demo: when set, the referenced record must have this DEMO flag, so real and DEMO data never mix. */
+export type RefOptions = { demo?: boolean };
+
 type Db = Pick<PrismaClient, 'vehicle' | 'shift' | 'platform' | 'importBatch'>;
 
-export async function assertVehicleOwned(db: Db, userId: string, vehicleId: string | null | undefined) {
+export async function assertVehicleOwned(db: Db, userId: string, vehicleId: string | null | undefined, opts: RefOptions = {}) {
   if (vehicleId == null) return;
-  const found = await db.vehicle.findFirst({ where: { id: vehicleId, userId }, select: { id: true } });
+  const found = await db.vehicle.findFirst({ where: { id: vehicleId, userId, isDemo: opts.demo }, select: { id: true } });
   if (!found) throw new OwnershipError('Veículo');
 }
 
-export async function assertShiftOwned(db: Db, userId: string, shiftId: string | null | undefined) {
+export async function assertShiftOwned(db: Db, userId: string, shiftId: string | null | undefined, opts: RefOptions = {}) {
   if (shiftId == null) return;
-  const found = await db.shift.findFirst({ where: { id: shiftId, userId }, select: { id: true } });
+  const found = await db.shift.findFirst({ where: { id: shiftId, userId, isDemo: opts.demo }, select: { id: true } });
   if (!found) throw new OwnershipError('Turno');
 }
 
-export async function assertPlatformOwned(db: Db, userId: string, platformId: string | null | undefined) {
+export async function assertPlatformOwned(db: Db, userId: string, platformId: string | null | undefined, opts: RefOptions = {}) {
   if (platformId == null) return;
-  const found = await db.platform.findFirst({ where: { id: platformId, userId }, select: { id: true } });
+  const found = await db.platform.findFirst({ where: { id: platformId, userId, isDemo: opts.demo }, select: { id: true } });
   if (!found) throw new OwnershipError('Plataforma');
 }
 

@@ -18,9 +18,9 @@ export class VehiclesRepository {
     if (!userId) throw new Error('VehiclesRepository requires an authenticated userId');
   }
 
-  async findAll(): Promise<Vehicle[]> {
+  async findAll(filter: { demo?: boolean } = {}): Promise<Vehicle[]> {
     return prisma.vehicle.findMany({
-      where: { userId: this.userId },
+      where: { userId: this.userId, isDemo: filter.demo },
       orderBy: { createdAt: 'desc' },
     });
   }
