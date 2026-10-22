@@ -1,0 +1,296 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/driveriq/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum Source {
+  imported
+  manual
+  calculated
+  estimated
+  unknown
+}
+
+enum FuelType {
+  electric
+  hybrid
+  petrol
+  diesel
+}
+
+enum CostKind {
+  fixed
+  variable
+}
+
+enum CostPeriod {
+  per_day
+  per_week
+  per_month
+  per_year
+  per_km
+  one_off
+}
+
+enum ShiftStatus {
+  active
+  completed
+  cancelled
+}
+
+enum ImportStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String    @map("password_hash")
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  profile       Profile?
+  platforms     Platform[]
+  vehicles      Vehicle[]
+  costItems     CostItem[]
+  shifts        Shift[]
+  importBatches ImportBatch[]
+  importMappings ImportMapping[]
+  accounts      Account[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique @map("user_id")
+  displayName String?  @map("display_name")
+  locale      String   @default("pt-PT")
+  currency    String   @default("EUR")
+  timezone    String   @default("Europe/Lisbon")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Platform {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  name      String
+  isCustom  Boolean  @default(false) @map("is_custom")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trips Trip[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("platforms")
+}
+
+model Vehicle {
+  id                    String   @id @default(cuid())
+  userId                String   @map("user_id")
+  name                  String
+  fuelType              FuelType @map("fuel_type")
+  consumptionPer100km   Int?     @map("consumption_per_100km") // Wh or ml
+  energyCostDefault     Int?     @map("energy_cost_default") // cents per kWh or litre
+  active                Boolean  @default(true)
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  costItems CostItem[]
+  shifts    Shift[]
+
+  @@index([userId])
+  @@map("vehicles")
+}
+
+model CostItem {
+  id        String     @id @default(cuid())
+  userId    String     @map("user_id")
+  vehicleId String?    @map("vehicle_id")
+  category  String
+  costKind  CostKind   @map("cost_kind")
+  amountCents Int      @map("amount_cents")
+  period    CostPeriod
+  source    Source     @default(manual)
+  validFrom DateTime?  @map("valid_from")
+  validTo   DateTime?  @map("valid_to")
+  notes     String?
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([vehicleId])
+  @@map("cost_items")
+}
+
+model Shift {
+  id             String      @id @default(cuid())
+  userId         String      @map("user_id")
+  vehicleId      String?     @map("vehicle_id")
+  startedAt      DateTime    @map("started_at")
+  endedAt        DateTime?   @map("ended_at")
+  odometerStartM Int?        @map("odometer_start_m") // metres
+  odometerEndM   Int?        @map("odometer_end_m")   // metres
+  status         ShiftStatus @default(active)
+  notes          String?
+  isDemo         Boolean     @default(false) @map("is_demo")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle    Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  trips      Trip[]
+  shiftCosts ShiftCost[]
+
+  @@index([userId, startedAt])
+  @@index([vehicleId])
+  @@map("shifts")
+}
+
+model Trip {
+  id              String    @id @default(cuid())
+  userId          String    @map("user_id")
+  shiftId         String?   @map("shift_id")
+  platformId      String?   @map("platform_id")
+  startedAt       DateTime  @map("started_at")
+  endedAt         DateTime? @map("ended_at")
+  distanceM       Int?      @map("distance_m") // passenger-trip distance in metres
+  grossFareCents  Int?      @map("gross_fare_cents")
+  tipsCents       Int?      @map("tips_cents")
+  platformFeeCents Int?     @map("platform_fee_cents") // null = unknown
+  tollsCents      Int?      @map("tolls_cents")        // null = unknown
+  originLat       Float?    @map("origin_lat")
+  originLng       Float?    @map("origin_lng")
+  originLabel     String?   @map("origin_label")
+  destLat         Float?    @map("dest_lat")
+  destLng         Float?    @map("dest_lng")
+  destLabel       String?   @map("dest_label")
+  importBatchId   String?   @map("import_batch_id")
+  externalRef     String?   @map("external_ref")
+  source          Source    @default(manual)
+  isDemo          Boolean   @default(false) @map("is_demo")
+  originalValues  Json?     @map("original_values") // preserves imported values before user corrections
+  fingerprint     String?   // hash for duplicate detection
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  shift       Shift?       @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  platform    Platform?    @relation(fields: [platformId], references: [id], onDelete: SetNull)
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, startedAt])
+  @@index([shiftId])
+  @@index([platformId])
+  @@index([importBatchId])
+  @@map("trips")
+}
+
+model ShiftCost {
+  id          String   @id @default(cuid())
+  shiftId     String   @map("shift_id")
+  userId      String   @map("user_id")
+  category    String
+  amountCents Int      @map("amount_cents")
+  source      Source   @default(manual)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@index([shiftId])
+  @@index([userId])
+  @@map("shift_costs")
+}
+
+model ImportBatch {
+  id          String       @id @default(cuid())
+  userId      String       @map("user_id")
+  filename    String
+  status      ImportStatus @default(pending)
+  rowCount    Int          @default(0) @map("row_count")
+  imported    Int          @default(0)
+  skipped     Int          @default(0)
+  errored     Int          @default(0)
+  summaryJson Json?        @map("summary_json")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trips Trip[]
+
+  @@index([userId])
+  @@map("import_batches")
+}
+
+model ImportMapping {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  name        String
+  mappingJson Json     @map("mapping_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("import_mappings")
+}

@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* DriverIQ dark-first palette */
+    --background: 210 30% 5%;        /* #0B0F14 */
+    --foreground: 210 40% 93%;       /* #EAF0F7 */
+    --card: 210 25% 10%;             /* #121820 */
+    --card-foreground: 210 40% 93%;
+    --popover: 210 25% 10%;
+    --popover-foreground: 210 40% 93%;
+    --primary: 168 72% 53%;          /* #2DE2C4 teal accent */
+    --primary-foreground: 210 30% 5%;
+    --secondary: 210 20% 14%;        /* #1A222D */
+    --secondary-foreground: 210 40% 93%;
+    --muted: 210 20% 14%;
+    --muted-foreground: 210 20% 62%; /* #8FA0B5 */
+    --accent: 168 72% 53%;
+    --accent-foreground: 210 30% 5%;
+    --destructive: 0 72% 68%;        /* #FF5C6C */
+    --destructive-foreground: 0 0% 18%;
+    --border: 210 22% 20%;           /* #263040 */
+    --input: 210 22% 20%;
+    --ring: 168 72% 53%;
+    --radius: 0.75rem;
+
+    /* DriverIQ semantic tokens */
+    --diq-positive: 141 60% 55%;     /* #3DDC84 */
+    --diq-warning: 36 100% 56%;      /* #FFB020 */
+    --diq-negative: 0 72% 68%;       /* #FF5C6C */
+    --diq-estimated: 36 100% 56%;    /* amber for estimates */
+    --diq-surface-raised: 210 20% 16%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'tnum' on, 'lnum' on; /* tabular numerals */
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Focus visible */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Touch targets */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Provenance visual styles */
+.data-estimated {
+  border-style: dashed;
+  border-color: hsl(var(--diq-warning));
+}
+.data-unknown {
+  color: hsl(var(--muted-foreground));
+}
