@@ -64,6 +64,8 @@ model User {
   vehicles      Vehicle[]
   costItems     CostItem[]
   shifts        Shift[]
+  trips         Trip[]
+  shiftCosts    ShiftCost[]
   importBatches ImportBatch[]
   importMappings ImportMapping[]
   accounts      Account[]
@@ -229,11 +231,13 @@ model Trip {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   shift       Shift?       @relation(fields: [shiftId], references: [id], onDelete: SetNull)
   platform    Platform?    @relation(fields: [platformId], references: [id], onDelete: SetNull)
   importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
-  @@unique([userId, fingerprint])
+  // Not unique: potential duplicates are flagged for the user to review, never rejected silently.
+  @@index([userId, fingerprint])
   @@index([userId, startedAt])
   @@index([shiftId])
   @@index([platformId])
@@ -251,6 +255,7 @@ model ShiftCost {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
 
   @@index([shiftId])
