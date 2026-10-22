@@ -127,6 +127,7 @@ model Platform {
   userId    String   @map("user_id")
   name      String
   isCustom  Boolean  @default(false) @map("is_custom")
+  isDemo    Boolean  @default(false) @map("is_demo")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -146,6 +147,7 @@ model Vehicle {
   consumptionPer100km   Int?     @map("consumption_per_100km") // Wh or ml
   energyCostDefault     Int?     @map("energy_cost_default") // cents per kWh or litre
   active                Boolean  @default(true)
+  isDemo                Boolean  @default(false) @map("is_demo")
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
@@ -169,6 +171,7 @@ model CostItem {
   validFrom DateTime?  @map("valid_from")
   validTo   DateTime?  @map("valid_to")
   notes     String?
+  isDemo    Boolean    @default(false) @map("is_demo")
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
 
@@ -252,6 +255,7 @@ model ShiftCost {
   category    String
   amountCents Int      @map("amount_cents")
   source      Source   @default(manual)
+  isDemo      Boolean  @default(false) @map("is_demo")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
