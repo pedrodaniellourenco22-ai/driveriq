@@ -1,25 +1,41 @@
 # DriverIQ — Architecture
 
-See `/home/ubuntu/driveriq_architecture.md` for the full approved proposal.
+Next.js (App Router) + React + TypeScript, PostgreSQL via Prisma, Auth.js v5.
 
 ## Layers
 
-1. **UI** (`app/`, `components/`) — thin, composes features
-2. **Domain** (`src/domain/`) — pure TypeScript, all calculations, fully tested
-3. **Server** (`src/server/`) — auth, user-scoped repositories
-4. **Database** — PostgreSQL via Prisma ORM
+1. **UI** (`app/`, `components/`) — thin, composes features. Never calculates money.
+2. **Domain** (`domain/`) — pure TypeScript, all calculations, fully tested. No React, no database, no network.
+3. **Server** (`server/auth/`, `server/db/`) — session helpers and user-scoped repositories.
+4. **Database** — PostgreSQL via Prisma (`prisma/schema.prisma`, `prisma/migrations/`).
 
-Layers only talk downward. The domain layer has no React, no database, no network.
+Layers only talk downward.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `app/(auth)/entrar`, `registar` | Login and signup |
+| `app/(app)/…` | Protected area: painel, turno, viagens, analises, mapa, custos, relatorios, importar, definicoes |
+| `app/api/` | Route handlers (auth, signup, vehicles) |
+| `domain/` | Money helpers and domain types (finance, quality, shifts arrive in Phase 2) |
+| `importers/core/` | Importer interface; `uber/` and `bolt/` stay empty until real export samples exist |
+| `server/auth/session.ts` | `requireUserId()` / `getSessionUserId()` |
+| `server/db/` | User-scoped repositories and ownership checks |
+| `components/data/` | DataBadge, DemoBanner, InsufficientData |
+| `components/layouts/` | AppShell (desktop sidebar, mobile bottom nav + "Mais") |
+| `i18n/pt-PT.ts` | All user-facing text and pt-PT formatters |
+| `tests/` | Vitest unit and isolation tests |
+| `docs/` | Architecture, database, security, testing, finance definitions |
 
 ## Data isolation
 
-Every database table has `user_id`. All access goes through repositories that require an authenticated `userId` derived from the server session. Client-supplied user IDs are never trusted.
+See `docs/security.md`. Every user-owned table has `user_id`; all access goes through repositories that
+take the session user id; referenced ids are checked for ownership.
 
-## Key conventions
+## Conventions
 
-- Money: integer cents (`amount_cents`)
-- Distance: metres (`distance_m`)
-- Duration: seconds
-- All user-facing text: `src/i18n/pt-PT.ts`
-- Provenance: `Source` enum (imported, manual, calculated, estimated, unknown)
-- NULL = unknown, never 0
+- Money: integer cents. Distance: metres. Duration: seconds.
+- `NULL` = unknown, never 0.
+- Provenance: `Source` enum (imported, manual, calculated, estimated, unknown) — row level for now.
+  Field-level provenance is an open decision for Phase 2 (see `docs/finance-definitions.md`).

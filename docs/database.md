@@ -1,32 +1,40 @@
 # DriverIQ — Database
 
-## Schema overview
+PostgreSQL via Prisma. `prisma/schema.prisma` is the source of truth.
 
-See `prisma/schema.prisma` for the source of truth.
-
-Key tables: users, profiles, platforms, vehicles, cost_items, shifts, trips, shift_costs, import_batches, import_mappings.
+Tables: users, accounts, sessions, profiles, platforms, vehicles, cost_items, shifts, trips,
+shift_costs, import_batches, import_mappings.
 
 ## Migrations
 
-Using `prisma db push` for schema sync (Phase 0). Versioned migrations will be added in Phase 1.
-
-## Export and restore (standard PostgreSQL)
+Versioned migrations live in `prisma/migrations/` and are committed.
 
 ```bash
-# Export
-pg_dump --no-owner --no-acl $DATABASE_URL > driveriq_backup.sql
-
-# Restore to another PostgreSQL
-psql $NEW_DATABASE_URL < driveriq_backup.sql
+npm run db:migrate -- --name <change>   # development: create and apply a migration
+npm run db:deploy                      # production / CI: apply pending migrations
 ```
 
-## Migrating to Supabase or external PostgreSQL
+Never use `prisma db push` against a shared or production database.
 
-1. Create a new PostgreSQL database (e.g. on Supabase)
-2. Export with `pg_dump` as above
-3. Restore to the new database
-4. Update `DATABASE_URL` in `.env`
-5. Run `npx prisma generate`
-6. Optionally add RLS policies for Supabase (`user_id = auth.uid()`)
+## Design notes
 
-The schema uses standard PostgreSQL types and enums only. No proprietary extensions.
+- Every user-owned table has `user_id` with a foreign key to `users` and `ON DELETE CASCADE`.
+- `trips.fingerprint` is **indexed, not unique**: potential duplicates are kept and flagged for the
+  user to review (Phase 3), never rejected or merged silently.
+- Money in integer cents, distance in metres. `NULL` means unknown, never 0.
+
+## Export and restore (standard PostgreSQL tools)
+
+```bash
+pg_dump --no-owner --no-acl --format=custom "$DATABASE_URL" -f driveriq.dump
+pg_restore --no-owner --no-acl -d "$NEW_DATABASE_URL" driveriq.dump
+```
+
+## Moving to Supabase or another PostgreSQL
+
+1. Create the new database.
+2. Either restore a dump (above) or run `npm run db:deploy` against it for an empty schema.
+3. Update `DATABASE_URL`.
+4. Optionally add RLS policies as a second isolation layer (see `docs/security.md`).
+
+The schema uses only standard PostgreSQL types and enums. No proprietary extensions.

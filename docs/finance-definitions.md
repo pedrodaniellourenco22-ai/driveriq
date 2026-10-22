@@ -15,6 +15,18 @@ These definitions are approved but **not yet implemented** (Phase 2).
 
 Requires: platform fees + energy/fuel recorded, and fixed vehicle costs (insurance, rental or depreciation, IUC, maintenance) configured. If any required category is missing, no net profit is displayed.
 
+## Open decisions (before Phase 2)
+
+- **Fare definition.** `trips.gross_fare_cents` must state whether it is the fare *before* or *after*
+  platform commission. Platforms may report this differently, so the meaning must be stored per source,
+  not assumed.
+- **"Lucro líquido" label.** Not shown anywhere until the accounting definition and completeness
+  requirements are confirmed by the product owner.
+- **Field-level provenance.** Row-level `source` exists today. Decide between a `field_provenance` table
+  and per-field source columns for key values (fare, fee, distance, times).
+- **Fixed-cost allocation.** Document how fixed costs are spread across days, shifts and kilometres so
+  they are never counted twice.
+
 ## Rules
 
 - Money is stored as integer cents, never floats.
