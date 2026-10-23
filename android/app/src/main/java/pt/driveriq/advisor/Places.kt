@@ -22,6 +22,8 @@ class PlaceIndex(places: List<PostalPlace>) {
 
     val size: Int get() = byCode.size
 
+    fun all(): Collection<PostalPlace> = byCode.values
+
     fun fromAddress(address: String?): PostalPlace? = address?.let { cp7.find(it) }?.let { byCode[it.groupValues[1]] }
 
     fun nearest(lat: Double, lng: Double, maxKm: Double = 1.5): PostalPlace? {

@@ -92,6 +92,43 @@ class MainActivity : Activity() {
             refresh()
         })
 
+        col.addView(text("As tuas regras", 18f, Color.WHITE))
+        val euros = { cents: Int -> if (cents > 0) String.format("%.2f", cents / 100.0).replace('.', ',') else "" }
+        val cents = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0 }
+        col.addView(text("Mínimos (0 ou vazio = sem mínimo). Por defeito: as tuas 10% piores viagens. Abaixo disto fica vermelho, exceto em dia fraco.", 13f, Color.parseColor("#9CA3AF")))
+        val minKm = input("Mínimo €/km, ex. 0,43", true, euros(prefs.minPerKmCents))
+        val minHour = input("Mínimo €/hora, ex. 12,80", true, euros(prefs.minPerHourCents))
+        col.addView(minKm)
+        col.addView(minHour)
+        col.addView(text("Regresso a casa: a partir desta hora, contam os km que a proposta te poupa (ou acrescenta) até casa.", 13f, Color.parseColor("#9CA3AF")))
+        val home = input("Casa (morada ou código postal), ex. 2840 Seixal", false, prefs.homeAddress)
+        val homeFrom = input("A partir das (vazio = desligado), ex. 18:30", false, prefs.homeFrom)
+        col.addView(home)
+        col.addView(homeFrom)
+        col.addView(text("Objetivo do dia: perto dele (90%), as zonas sem retorno descem um nível.", 13f, Color.parseColor("#9CA3AF")))
+        val goal = input("Objetivo do dia em € (vazio = desligado), ex. 150", true, euros(prefs.dailyGoalCents))
+        col.addView(goal)
+        col.addView(button("Guardar regras") {
+            prefs.minPerKmCents = cents(minKm)
+            prefs.minPerHourCents = cents(minHour)
+            prefs.homeAddress = home.text.toString().trim()
+            prefs.homeFrom = homeFrom.text.toString().trim()
+            prefs.dailyGoalCents = cents(goal)
+            refresh()
+        })
+        col.addView(Switch(this).apply {
+            text = "Vibrar com o conselho (verde: 1 curta · amarelo: 2 curtas · vermelho: 1 longa)"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.vibrate
+            setOnCheckedChangeListener { _, v -> prefs.vibrate = v }
+        })
+        col.addView(Switch(this).apply {
+            text = "Som com o conselho"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.sound
+            setOnCheckedChangeListener { _, v -> prefs.sound = v }
+        })
+
         col.addView(text("O dia de hoje", 18f, Color.WHITE))
         col.addView(text("Automático: compara as propostas da última hora e o €/km com o teu normal a esta hora (aprende em ~3 dias). Num dia fraco as esperas contam mais, e uma viagem longa bem paga passa mais facilmente a verde.", 13f, Color.parseColor("#9CA3AF")))
         val dayNow = text("", 14f)

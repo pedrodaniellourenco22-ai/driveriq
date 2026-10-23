@@ -88,4 +88,18 @@ class AdviceCardSnapshotTest {
         screen(view("verde", false, 2000, 1.5, 24.0, 69.0, "09:09", "Campo de Ourique", "Lisboa",
             forecast(2592, 0.417, 0.7925, 0.0845, 11.5, listOf("Lisboa" to 0.5955, "Amadora" to 0.143, "Oeiras" to 0.1), "rua", 65), 1789, diaNormal), expanded = true),
     )
+
+    @Test
+    fun regressoACasa_comparaBolt() = paparazzi.snapshot(
+        screen(
+            view("amarelo", false, 1300, 1.5, 21.0, 35.0, "19:05", "Seixal, Arrentela e Aldeia de Paio Pires", "Seixal",
+                forecast(1501, 0.224, 0.4555, 0.306, 25.0, listOf("Seixal" to 0.68, "Almada" to 0.24), "rua", 8), 1500, diaNormal)
+                .copy(
+                    verdict = Verdict("verde", 380, listOf(Note("Regresso a casa: ficas a 3 km de casa (poupas 2,79 €)", false), Note("⚡ Tarifa dinâmica nesta proposta", false))),
+                    earnedTodayCents = 13240,
+                    goalCents = 15000,
+                    other = OtherOffer("bolt", 120),
+                ),
+        ),
+    )
 }

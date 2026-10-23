@@ -15,6 +15,8 @@ data class ParsedOffer(
     val tripKm: Double?,
     val pickupAddress: String?,
     val destinationAddress: String?,
+    /** The offer shows dynamic pricing ("Tarifa dinâmica", surge). */
+    val surge: Boolean = false,
 ) {
     /** Identity of the offer on screen, to avoid recomputing while it stays visible. */
     val signature: String get() = "$platform|$earningsCents|$tripMin|$tripKm|$destinationAddress"
@@ -31,6 +33,7 @@ object OfferParser {
     private val kmThenMin = Regex("""$NUM\s?km\s*[)·•,\-–]?\s*(?:(\d+)\s?h\s?)?(\d+)\s?min""", RegexOption.IGNORE_CASE)
     private val accept = Regex("""\b(aceitar|accept|corresponder|match)\b""", RegexOption.IGNORE_CASE)
     private val tripWord = Regex("""\b(viagem|trip|destino|ride)\b""", RegexOption.IGNORE_CASE)
+    private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)""", RegexOption.IGNORE_CASE)
     private val postal = Regex("""\b\d{4}-\d{3}\b""")
 
     private fun num(s: String) = s.replace(',', '.').toDouble()
@@ -87,6 +90,7 @@ object OfferParser {
             tripKm = trip?.km,
             pickupAddress = if (addresses.size >= 2) addresses.first() else null,
             destinationAddress = addresses.lastOrNull(),
+            surge = clean.any { surgeWords.containsMatchIn(it) },
         )
     }
 }

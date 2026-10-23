@@ -146,13 +146,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     fun build(v: AdviceView, expanded: Boolean, onTap: () -> Unit): View {
         val a = v.advice
         val o = v.offer
-        val (label, accent, accentBg) = when (a.light) {
+        val light = v.verdict?.light ?: a.light
+        val (label, accent, accentBg) = when (light) {
             "verde" -> Triple("✓  Compensa", C.green, C.greenBg)
             "amarelo" -> Triple("≈  No limite", C.yellow, C.yellowBg)
             "vermelho" -> Triple("✕  Não compensa", C.red, C.redBg)
             else -> Triple("?  Sem dados suficientes", C.muted, C.grayBg)
         }
-        val gain = a.accept.net50 - a.decline.net50
+        val gain = v.verdict?.gainCents ?: (a.accept.net50 - a.decline.net50)
         val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
         val hours = v.offerMin / 60.0
         val dest = v.destination?.let { d ->
@@ -178,6 +179,17 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 },
                 text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 22f, accent, bold = true),
             ))
+            // The driver's rules and the other platform, when they say something
+            for (n in v.verdict?.notes.orEmpty()) below(text(n.text, 13f, if (n.warn) C.amber else C.muted, bold = n.warn), 6)
+            v.other?.let { other ->
+                val diff = gain - other.gainCents
+                val name = other.platform.replaceFirstChar { it.uppercase() }
+                below(
+                    if (diff >= 0) text("Melhor do que a proposta $name (+${Engine.eur(diff)})", 13f, C.green, bold = true)
+                    else text("A proposta $name era melhor (+${Engine.eur(-diff)})", 13f, C.amber, bold = true),
+                    6,
+                )
+            }
 
             // The offer: value, €/km and €/h in big numbers, then time, distance, destination
             divider(10)
@@ -214,6 +226,9 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 }
                 below(spread(section("Hoje"), text(d.label, 14f, color, bold = true)), 8)
                 below(text(d.detail, 12f, C.muted), 3)
+                v.earnedTodayCents?.let { e ->
+                    below(text("Ganhos hoje ${Engine.eur(e.toLong())}" + if (v.goalCents > 0) " de ${Engine.eur(v.goalCents.toLong())} (${(e * 100 / v.goalCents)}%)" else "", 13f, C.text), 3)
+                }
             }
 
             // Details, after a tap

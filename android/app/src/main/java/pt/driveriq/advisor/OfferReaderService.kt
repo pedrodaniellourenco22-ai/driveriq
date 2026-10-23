@@ -21,6 +21,8 @@ class OfferReaderService : AccessibilityService() {
     private var pendingPackage: String? = null
     private val scan = Runnable { scanNow() }
     private val dismissIfGone = Runnable { if (lastSignature == null) card.dismiss() }
+    /** Last offer per platform: when it was seen and its gain over staying (to compare Uber and Bolt). */
+    private val lastByPlatform = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Long>>()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -51,6 +53,8 @@ class OfferReaderService : AccessibilityService() {
         }
         val parsed = OfferParser.parse(platform, texts)
         val prefs = Prefs(this)
+        // Home screens show today's earnings: remember them for the daily goal.
+        if (parsed == null) TodayEarnings.parse(texts)?.let { cents -> worker.post { TodayEarnings.remember(this, platform, cents) } }
         if (prefs.captureMode) {
             // Save screens that look like offers (an amount and a time/distance), once each.
             val key = texts.joinToString("|")
@@ -73,8 +77,15 @@ class OfferReaderService : AccessibilityService() {
         worker.post { DayMeter.record(this, parsed) }
         if (!prefs.overlayEnabled) return
         worker.post {
-            val view = Engine.advise(this, parsed) ?: return@post
+            val advised = Engine.advise(this, parsed) ?: return@post
+            // An offer from the other app seen in the last 30 s: say which one is better.
+            val now = System.currentTimeMillis()
+            val other = lastByPlatform.entries.firstOrNull { it.key != platform && now - it.value.first < 30_000 }?.let { OtherOffer(it.key, it.value.second) }
+            val view = advised.copy(other = other)
+            val verdict = view.verdict
+            lastByPlatform[platform] = now to (verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50))
             card.show(view)
+            Feedback.signal(this, verdict?.light ?: view.advice.light, prefs.vibrate, prefs.sound)
         }
     }
 

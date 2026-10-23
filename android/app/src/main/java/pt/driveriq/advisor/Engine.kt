@@ -21,6 +21,30 @@ class Prefs(context: Context) {
     var dayMode: String
         get() = p.getString("dayMode", "auto") ?: "auto"
         set(v) = p.edit().putString("dayMode", v).apply()
+    /** Minimums in cents (0 = off); defaults are the driver's 10% worst trips. */
+    var minPerKmCents: Int
+        get() = p.getInt("minPerKm", 43)
+        set(v) = p.edit().putInt("minPerKm", v).apply()
+    var minPerHourCents: Int
+        get() = p.getInt("minPerHour", 1280)
+        set(v) = p.edit().putInt("minPerHour", v).apply()
+    /** Home (address or postal code) and the time the way home starts ("18:30"; empty = off). */
+    var homeAddress: String
+        get() = p.getString("home", "2840 Seixal") ?: ""
+        set(v) = p.edit().putString("home", v).apply()
+    var homeFrom: String
+        get() = p.getString("homeFrom", "") ?: ""
+        set(v) = p.edit().putString("homeFrom", v).apply()
+    /** Daily earnings goal in cents (0 = off). */
+    var dailyGoalCents: Int
+        get() = p.getInt("goal", 0)
+        set(v) = p.edit().putInt("goal", v).apply()
+    var vibrate: Boolean
+        get() = p.getBoolean("vibrate", true)
+        set(v) = p.edit().putBoolean("vibrate", v).apply()
+    var sound: Boolean
+        get() = p.getBoolean("sound", false)
+        set(v) = p.edit().putBoolean("sound", v).apply()
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()
@@ -37,7 +61,17 @@ data class AdviceView(
     val arrival: java.time.LocalTime,
     /** How today is going (offers per hour and €/km against the usual). */
     val day: DayView? = null,
+    /** The verdict after the driver's own rules (minimums, way home, goal), with its remarks. */
+    val verdict: Verdict? = null,
+    /** Earnings today (both apps) and the goal, in cents, when known. */
+    val earnedTodayCents: Int? = null,
+    val goalCents: Int = 0,
+    /** The other platform's offer seen just before, to compare. */
+    val other: OtherOffer? = null,
 )
+
+/** An offer from the other platform seen a moment ago: its platform and gain over staying. */
+data class OtherOffer(val platform: String, val gainCents: Long)
 
 /** Loads the model copied from the PC and turns a parsed offer into advice. */
 object Engine {
@@ -166,7 +200,33 @@ object Engine {
             opts,
         )
         val arrival = java.time.LocalTime.now(Zones.LISBON).plusMinutes(Math.round(pickupMin + tripMin))
-        return AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival, day)
+        val base = AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival, day)
+        val earned = TodayEarnings.today(context)
+        val now = java.time.LocalTime.now(Zones.LISBON)
+        val verdict = Rules.apply(base, rules(context, prefs), now.hour * 60 + now.minute, earned, offer.surge)
+        return base.copy(verdict = verdict, earnedTodayCents = earned, goalCents = prefs.dailyGoalCents)
+    }
+
+    @Volatile private var homeCache: Pair<String, Located?>? = null
+
+    /** Home from an address or just a postal code area ("2840 Seixal": centre of the known codes there). */
+    private fun locateHome(context: Context, address: String): Located? {
+        if (address.isBlank()) return null
+        val found = locate(context, if (address.contains(',')) address else "x, $address")
+        if (found?.lat != null) return found
+        val cp4 = Regex("""\b(\d{4})\b""").find(address)?.groupValues?.get(1) ?: return found
+        val inArea = model(context)?.places?.all()?.filter { it.cp7.startsWith("$cp4-") }.orEmpty()
+        if (inArea.isEmpty()) return found
+        val zone = found?.zone ?: zones(context)?.fromAddress("x, ${inArea[0].cp7} ${inArea[0].concelho ?: ""}") ?: return found
+        return Located(zone, inArea.map { it.lat }.average(), inArea.map { it.lng }.average(), null)
+    }
+
+    /** The driver's rules from the settings (home is looked up once per address). */
+    fun rules(context: Context, prefs: Prefs = Prefs(context)): DriverRules {
+        val address = prefs.homeAddress.trim()
+        val home = homeCache?.takeIf { it.first == address }?.second ?: locateHome(context, address).also { homeCache = address to it }
+        val from = Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeFrom.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+        return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.dailyGoalCents)
     }
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */
