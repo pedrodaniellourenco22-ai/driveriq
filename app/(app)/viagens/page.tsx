@@ -23,6 +23,8 @@ export default async function ViagensPage({ searchParams }: { searchParams: Sear
     ctx.demo ? [] : new ShiftsRepository(ctx.userId).findAll({ demo: false, take: 10 }),
   ]);
 
+  const now = new Date();
+
   // Group by Lisbon calendar day, newest first (trips are already sorted).
   const days = new Map<string, typeof trips>();
   for (const t of trips) {
@@ -41,7 +43,7 @@ export default async function ViagensPage({ searchParams }: { searchParams: Sear
             <TripFields
               platforms={platforms}
               shifts={recentShifts.map((s) => ({ id: s.id, label: `${formatDate(s.startedAt)} ${formatTime(s.startedAt)}` }))}
-              defaultStart={new Date()}
+              defaultStart={now}
             />
           </ActionForm>
         </Disclosure>

@@ -153,7 +153,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
                     {sh.isDemo && <DemoTag />}
                   </span>
                   <span className="text-sm text-muted-foreground tabular-nums">
-                    {sh._count.trips} viagens · {sh.endedAt ? formatDuration(shiftDurationSeconds(sh.startedAt, sh.endedAt)) : 'em curso'}
+                    {sh._count.trips} {sh._count.trips === 1 ? 'viagem' : 'viagens'} ·{sh.endedAt ? formatDuration(shiftDurationSeconds(sh.startedAt, sh.endedAt)) : 'em curso'}
                   </span>
                 </Link>
               ))}
