@@ -18,6 +18,21 @@ Para uma proposta com valor `V`, tempo até à recolha `t_recolha`, duração da
 - Compara com a referência do motorista (a sua média recente ou um objetivo que define) e mostra
   **Verde / Amarelo / Vermelho**, com o motivo numa frase ("Destino fraco a esta hora: ~25 min de espera").
 
+### Refinamento (23/10/2026): probabilidade de ganho nas próximas 2 horas
+
+Em vez de um €/hora médio, o conselho principal é uma **previsão de ganho num horizonte (por omissão 2 h)**:
+
+- Para a zona de destino, a hora e o tipo de dia, o histórico dá distribuições de: espera até à próxima
+  viagem, valor dessa viagem, duração e destino seguinte.
+- **Simulação (Monte Carlo):** encadear muitas vezes esperas e viagens sorteadas dessas distribuições a partir
+  do destino, até completar o horizonte. Resultado: intervalo provável de ganho (ex. percentis 25–75) e
+  probabilidade de atingir um valor ("≈ 7 em 10 de apanhar viagem em < 10 min, normalmente 8–14 €").
+- Simular também o cenário **recusar e ficar onde estou**, e mostrar os dois lado a lado.
+- **Pouca amostra:** agrupar zonas (concelho/bairro) e faixas horárias, aproximar à média da cidade quando
+  a amostra é pequena, mostrar sempre o número de viagens usado, e responder "Sem dados" quando não há base.
+- O modelo só conhece zonas onde o motorista já trabalhou; dados agregados e anónimos de vários motoristas
+  resolvem isto numa fase posterior.
+
 ## De onde vêm os dados (sem inventar)
 
 | Dado | Fonte |
