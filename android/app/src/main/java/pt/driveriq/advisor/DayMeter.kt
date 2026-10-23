@@ -10,8 +10,18 @@ import kotlin.math.min
 
 enum class DayLevel { FORTE, NORMAL, FRACO, A_APRENDER }
 
-/** How today is going, for the card, and the factor applied to waits in the advisor. */
-data class DayView(val level: DayLevel, val label: String, val detail: String, val waitFactor: Double)
+/**
+ * How today is going, for the card, and the factor applied to waits in the advisor. [payKm] and
+ * [payHour] are what the apps pay today (€/km, €/h of the offers) relative to the usual, when known.
+ */
+data class DayView(
+    val level: DayLevel,
+    val label: String,
+    val detail: String,
+    val waitFactor: Double,
+    val payKm: Double? = null,
+    val payHour: Double? = null,
+)
 
 /**
  * Reads the day from the offers seen on the phone: offers per hour in the last hour and their €/km,
@@ -58,6 +68,13 @@ object DayMeter {
         val withKm = list.filter { it.km != null && it.km > 0 }
         return if (withKm.isEmpty()) null else withKm.sumOf { it.cents / 100.0 } / withKm.sumOf { it.km!! }
     }
+
+    private fun perHour(list: List<Seen>): Double? {
+        val withMin = list.filter { it.min != null && it.min > 0 }
+        return if (withMin.isEmpty()) null else withMin.sumOf { it.cents / 100.0 } / (withMin.sumOf { it.min!! } / 60)
+    }
+
+    private fun ratio(today: Double?, usual: Double?) = if (today != null && usual != null && usual > 0) today / usual else null
 
     private fun median(xs: List<Double>) = xs.sorted().let { it[it.size / 2] }
 
@@ -115,6 +132,8 @@ object DayMeter {
             else -> "Dia normal"
         }
         val detail = "${rate.toInt()} propostas/h (normal ${base.toInt()}) · ${eurKm(km)} (normal ${eurKm(baseKm).removeSuffix(" €/km")})"
-        return DayView(level, label, detail, (1 / r).coerceIn(0.6, 2.0))
+        // What the apps pay: the offers of the last 2 hours against the usual window.
+        val pay = todays.filter { it.at >= nowMs - 2 * 3600_000 }
+        return DayView(level, label, detail, (1 / r).coerceIn(0.6, 2.0), ratio(perKm(pay), baseKm), ratio(perHour(pay), perHour(usual.flatten())))
     }
 }

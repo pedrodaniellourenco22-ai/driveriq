@@ -1,6 +1,7 @@
 package pt.driveriq.advisor
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The driver's own rules, set in the app. Amounts in cents. */
 data class DriverRules(
@@ -17,12 +18,24 @@ data class DriverRules(
 /** A short remark shown on the card. [warn] ones are drawn in red/amber. */
 data class Note(val text: String, val warn: Boolean)
 
-/** The engine's verdict after the driver's rules, with the remarks that explain the changes. */
-data class Verdict(val light: String, val gainCents: Long, val notes: List<Note>)
+/**
+ * The engine's verdict after the driver's rules, with the remarks that explain the changes, and
+ * today's minimums (cents per km and per hour; 0 = off) with why they moved from the base ones.
+ */
+data class Verdict(
+    val light: String,
+    val gainCents: Long,
+    val notes: List<Note>,
+    val minKmToday: Int = 0,
+    val minHourToday: Int = 0,
+    val minWhy: String? = null,
+)
 
 /**
  * Applies the driver's rules on top of the advisor's comparison:
- * - minimums: below the €/km or €/h minimum the offer turns red, except on a slow day (only a note);
+ * - minimums of the day: the base €/km and €/h minimums follow what the apps pay today (offers of
+ *   the last 2 hours against the usual) and how busy the day is (+10% busy, −10% slow), within
+ *   85%–130% of the base. Below them the offer turns red (amber on a slow day);
  * - way home: after the chosen time, the empty km saved (or added) on the way home count, at the cost per km;
  * - daily goal: once 90% of it is made, a destination where one often gets stuck drops one level;
  * - dynamic pricing: noted when the offer shows it.
@@ -77,19 +90,23 @@ object Rules {
             }
         }
 
-        // Minimums
+        // Minimums of the day
+        val (factor, why) = dayFactor(v.day)
+        val minKm = (rules.minPerKmCents * factor).roundToInt()
+        val minHour = (rules.minPerHourCents * factor).roundToInt()
         val o = v.offer
         val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
         val perKm = if (km > 0) o.earningsCents / km else null
         val perHour = if (v.offerMin > 0) o.earningsCents / (v.offerMin / 60) else null
-        val belowKm = rules.minPerKmCents > 0 && perKm != null && perKm < rules.minPerKmCents
-        val belowHour = rules.minPerHourCents > 0 && perHour != null && perHour < rules.minPerHourCents
+        val belowKm = minKm > 0 && perKm != null && perKm < minKm
+        val belowHour = minHour > 0 && perHour != null && perHour < minHour
         if (belowKm || belowHour) {
             val what = listOfNotNull(
-                if (belowKm) "${eur(perKm!!)}/km (mín. ${eur(rules.minPerKmCents)})" else null,
-                if (belowHour) "${eur(perHour!!)}/h (mín. ${eur(rules.minPerHourCents)})" else null,
+                if (belowKm) "${eur(perKm!!)}/km (mín. ${eur(minKm)})" else null,
+                if (belowHour) "${eur(perHour!!)}/h (mín. ${eur(minHour)})" else null,
             ).joinToString(" e ")
             if (v.day?.level == DayLevel.FRACO) {
+                if (light == "verde") light = "amarelo"
                 notes += Note("Abaixo do teu mínimo: $what — mas o dia está fraco", true)
             } else {
                 light = "vermelho"
@@ -106,6 +123,31 @@ object Rules {
         }
 
         if (surge) notes += Note("⚡ Tarifa dinâmica nesta proposta", false)
-        return Verdict(light, gain, notes)
+        return Verdict(light, gain, notes, minKm, minHour, why)
+    }
+
+    /**
+     * How much today's minimums move from the base: what the apps pay today against the usual (the
+     * lower of €/km and €/h), then +10% on a busy day or −10% on a slow one, within 85%–130%.
+     */
+    fun dayFactor(day: DayView?): Pair<Double, String?> {
+        if (day == null) return 1.0 to null
+        val pay = listOfNotNull(day.payKm, day.payHour).minOrNull()?.coerceIn(0.85, 1.3)
+        val busy = when (day.level) {
+            DayLevel.FORTE -> 1.1
+            DayLevel.FRACO -> 0.9
+            else -> 1.0
+        }
+        val f = ((pay ?: 1.0) * busy).coerceIn(0.85, 1.3)
+        if (abs(f - 1) < 0.01) return 1.0 to null
+        val parts = listOfNotNull(
+            when (day.level) {
+                DayLevel.FORTE -> "dia forte"
+                DayLevel.FRACO -> "dia fraco"
+                else -> null
+            },
+            pay?.let { p -> "apps a pagar ${if (p >= 1) "+" else "−"}${(abs(p - 1) * 100).roundToInt()}%" },
+        )
+        return f to parts.joinToString(", ")
     }
 }

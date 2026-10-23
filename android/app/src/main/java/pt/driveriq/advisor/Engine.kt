@@ -43,7 +43,7 @@ class Prefs(context: Context) {
         get() = p.getBoolean("vibrate", true)
         set(v) = p.edit().putBoolean("vibrate", v).apply()
     var sound: Boolean
-        get() = p.getBoolean("sound", false)
+        get() = p.getBoolean("sound", true)
         set(v) = p.edit().putBoolean("sound", v).apply()
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)

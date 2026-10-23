@@ -226,6 +226,15 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 }
                 below(spread(section("Hoje"), text(d.label, 14f, color, bold = true)), 8)
                 below(text(d.detail, 12f, C.muted), 3)
+                v.verdict?.let { vd ->
+                    if (vd.minKmToday > 0 || vd.minHourToday > 0) {
+                        val mins = listOfNotNull(
+                            if (vd.minKmToday > 0) "${Engine.eur(vd.minKmToday.toLong())}/km" else null,
+                            if (vd.minHourToday > 0) "${Engine.eur(vd.minHourToday.toLong())}/h" else null,
+                        ).joinToString(" · ")
+                        below(text("Mínimo hoje $mins" + (vd.minWhy?.let { " ($it)" } ?: ""), 12f, C.muted), 3)
+                    }
+                }
                 v.earnedTodayCents?.let { e ->
                     below(text("Ganhos hoje ${Engine.eur(e.toLong())}" + if (v.goalCents > 0) " de ${Engine.eur(v.goalCents.toLong())} (${(e * 100 / v.goalCents)}%)" else "", 13f, C.text), 3)
                 }
