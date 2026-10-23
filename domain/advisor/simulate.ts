@@ -79,6 +79,11 @@ export type SimOptions = {
    * per trip), 12 trips → about 6 km per trip.
    */
   emptyKmPerTrip?: number;
+  /**
+   * How today compares with the usual (default 1): waits are multiplied by this. Above 1 on a slow
+   * day (fewer offers than usual), below 1 on a busy one. See DayMeter in the Android app.
+   */
+  waitFactor?: number;
   /** Radius of the street-level search around a point, in km (default 1). */
   radiusKm?: number;
   /** Locality whose "comes back here" probability is reported (pReturn). */
@@ -206,6 +211,7 @@ export function forecast(
   const costPerKm = opts.costPerKmCents ?? 0;
   const emptyKm = opts.emptyKmPerTrip ?? 6;
   const random = rng(opts.seed ?? 1);
+  const waitFactor = opts.waitFactor ?? 1;
 
   const first = buildPool(history, start, minSamples, radiusKm);
   if (first.level === 'sem-dados') {
@@ -253,17 +259,18 @@ export function forecast(
       const pool = firstStep ? first : poolFor(later(s, t - upfront.minutes));
       if (pool.items.length === 0) break;
       const a = pick(pool, random());
+      const wait = a.waitMin * waitFactor;
       if (firstStep) {
-        if (a.waitMin <= 10) quickFirst++;
-        if (a.waitMin <= 20) within20++;
+        if (wait <= 10) quickFirst++;
+        if (wait <= 20) within20++;
         const nl = a.next.zoneLabel ?? '?';
         nextCounts.set(nl, (nextCounts.get(nl) ?? 0) + 1);
-        if (a.waitMin > 30) stuckFirst++;
+        if (wait > 30) stuckFirst++;
         if (opts.returnToLabel != null && a.next.zoneLabel === opts.returnToLabel) returned++;
-        firstWaits.push(a.waitMin);
+        firstWaits.push(wait);
       }
       firstStep = false;
-      t += a.waitMin;
+      t += wait;
       if (t >= horizon) break;
       const dur = Math.max(1, a.next.durationMin);
       // A trip that runs past the horizon counts in proportion to the time inside it.

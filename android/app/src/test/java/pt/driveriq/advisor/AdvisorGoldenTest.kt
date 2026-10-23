@@ -31,6 +31,7 @@ class AdvisorGoldenTest {
         emptyKmPerTrip = o.optDouble("emptyKmPerTrip", d.emptyKmPerTrip),
         returnToLabel = if (o.has("returnToLabel")) o.getString("returnToLabel") else null,
         radiusKm = o.optDouble("radiusKm", d.radiusKm),
+        waitFactor = o.optDouble("waitFactor", d.waitFactor),
     )
 
     private fun check(expected: JSONObject, actual: Forecast, what: String) {

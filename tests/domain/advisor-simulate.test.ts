@@ -129,6 +129,15 @@ describe('arrival time, getting stuck and coming back', () => {
     expect(twoHours.decline.p50).toBeGreaterThan(oneHour.decline.p50);
   });
 
+  it('on a slow day (longer waits) a long, well-paid trip gains on staying put', () => {
+    const offer = { earningsCents: 2000, pickupMin: 5, tripMin: 64, destination: now('1600', 'Lisboa') };
+    const normal = adviseOffer(hist, offer, now('2750', 'Cascais'));
+    const slow = adviseOffer(hist, offer, now('2750', 'Cascais'), { waitFactor: 2 });
+    expect(slow.decline.net50).toBeLessThan(normal.decline.net50);
+    expect(slow.accept.net50 - slow.decline.net50).toBeGreaterThan(normal.accept.net50 - normal.decline.net50);
+    expect(slow.accept.firstWait50).toBe(normal.accept.firstWait50 * 2);
+  });
+
   it('moves the clock on: the same zone is judged by the hour of each step', () => {
     expect(later(now('2750', 'Cascais'), 75)).toMatchObject({ minuteOfDay: 675, band: 'almoco' });
     expect(later(at('centro'), 75)).toEqual(at('centro'));

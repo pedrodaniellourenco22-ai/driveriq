@@ -69,6 +69,8 @@ class OfferReaderService : AccessibilityService() {
         main.removeCallbacks(dismissIfGone)
         if (parsed.signature == lastSignature) return
         lastSignature = parsed.signature
+        // Every distinct offer counts for reading the day, even when the card is off.
+        worker.post { DayMeter.record(this, parsed) }
         if (!prefs.overlayEnabled) return
         worker.post {
             val view = Engine.advise(this, parsed) ?: return@post

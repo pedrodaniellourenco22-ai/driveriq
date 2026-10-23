@@ -26,15 +26,16 @@ class AdviceCardSnapshotTest {
     private fun forecast(net: Long, p10: Double, p20: Double, over30: Double, wait: Double, next: List<Pair<String, Double>>, level: String, samples: Int) =
         Forecast(0, 0, 0, 0, 0.0, net, p10, p20, over30, wait, next.map { NextShare(it.first, it.second) }, null, Evidence(level, samples))
 
-    private fun view(light: String, stuck: Boolean, cents: Int, pickupKm: Double, tripKm: Double, offerMin: Double, arrival: String, parish: String, concelho: String, accept: Forecast, declineNet: Long) =
+    private fun view(light: String, stuck: Boolean, cents: Int, pickupKm: Double, tripKm: Double, offerMin: Double, arrival: String, parish: String, concelho: String, accept: Forecast, declineNet: Long, day: DayView? = null) =
         AdviceView(
-            offer = ParsedOffer("uber", cents, null, pickupKm, null, tripKm, null, null),
+            offer = ParsedOffer("uber", cents, 5.0, pickupKm, offerMin - 5, tripKm, null, null),
             advice = Advice(light, accept, forecast(declineNet, 0.0, 0.0, 0.0, 0.0, emptyList(), "localidade", 0), stuck),
             destination = Engine.Located(Zone("0000", concelho, concelho), freguesia = parish),
             current = null,
             costPerKmCents = 13.0,
             offerMin = offerMin,
             arrival = LocalTime.parse(arrival),
+            day = day,
         )
 
     /** The card on a dark "map" with a neutral offer sheet at the bottom, like on the phone. */
@@ -67,24 +68,24 @@ class AdviceCardSnapshotTest {
         }
     }
 
+    private val diaFraco = DayView(DayLevel.FRACO, "Dia fraco", "3 propostas/h (normal 7) · 0,62 €/km (normal 0,78)", 1.7)
+    private val diaNormal = DayView(DayLevel.NORMAL, "Dia normal", "7 propostas/h (normal 7) · 0,79 €/km (normal 0,78)", 1.0)
+
     @Test
-    fun campoDeOurique_compensa() = paparazzi.snapshot(
-        screen(view("verde", false, 550, 1.2, 5.0, 18.0, "10:18", "Campo de Ourique", "Lisboa",
-            forecast(1309, 0.4705, 0.7545, 0.1285, 11.0, listOf("Lisboa" to 0.60, "Amadora" to 0.11, "Loures" to 0.10), "rua", 65), 939)),
+    fun oeiras_20euros_1h04_diaFraco() = paparazzi.snapshot(
+        screen(view("verde", true, 2000, 1.5, 24.0, 69.0, "09:09", "Parque das Nações", "Lisboa",
+            forecast(2130, 0.0925, 0.4655, 0.493, 28.9, listOf("Lisboa" to 0.638, "Loures" to 0.1515, "Amadora" to 0.062), "rua", 61), 1350, diaFraco)),
     )
 
-    private val venteira get() = view("amarelo", true, 700, 1.5, 9.0, 23.0, "15:23", "Venteira", "Amadora",
-            forecast(1172, 0.3705, 0.5095, 0.4615, 19.0, listOf("Lisboa" to 0.47, "Amadora" to 0.32, "Sintra" to 0.07), "rua", 28), 1151)
+    @Test
+    fun oeiras_20euros_1h40_diaNormal() = paparazzi.snapshot(
+        screen(view("amarelo", false, 2000, 1.5, 24.0, 105.0, "09:45", "Parque das Nações", "Lisboa",
+            forecast(2389, 0.167, 0.568, 0.205, 17.0, listOf("Lisboa" to 0.644, "Loures" to 0.1515, "Amadora" to 0.059), "rua", 61), 2342, diaNormal)),
+    )
 
     @Test
-    fun venteira_noLimite_semRetorno() = paparazzi.snapshot(screen(venteira))
-
-    @Test
-    fun venteira_detalhes() = paparazzi.snapshot(screen(venteira, expanded = true))
-
-    @Test
-    fun cascais_compensa_semRetorno() = paparazzi.snapshot(
-        screen(view("verde", true, 1450, 1.5, 25.0, 40.0, "10:40", "União das freguesias de Cascais e Estoril", "Cascais",
-            forecast(1773, 0.147, 0.4555, 0.4765, 27.5, listOf("Lisboa" to 0.49, "Cascais" to 0.15, "Amadora" to 0.14), "freguesia", 28), 1288)),
+    fun oeiras_detalhes() = paparazzi.snapshot(
+        screen(view("verde", false, 2000, 1.5, 24.0, 69.0, "09:09", "Campo de Ourique", "Lisboa",
+            forecast(2592, 0.417, 0.7925, 0.0845, 11.5, listOf("Lisboa" to 0.5955, "Amadora" to 0.143, "Oeiras" to 0.1), "rua", 65), 1789, diaNormal), expanded = true),
     )
 }

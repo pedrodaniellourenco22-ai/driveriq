@@ -78,6 +78,18 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, heightPx).apply { topMargin = dp(topDp) })
     }
 
+    private fun LinearLayout.divider(topDp: Int) = below(View(context).apply { setBackgroundColor(C.line) }, topDp, max(1, dp(1) / 2))
+
+    /** Small section title (Proposta, No destino, Hoje). */
+    private fun section(title: String) = text(title, 12f, C.faint, bold = true)
+
+    /** A big number with a small label under it. */
+    private fun stat(value: String, label: String, sp: Float) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(value, sp, C.text, bold = true))
+        addView(text(label, 11f, C.muted))
+    }
+
     private fun pct(p: Double) = "${(p * 100).roundToInt()}%"
 
     private fun shortParish(name: String) = name.replace(Regex("^União das freguesias d[eoa]s? "), "")
@@ -142,54 +154,80 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         }
         val gain = a.accept.net50 - a.decline.net50
         val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
-        val perKm = if (o.tripKm != null && km > 0) "  ·  ${Engine.eur(Math.round(o.earningsCents / km))}/km" else ""
+        val hours = v.offerMin / 60.0
         val dest = v.destination?.let { d ->
             d.freguesia?.let { shortParish(it) }?.let { p -> if (p.equals(d.zone.label, ignoreCase = true)) p else "$p, ${d.zone.label}" } ?: d.zone.locality
         }
         val windowMin = v.offerMin.roundToInt() + 60
         val window = "${windowMin / 60}h${String.format("%02d", windowMin % 60)}"
+        val tripTime = (o.tripMin ?: v.offerMin).roundToInt().let { if (it >= 60) "${it / 60}h${String.format("%02d", it % 60)}" else "$it min" }
         val where = mapOf("rua" to "nesta rua", "freguesia" to "nesta freguesia", "zona" to "neste código postal", "localidade" to "neste concelho", "geral" to "em todo o histórico")
         val ev = a.accept.evidence
         val weak = ev.samples < 10 || ev.level == "geral"
 
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(11), dp(14), dp(12))
-            background = rounded(C.card, 16, accent, 2)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(C.card, 18, accent, 2)
 
-            // Compact: verdict, offer and destination, mobility bar and one sentence.
+            // Verdict and how much more (or less) than staying
             addView(spread(
-                text(label, 15f, accent, bold = true).apply {
-                    setPadding(dp(10), dp(3), dp(10), dp(3))
+                text(label, 16f, accent, bold = true).apply {
+                    setPadding(dp(11), dp(4), dp(11), dp(4))
                     background = rounded(accentBg, 999)
                 },
-                text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 16f, accent, bold = true),
+                text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 22f, accent, bold = true),
             ))
-            below(text("${Engine.eur(o.earningsCents.toLong())}  →  ${dest ?: "destino desconhecido"}  ·  ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 15f, C.text, bold = true), 9)
-            below(mobilityBar(a.accept), 9, dp(8))
+
+            // The offer: value, €/km and €/h in big numbers, then time, distance, destination
+            divider(10)
+            below(section("Proposta"), 8)
+            below(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(stat(Engine.eur(o.earningsCents.toLong()), "valor", 24f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f))
+                addView(stat(if (km > 0) Engine.eur(Math.round(o.earningsCents / km)) else "—", "por km", 20f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(stat(if (hours > 0) Engine.eur(Math.round(o.earningsCents / hours)) else "—", "por hora", 20f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }, 4)
+            below(text("$tripTime" + (if (km > 0) " · ${km.roundToInt()} km" else "") + "  →  ${dest ?: "destino desconhecido"}  ·  chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 14f, C.text), 6)
+
+            // Mobility at the destination
+            divider(10)
+            below(spread(section("No destino"), text("espera típica ${a.accept.firstWait50.roundToInt()} min", 13f, C.muted)), 8)
+            below(mobilityBar(a.accept), 7, dp(10))
             below(
                 if (a.stuckRisk) {
-                    text("⚠ Sem retorno: ${pct(a.accept.pWaitOver30)} das vezes ficas +30 min parado", 13f, C.red)
+                    text("⚠ Sem retorno: ${pct(a.accept.pWaitOver30)} das vezes ficas +30 min parado", 14f, C.red, bold = true)
                 } else {
-                    text("Viagem lá em 10 min: ${pct(a.accept.pNextWithin10)}", 13f, C.muted)
+                    text("Viagem lá em 10 min: ${pct(a.accept.pNextWithin10)}", 14f, C.text)
                 },
                 6,
             )
             if (v.destination == null) below(text("Não percebi o destino: conselho geral.", 12f, C.amber), 4)
 
-            // Details, after a tap.
+            // Today: how strong the day is compared with the usual at this time
+            v.day?.let { d ->
+                divider(10)
+                val color = when (d.level) {
+                    DayLevel.FORTE -> C.green
+                    DayLevel.FRACO -> C.red
+                    else -> C.muted
+                }
+                below(spread(section("Hoje"), text(d.label, 14f, color, bold = true)), 8)
+                below(text(d.detail, 12f, C.muted), 3)
+            }
+
+            // Details, after a tap
             if (expanded) {
-                below(View(context).apply { setBackgroundColor(C.line) }, 10, max(1, dp(1) / 2))
-                below(text("Espera típica ${a.accept.firstWait50.roundToInt()} min$perKm", 12f, C.muted), 8)
-                below(mobilityLabels(a.accept), 4)
+                divider(10)
+                below(mobilityLabels(a.accept), 8)
                 if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 8)
                 below(spread(
-                    text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 12f, C.text),
-                    text("ficar ${Engine.eur(a.decline.net50)}", 12f, C.muted),
+                    text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 13f, C.text),
+                    text("ficar ${Engine.eur(a.decline.net50)}", 13f, C.muted),
                 ), 8)
                 below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 3)
             } else {
-                below(text("Toca para ver detalhes", 11f, C.faint), 4)
+                below(text("Toca para ver detalhes", 11f, C.faint), 6)
             }
             setOnClickListener { onTap() }
         }

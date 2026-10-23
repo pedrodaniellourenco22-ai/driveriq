@@ -147,17 +147,18 @@ object Advisor {
                 val pool = if (firstStep) first else poolFor(later(s, t - upfrontMin))
                 if (pool.items.isEmpty()) break
                 val a = pick(pool, random.next())
+                val wait = a.waitMin * opts.waitFactor
                 if (firstStep) {
-                    if (a.waitMin <= 10) quickFirst++
-                    if (a.waitMin <= 20) within20++
+                    if (wait <= 10) quickFirst++
+                    if (wait <= 20) within20++
                     val nl = a.next.zoneLabel ?: "?"
                     nextCounts[nl] = (nextCounts[nl] ?: 0) + 1
-                    if (a.waitMin > 30) stuckFirst++
+                    if (wait > 30) stuckFirst++
                     if (opts.returnToLabel != null && a.next.zoneLabel == opts.returnToLabel) returned++
-                    firstWaits.add(a.waitMin)
+                    firstWaits.add(wait)
                 }
                 firstStep = false
-                t += a.waitMin
+                t += wait
                 if (t >= horizon) break
                 val dur = max(1, a.next.durationMin).toDouble()
                 // A trip that runs past the horizon counts in proportion to the time inside it.

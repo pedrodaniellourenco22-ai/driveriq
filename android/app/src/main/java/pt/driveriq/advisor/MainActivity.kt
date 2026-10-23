@@ -13,6 +13,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -89,6 +91,26 @@ class MainActivity : Activity() {
             prefs.costPerKmCents = if (v == null || v < 0 || v > 2) -1.0 else v * 100
             refresh()
         })
+
+        col.addView(text("O dia de hoje", 18f, Color.WHITE))
+        col.addView(text("Automático: compara as propostas da última hora e o €/km com o teu normal a esta hora (aprende em ~3 dias). Num dia fraco as esperas contam mais, e uma viagem longa bem paga passa mais facilmente a verde.", 13f, Color.parseColor("#9CA3AF")))
+        val dayNow = text("", 14f)
+        col.addView(RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            listOf("auto" to "Automático", "fraco" to "Fraco", "normal" to "Normal", "forte" to "Forte").forEach { (mode, label) ->
+                addView(RadioButton(this@MainActivity).apply {
+                    text = label
+                    setTextColor(Color.WHITE)
+                    isChecked = prefs.dayMode == mode
+                    setOnClickListener {
+                        prefs.dayMode = mode
+                        bg.execute { DayMeter.today(this@MainActivity, mode).let { d -> runOnUiThread { dayNow.text = "${d.label} · ${d.detail}" } } }
+                    }
+                })
+            }
+        })
+        col.addView(dayNow)
+        bg.execute { DayMeter.today(this, prefs.dayMode).let { d -> runOnUiThread { dayNow.text = "${d.label} · ${d.detail}" } } }
 
         col.addView(text("Onde rende mais agora", 18f, Color.WHITE))
         val ranking = text("", 14f)

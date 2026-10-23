@@ -17,6 +17,10 @@ class Prefs(context: Context) {
     var costPerKmCents: Double
         get() = p.getFloat("costPerKm", -1f).toDouble()
         set(v) = p.edit().putFloat("costPerKm", v.toFloat()).apply()
+    /** "auto" (read the day from the offers) or a manual "fraco" / "normal" / "forte". */
+    var dayMode: String
+        get() = p.getString("dayMode", "auto") ?: "auto"
+        set(v) = p.edit().putString("dayMode", v).apply()
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()
@@ -31,6 +35,8 @@ data class AdviceView(
     val costPerKmCents: Double,
     val offerMin: Double,
     val arrival: java.time.LocalTime,
+    /** How today is going (offers per hour and €/km against the usual). */
+    val day: DayView? = null,
 )
 
 /** Loads the model copied from the PC and turns a parsed offer into advice. */
@@ -142,7 +148,8 @@ object Engine {
         // A test offer typed in the app uses the place typed there.
         val typed = if (offer.platform == "teste") locate(context, offer.pickupAddress) else null
         val here = typed ?: currentPlace(context) ?: locate(context, offer.pickupAddress) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
-        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip)
+        val day = DayMeter.today(context, prefs.dayMode)
+        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor)
         val pickupMin = offer.pickupMin ?: 5.0
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val advice = Advisor.adviseOffer(
@@ -159,7 +166,7 @@ object Engine {
             opts,
         )
         val arrival = java.time.LocalTime.now(Zones.LISBON).plusMinutes(Math.round(pickupMin + tripMin))
-        return AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival)
+        return AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival, day)
     }
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */

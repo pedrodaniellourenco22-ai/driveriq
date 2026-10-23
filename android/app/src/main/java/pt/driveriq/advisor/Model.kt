@@ -94,6 +94,8 @@ data class SimOptions(
     val emptyKmPerTrip: Double = 6.0,
     /** Locality whose "comes back here" probability is reported (pReturn). */
     val returnToLabel: String? = null,
+    /** How today compares with the usual: waits are multiplied by this (above 1 on a slow day). */
+    val waitFactor: Double = 1.0,
     /** Radius of the street-level search around a point, in km. */
     val radiusKm: Double = 1.0,
 )

@@ -61,6 +61,8 @@ const advices = [
   { offer: { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: sit('2700', 'Amadora', 'tarde') }, current: sit('1600', 'Lisboa', 'tarde'), opts: { costPerKmCents: 10 } },
   { offer: { earningsCents: 1600, pickupMin: 6, tripMin: 40, tripKm: 30, destination: sit('2710', 'Sintra', 'manha') }, current: sit('1000', 'Lisboa', 'manha'), opts: { costPerKmCents: 25 } },
   { offer: { earningsCents: 1450, pickupMin: 5, tripMin: 35, pickupKm: 1.5, tripKm: 25, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13 } },
+  // A slow day: waits 1.7x the usual.
+  { offer: { earningsCents: 2000, pickupMin: 5, tripMin: 64, tripKm: 26, destination: clock(sit('1000', 'Lisboa', 'manha'), 8 * 60, 1, 10) }, current: clock(sit('2780', 'Oeiras', 'manha'), 8 * 60, 1, 10), opts: { costPerKmCents: 13, waitFactor: 1.7 } },
 ].map((c) => ({ ...c, expected: adviseOffer(history, c.offer, c.current, c.opts) }));
 
 const ranking = {

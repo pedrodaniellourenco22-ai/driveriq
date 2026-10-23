@@ -1849,6 +1849,96 @@
     },
     "stuckRisk": false
    }
+  },
+  {
+   "offer": {
+    "earningsCents": 2000,
+    "pickupMin": 5,
+    "tripMin": 64,
+    "tripKm": 26,
+    "destination": {
+     "zone": "1000",
+     "zoneLabel": "Lisboa",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 480,
+     "weekday": 1,
+     "month": 10
+    }
+   },
+   "current": {
+    "zone": "2780",
+    "zoneLabel": "Oeiras",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 480,
+    "weekday": 1,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13,
+    "waitFactor": 1.7
+   },
+   "expected": {
+    "light": "verde",
+    "accept": {
+     "runs": 2000,
+     "p25": 2400,
+     "p50": 2944,
+     "p75": 3564,
+     "km50": 46.8,
+     "net50": 2276,
+     "pNextWithin10": 0.1345,
+     "pNextWithin20": 0.4025,
+     "nextTop": [
+      {
+       "zoneLabel": "Sintra",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.411,
+     "firstWait50": 27.2,
+     "pReturn": 0,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 1583,
+     "p50": 2127,
+     "p75": 2882,
+     "km50": 44.5,
+     "net50": 1577,
+     "pNextWithin10": 0.1555,
+     "pNextWithin20": 0.3255,
+     "nextTop": [
+      {
+       "zoneLabel": "Lisboa",
+       "share": 0.4155
+      },
+      {
+       "zoneLabel": "Sintra",
+       "share": 0.369
+      },
+      {
+       "zoneLabel": "Amadora",
+       "share": 0.2155
+      }
+     ],
+     "pWaitOver30": 0.517,
+     "firstWait50": 32.3,
+     "pReturn": null,
+     "evidence": {
+      "level": "geral",
+      "samples": 60
+     }
+    },
+    "stuckRisk": true
+   }
   }
  ],
  "ranking": {
