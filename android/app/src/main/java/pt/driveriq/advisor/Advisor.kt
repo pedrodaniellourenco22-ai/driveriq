@@ -121,7 +121,7 @@ object Advisor {
         val horizon = opts.horizonMin
         val random = Mulberry32(opts.seed)
         val first = buildPool(history, start, opts.minSamples, opts.radiusKm)
-        if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, null, Evidence("sem-dados", 0))
+        if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, emptyList(), null, Evidence("sem-dados", 0))
         val fallbackKm = typicalKm(history)
 
         val pools = HashMap<String, Pool>()
@@ -133,6 +133,8 @@ object Advisor {
         val nets = ArrayList<Long>(opts.runs)
         val firstWaits = ArrayList<Double>(opts.runs)
         var quickFirst = 0
+        var within20 = 0
+        val nextCounts = LinkedHashMap<String, Int>()
         var stuckFirst = 0
         var returned = 0
         repeat(opts.runs) {
@@ -147,6 +149,9 @@ object Advisor {
                 val a = pick(pool, random.next())
                 if (firstStep) {
                     if (a.waitMin <= 10) quickFirst++
+                    if (a.waitMin <= 20) within20++
+                    val nl = a.next.zoneLabel ?: "?"
+                    nextCounts[nl] = (nextCounts[nl] ?: 0) + 1
                     if (a.waitMin > 30) stuckFirst++
                     if (opts.returnToLabel != null && a.next.zoneLabel == opts.returnToLabel) returned++
                     firstWaits.add(a.waitMin)
@@ -179,6 +184,8 @@ object Advisor {
             km50 = jsRound(percentile(kms, 0.5) * 10) / 10.0,
             net50 = percentile(nets, 0.5),
             pNextWithin10 = quickFirst.toDouble() / opts.runs,
+            pNextWithin20 = within20.toDouble() / opts.runs,
+            nextTop = nextCounts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).take(3).map { NextShare(it.key, it.value.toDouble() / opts.runs) },
             pWaitOver30 = stuckFirst.toDouble() / opts.runs,
             firstWait50 = if (firstWaits.isEmpty()) 0.0 else percentile(firstWaits, 0.5),
             pReturn = if (opts.returnToLabel != null) returned.toDouble() / opts.runs else null,
@@ -206,8 +213,10 @@ object Advisor {
         val upfrontKm = (offer.pickupKm ?: 0.0) + (offer.tripKm ?: 0.0)
         val minutes = offer.pickupMin + offer.tripMin
         val arrival = later(offer.destination, minutes)
-        val accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(returnToLabel = current.zoneLabel))
-        val decline = forecast(history, current, 0.0, 0.0, 0.0, opts)
+        // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
+        val horizon = minutes + opts.horizonMin
+        val accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel))
+        val decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizon))
         val stuckRisk = accept.evidence.level != "sem-dados" && accept.pWaitOver30 >= STUCK_THRESHOLD
         if (accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, stuckRisk)
         val gain = accept.net50 - decline.net50

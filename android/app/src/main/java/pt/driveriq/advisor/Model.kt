@@ -52,6 +52,8 @@ data class Situation(
 
 data class Evidence(val level: String, val samples: Int)
 
+data class NextShare(val zoneLabel: String, val share: Double)
+
 data class Forecast(
     val runs: Int,
     val p25: Long,
@@ -60,9 +62,12 @@ data class Forecast(
     val km50: Double,
     val net50: Long,
     val pNextWithin10: Double,
+    val pNextWithin20: Double,
     /** Probability of waiting more than 30 minutes there for the next trip. */
     val pWaitOver30: Double,
     val firstWait50: Double,
+    /** Where the first next trip went, most frequent first (top 3). */
+    val nextTop: List<NextShare>,
     /** Probability that the next trip ends where the driver is now (accept only). */
     val pReturn: Double?,
     val evidence: Evidence,
@@ -80,7 +85,8 @@ data class Offer(
 data class Advice(val light: String, val accept: Forecast, val decline: Forecast, val stuckRisk: Boolean = false)
 
 data class SimOptions(
-    val horizonMin: Double = 120.0,
+    /** Minutes looked at; for an offer, after arriving at the destination. */
+    val horizonMin: Double = 60.0,
     val runs: Int = 2000,
     val seed: Int = 1,
     val minSamples: Int = 5,

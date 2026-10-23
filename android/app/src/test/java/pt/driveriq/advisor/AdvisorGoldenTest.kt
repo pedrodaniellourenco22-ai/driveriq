@@ -41,7 +41,14 @@ class AdvisorGoldenTest {
         assertEquals("$what km50", expected.getDouble("km50"), actual.km50, 1e-9)
         assertEquals("$what net50", expected.getLong("net50"), actual.net50)
         assertEquals("$what pNextWithin10", expected.getDouble("pNextWithin10"), actual.pNextWithin10, 1e-12)
+        assertEquals("$what pNextWithin20", expected.getDouble("pNextWithin20"), actual.pNextWithin20, 1e-12)
         assertEquals("$what pWaitOver30", expected.getDouble("pWaitOver30"), actual.pWaitOver30, 1e-12)
+        val top = expected.getJSONArray("nextTop")
+        assertEquals("$what nextTop size", top.length(), actual.nextTop.size)
+        for (k in 0 until top.length()) {
+            assertEquals("$what nextTop $k", top.getJSONObject(k).getString("zoneLabel"), actual.nextTop[k].zoneLabel)
+            assertEquals("$what nextTop $k share", top.getJSONObject(k).getDouble("share"), actual.nextTop[k].share, 1e-12)
+        }
         assertEquals("$what firstWait50", expected.getDouble("firstWait50"), actual.firstWait50, 1e-12)
         if (expected.isNull("pReturn")) assertNull("$what pReturn", actual.pReturn) else assertEquals("$what pReturn", expected.getDouble("pReturn"), actual.pReturn!!, 1e-12)
         val ev = expected.getJSONObject("evidence")

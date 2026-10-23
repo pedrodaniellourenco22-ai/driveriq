@@ -1,4 +1,4 @@
-// Monte Carlo forecast of earnings over a horizon (default 2 h), from the
+// Monte Carlo forecast of earnings over a horizon (default 1 h), from the
 // driver's own history of "what happened after each drop-off".
 //
 // Starting in a zone at a given time, it repeatedly samples a past drop-off in a
@@ -50,12 +50,15 @@ export type Forecast = {
   km50: number;
   /** Typical earnings minus the cost of the kilometres, in cents. */
   net50: number;
-  /** Probability of a new trip starting within 10 minutes of the first drop-off. */
+  /** Probability of a new trip starting within 10 / 20 minutes of the first drop-off. */
   pNextWithin10: number;
+  pNextWithin20: number;
   /** Probability of waiting more than 30 minutes there for the next trip ("stuck"). */
   pWaitOver30: number;
   /** Typical wait for the first next trip, in minutes. */
   firstWait50: number;
+  /** Where the first next trip went, most frequent first (locality and share of runs, top 3). */
+  nextTop: { zoneLabel: string; share: number }[];
   /** Probability that the first next trip ends in `returnToLabel` (null when not asked). */
   pReturn: number | null;
   /** Where the first step's samples came from, and how many there were. */
@@ -63,6 +66,7 @@ export type Forecast = {
 };
 
 export type SimOptions = {
+  /** Minutes looked at (default 60). For an offer: after arriving at the destination. */
   horizonMin?: number;
   runs?: number;
   seed?: number;
@@ -195,7 +199,7 @@ export function forecast(
   upfront: { cents: number; minutes: number; km?: number } = { cents: 0, minutes: 0 },
   opts: SimOptions = {},
 ): Forecast {
-  const horizon = opts.horizonMin ?? 120;
+  const horizon = opts.horizonMin ?? 60;
   const runs = opts.runs ?? 2000;
   const minSamples = opts.minSamples ?? 5;
   const radiusKm = opts.radiusKm ?? 1;
@@ -213,6 +217,8 @@ export function forecast(
       km50: 0,
       net50: 0,
       pNextWithin10: 0,
+      pNextWithin20: 0,
+      nextTop: [],
       pWaitOver30: 0,
       firstWait50: 0,
       pReturn: null,
@@ -233,6 +239,8 @@ export function forecast(
   const nets: number[] = [];
   const firstWaits: number[] = [];
   let quickFirst = 0;
+  let within20 = 0;
+  const nextCounts = new Map<string, number>();
   let stuckFirst = 0;
   let returned = 0;
   for (let run = 0; run < runs; run++) {
@@ -247,6 +255,9 @@ export function forecast(
       const a = pick(pool, random());
       if (firstStep) {
         if (a.waitMin <= 10) quickFirst++;
+        if (a.waitMin <= 20) within20++;
+        const nl = a.next.zoneLabel ?? '?';
+        nextCounts.set(nl, (nextCounts.get(nl) ?? 0) + 1);
         if (a.waitMin > 30) stuckFirst++;
         if (opts.returnToLabel != null && a.next.zoneLabel === opts.returnToLabel) returned++;
         firstWaits.push(a.waitMin);
@@ -279,6 +290,11 @@ export function forecast(
     km50: Math.round(percentile(kms, 0.5) * 10) / 10,
     net50: percentile(nets, 0.5),
     pNextWithin10: quickFirst / runs,
+    pNextWithin20: within20 / runs,
+    nextTop: [...nextCounts.entries()]
+      .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0))
+      .slice(0, 3)
+      .map(([zoneLabel, n]) => ({ zoneLabel, share: n / runs })),
     pWaitOver30: stuckFirst / runs,
     firstWait50: firstWaits.length ? percentile(firstWaits, 0.5) : 0,
     pReturn: opts.returnToLabel != null ? returned / runs : null,
@@ -339,7 +355,8 @@ export type Offer = {
 
 /**
  * Compares taking the offer (earn it, then continue from its destination at arrival time) with
- * declining (continue from where the driver is now), over the same horizon. The comparison uses
+ * declining (continue from where the driver is now), over the same window: the trip plus
+ * `horizonMin` (default 60) minutes after arriving. The comparison uses
  * net values (earnings minus the cost of the km driven). It also reports how likely the driver
  * is to get stuck at the destination and to be brought back to where they are now.
  */
@@ -347,8 +364,10 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const upfrontKm = (offer.pickupKm ?? 0) + (offer.tripKm ?? 0);
   const minutes = offer.pickupMin + offer.tripMin;
   const arrival = later(offer.destination, minutes);
-  const accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, returnToLabel: current.zoneLabel });
-  const decline = forecast(history, current, { cents: 0, minutes: 0 }, opts);
+  // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
+  const horizonMin = minutes + (opts.horizonMin ?? 60);
+  const accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel });
+  const decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
   const stuckRisk = accept.evidence.level !== 'sem-dados' && accept.pWaitOver30 >= STUCK_THRESHOLD;
   if (accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
     return { light: 'sem-dados', accept, decline, stuckRisk };

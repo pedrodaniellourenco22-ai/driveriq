@@ -115,6 +115,20 @@ describe('arrival time, getting stuck and coming back', () => {
     expect(r.decline.pReturn).toBeNull();
   });
 
+  it('shows mobility at the destination: quick pickups and where the next trips go', () => {
+    const r = adviseOffer(hist, { earningsCents: 1500, pickupMin: 3, tripMin: 5, destination: now('2750', 'Cascais') }, now('1600', 'Lisboa'));
+    expect(r.accept.pNextWithin20).toBeGreaterThanOrEqual(r.accept.pNextWithin10);
+    expect(r.accept.nextTop.map((n) => n.zoneLabel).sort()).toEqual(['Cascais', 'Lisboa']);
+    expect(r.accept.nextTop.reduce((s, n) => s + n.share, 0)).toBeCloseTo(1, 5);
+  });
+
+  it('compares both choices over the trip plus one hour after arriving', () => {
+    const offer = { earningsCents: 1500, pickupMin: 5, tripMin: 55, destination: now('2750', 'Cascais') };
+    const oneHour = adviseOffer(hist, offer, now('1600', 'Lisboa'));
+    const twoHours = adviseOffer(hist, offer, now('1600', 'Lisboa'), { horizonMin: 120 });
+    expect(twoHours.decline.p50).toBeGreaterThan(oneHour.decline.p50);
+  });
+
   it('moves the clock on: the same zone is judged by the hour of each step', () => {
     expect(later(now('2750', 'Cascais'), 75)).toMatchObject({ minuteOfDay: 675, band: 'almoco' });
     expect(later(at('centro'), 75)).toEqual(at('centro'));
