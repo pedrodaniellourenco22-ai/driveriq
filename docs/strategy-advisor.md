@@ -33,6 +33,15 @@ Em vez de um €/hora médio, o conselho principal é uma **previsão de ganho n
 - O modelo só conhece zonas onde o motorista já trabalhou; dados agregados e anónimos de vários motoristas
   resolvem isto numa fase posterior.
 
+### Sazonalidade
+
+- Cada viagem é marcada com a **época**: verão (julho–meados de setembro), período escolar, Natal/Ano Novo
+  (mais tarde: Páscoa e grandes eventos).
+- A simulação dá **mais peso a viagens da mesma época** do momento da proposta.
+- Sem dados da época atual, usa o restante histórico e **avisa** ("baseado em dados fora do verão").
+- Aprender o verão exige histórico de um verão: por isso a recolha vai até ao início do histórico disponível,
+  complementada pela exportação RGPD.
+
 ## De onde vêm os dados (sem inventar)
 
 | Dado | Fonte |
