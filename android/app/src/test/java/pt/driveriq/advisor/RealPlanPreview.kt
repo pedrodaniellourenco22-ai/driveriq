@@ -17,7 +17,7 @@ class RealPlanPreview {
         val m = AdvisorModel.parse(File(path!!).readText())
         val out = listOf("2026-11-11", "2026-11-14", "2026-11-16").joinToString("\n\n") { d ->
             val plan = DayPlan.compute(m.after, LocalDate.parse(d), m.defaultCostPerKmCents, m.emptyKmPerTrip, runs = 1000)
-            plan.title + "\n" + plan.text()
+            plan.heading() + "\n" + plan.text()
         }
         File("build/plano.txt").writeText(out)
     }

@@ -87,7 +87,7 @@ class MainActivity : Activity() {
             prefs.planTime = planTime.text.toString().trim()
             DayPlan.schedule(this)
         })
-        bg.execute { DayPlan.today(this)?.let { p -> runOnUiThread { planBox.text = p.title + "\n" + p.text() } } }
+        bg.execute { DayPlan.today(this)?.let { p -> runOnUiThread { planBox.text = p.heading() + "\n" + p.text() } } }
         DayPlan.schedule(this)
 
         status = text("")
