@@ -47,6 +47,7 @@ class WorkdayService : Service(), LocationListener {
         val seconds = (loc.time - prev.time) / 1000.0
         if (seconds <= 0 || meters / seconds > 50) return // > 180 km/h: a GPS jump, not driving
         Workday.addKm(this, meters / 1000.0)
+        Tolls.onMove(this, prev.latitude, prev.longitude, loc.latitude, loc.longitude)
         nm.notify(ID, notification())
     }
 
@@ -77,9 +78,9 @@ class WorkdayService : Service(), LocationListener {
             context.startForegroundService(Intent(context, WorkdayService::class.java))
         }
 
-        fun stop(context: Context): DaySummary? {
+        fun stop(context: Context, kmByHand: Double? = null): DaySummary? {
             context.stopService(Intent(context, WorkdayService::class.java))
-            return Workday.end(context)
+            return Workday.end(context, kmByHand = kmByHand)
         }
     }
 }

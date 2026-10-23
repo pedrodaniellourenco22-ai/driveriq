@@ -98,11 +98,12 @@ object Workday {
         pr.edit().putInt("extraTolls", pr.getInt("extraTolls", 0) + cents).apply()
     }
 
-    /** Ends the day and keeps its summary. */
-    fun end(context: Context, now: Long = System.currentTimeMillis()): DaySummary? {
-        val day = current(context)?.copy(endedAt = now) ?: return null
+    /** Ends the day and keeps its summary; [kmByHand] (from the odometer) replaces the GPS km when given. */
+    fun end(context: Context, now: Long = System.currentTimeMillis(), kmByHand: Double? = null): DaySummary? {
+        val running = current(context) ?: return null
+        val day = (if (kmByHand != null && kmByHand > 0) DaySummary.of(running.date, running.startedAt, now, kmByHand, running.grossCents, car(context), running.tollsCents) else running.copy(endedAt = now))
         runCatching { File(context.filesDir, HISTORY).appendText(day.toJson().toString() + "\n") }
-        p(context).edit().clear().apply()
+        p(context).edit().remove("start").remove("km").remove("date").remove("extraTolls").apply()
         return day
     }
 
@@ -132,4 +133,44 @@ object Workday {
 
     fun byMonth(days: List<DaySummary>): List<Pair<String, Totals>> =
         days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to totals(v) }.sortedByDescending { it.first }
+}
+
+/**
+ * Tolls the driver pays on the way (trip tolls are reimbursed by the platforms): crossing the Tagus
+ * into Lisbon on the 25 de Abril or the Vasco da Gama bridge, detected from two consecutive GPS
+ * fixes. Prices are class 1 and editable in the app.
+ */
+object Tolls {
+    data class Bridge(val id: String, val name: String, val defaultCents: Int)
+
+    val PONTE_25_ABRIL = Bridge("p25", "Ponte 25 de Abril", 205)
+    val VASCO_DA_GAMA = Bridge("pvg", "Ponte Vasco da Gama", 325)
+
+    /** Minimum time between two charges on the same bridge (GPS jitter on the line). */
+    const val COOLDOWN_MS = 30 * 60_000L
+
+    /**
+     * The bridge crossed into Lisbon between two fixes, if any: the 25 de Abril northbound (its deck
+     * crosses latitude 38,689 between longitudes −9,185 and −9,165), the Vasco da Gama westbound (its
+     * deck crosses longitude −9,03 between latitudes 38,72 and 38,77). The other directions are free.
+     */
+    fun crossed(fromLat: Double, fromLng: Double, toLat: Double, toLng: Double): Bridge? {
+        val lng = (fromLng + toLng) / 2
+        if (fromLat < 38.689 && toLat >= 38.689 && lng in -9.185..-9.165) return PONTE_25_ABRIL
+        val lat = (fromLat + toLat) / 2
+        if (fromLng > -9.03 && toLng <= -9.03 && lat in 38.72..38.77) return VASCO_DA_GAMA
+        return null
+    }
+
+    fun price(context: Context, b: Bridge) = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE).getInt("toll_${b.id}", b.defaultCents)
+
+    /** Adds the toll of the bridge just crossed to the day, once per crossing. */
+    fun onMove(context: Context, fromLat: Double, fromLng: Double, toLat: Double, toLng: Double, now: Long = System.currentTimeMillis()): Bridge? {
+        val b = crossed(fromLat, fromLng, toLat, toLng) ?: return null
+        val pr = context.getSharedPreferences("driveriq-day", Context.MODE_PRIVATE)
+        if (now - pr.getLong("lastToll_${b.id}", 0L) < COOLDOWN_MS) return null
+        pr.edit().putLong("lastToll_${b.id}", now).apply()
+        Workday.addToll(context, price(context, b))
+        return b
+    }
 }

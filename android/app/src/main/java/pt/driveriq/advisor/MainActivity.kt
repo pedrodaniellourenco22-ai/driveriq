@@ -71,9 +71,12 @@ class MainActivity : Activity() {
         col.addView(text("O teu dia", 18f, Color.WHITE))
         dayBox = text("", 15f, Color.WHITE)
         col.addView(dayBox)
+        val kmByHand = input("Km do dia pelo conta-km (opcional, ao terminar)", true)
+        col.addView(kmByHand)
         dayButton = button("") {
             if (Workday.isRunning(this)) {
-                WorkdayService.stop(this)
+                WorkdayService.stop(this, kmByHand.text.toString().replace(',', '.').toDoubleOrNull())
+                kmByHand.setText("")
             } else {
                 val need = listOf(Manifest.permission.ACCESS_FINE_LOCATION) + if (android.os.Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
                 val missing = need.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
@@ -82,7 +85,8 @@ class MainActivity : Activity() {
             refresh()
         }
         col.addView(dayButton)
-        val extraToll = input("Portagem paga agora (€), ex. 1,95", true)
+        col.addView(text("As portagens das pontes 25 de Abril e Vasco da Gama (entrada em Lisboa) somam-se sozinhas pelo GPS. Aqui só outras.", 13f, Color.parseColor("#9CA3AF")))
+        val extraToll = input("Outra portagem paga agora (€)", true)
         col.addView(extraToll)
         col.addView(button("Somar portagem ao dia") {
             val c = extraToll.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0
@@ -144,7 +148,12 @@ class MainActivity : Activity() {
         val price = input("Preço €/kWh, ex. 0,41", true, String.format("%.2f", car.centsPerKwh / 100).replace('.', ','))
         col.addView(kwh)
         col.addView(price)
-        val dailyToll = input("Portagem fixa por dia (casa ↔ Lisboa), ex. 1,95", true, euros(getSharedPreferences("driveriq", MODE_PRIVATE).getInt("dailyToll", 0)))
+        val sp = getSharedPreferences("driveriq", MODE_PRIVATE)
+        val p25 = input("Portagem Ponte 25 de Abril (€)", true, euros(Tolls.price(this, Tolls.PONTE_25_ABRIL)))
+        val pvg = input("Portagem Ponte Vasco da Gama (€)", true, euros(Tolls.price(this, Tolls.VASCO_DA_GAMA)))
+        val dailyToll = input("Outra portagem fixa por dia (€, normalmente vazio)", true, euros(sp.getInt("dailyToll", 0)))
+        col.addView(p25)
+        col.addView(pvg)
         col.addView(dailyToll)
         col.addView(button("Guardar regras") {
             prefs.minPerKmCents = cents(minKm)
@@ -157,6 +166,8 @@ class MainActivity : Activity() {
                 num(kwh)?.takeIf { it in 5.0..40.0 }?.let { putFloat("kwhPer100", it.toFloat()) }
                 num(price)?.takeIf { it in 0.0..2.0 }?.let { putFloat("centsPerKwh", (it * 100).toFloat()) }
                 putInt("dailyToll", cents(dailyToll))
+                putInt("toll_" + Tolls.PONTE_25_ABRIL.id, cents(p25))
+                putInt("toll_" + Tolls.VASCO_DA_GAMA.id, cents(pvg))
             }.apply()
             refresh()
         })

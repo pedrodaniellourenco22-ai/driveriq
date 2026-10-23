@@ -32,13 +32,13 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     private val hide = Runnable { dismiss() }
 
     private object C {
-        val card = Color.parseColor("#F2161A22")
+        val card = Color.parseColor("#F21C1F26")
         val text = Color.parseColor("#F3F4F6")
         val muted = Color.parseColor("#9CA3AF")
         val faint = Color.parseColor("#6B7280")
         val line = Color.parseColor("#2E333D")
         val green = Color.parseColor("#4ADE80")
-        val greenBg = Color.parseColor("#1F3A2A")
+        val greenBg = Color.parseColor("#1E3B2C")
         val lime = Color.parseColor("#97C459")
         val amber = Color.parseColor("#FAC775")
         val yellow = Color.parseColor("#FACC15")
@@ -140,22 +140,27 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     }
 
     /**
-     * The card itself (also shown inside the app as a preview): compact, or with the details when
-     * [expanded]. [onTap] runs when it is tapped.
+     * The card itself (also shown inside the app as a preview), in the approved dark style: a tinted
+     * header with the verdict and the gain, the value in big type, €/h and €/km (green above the
+     * minimums of the day, red below), the destination, and a strip with time, km and the one remark
+     * that matters most. The details open with a tap ([expanded]); [onTap] runs when it is tapped.
      */
     fun build(v: AdviceView, expanded: Boolean, onTap: () -> Unit): View {
         val a = v.advice
         val o = v.offer
-        val light = v.verdict?.light ?: a.light
+        val vd = v.verdict
+        val light = vd?.light ?: a.light
         val (label, accent, accentBg) = when (light) {
-            "verde" -> Triple("✓  Compensa", C.green, C.greenBg)
-            "amarelo" -> Triple("≈  No limite", C.yellow, C.yellowBg)
-            "vermelho" -> Triple("✕  Não compensa", C.red, C.redBg)
-            else -> Triple("?  Sem dados suficientes", C.muted, C.grayBg)
+            "verde" -> Triple("Compensa  →", C.green, C.greenBg)
+            "amarelo" -> Triple("No limite", C.yellow, C.yellowBg)
+            "vermelho" -> Triple("Não compensa", C.red, C.redBg)
+            else -> Triple("Sem dados", C.muted, C.grayBg)
         }
-        val gain = v.verdict?.gainCents ?: (a.accept.net50 - a.decline.net50)
+        val gain = vd?.gainCents ?: (a.accept.net50 - a.decline.net50)
         val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
         val hours = v.offerMin / 60.0
+        val perKm = if (km > 0) o.earningsCents / km else null
+        val perHour = if (hours > 0) o.earningsCents / hours else null
         val dest = v.destination?.let { d ->
             d.freguesia?.let { shortParish(it) }?.let { p -> if (p.equals(d.zone.label, ignoreCase = true)) p else "$p, ${d.zone.label}" } ?: d.zone.locality
         }
@@ -165,105 +170,168 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val where = mapOf("rua" to "nesta rua", "freguesia" to "nesta freguesia", "zona" to "neste código postal", "localidade" to "neste concelho", "geral" to "em todo o histórico")
         val ev = a.accept.evidence
         val weak = ev.samples < 10 || ev.level == "geral"
+        val platformName = { p: String -> p.replaceFirstChar { it.uppercase() } }
+        val better = v.other?.let { if (gain >= it.gainCents) o.platform else it.platform }
+        val title = when {
+            better != null -> "Melhor na ${platformName(better)}"
+            o.platform in OfferReaderService.PLATFORMS.values -> "Proposta ${platformName(o.platform)}"
+            else -> "Proposta"
+        }
+
+        // The one remark for the bottom strip, most important first.
+        val homeNote = vd?.notes?.firstOrNull { it.text.startsWith("Regresso a casa") || it.text.startsWith("Afasta-te de casa") }
+        val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
+        val (remark, remarkColor) = when {
+            a.stuckRisk -> "⚠ Sem retorno" to C.red
+            homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
+            belowMin -> "Abaixo do mínimo" to C.red
+            v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
+            v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
+            else -> "Viagem lá ${pct(a.accept.pNextWithin10)}" to C.muted
+        }
 
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(C.card, 18, accent, 2)
+            background = rounded(C.card, 16, accent, 2)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
 
-            // Verdict and how much more (or less) than staying
-            addView(spread(
-                text(label, 16f, accent, bold = true).apply {
-                    setPadding(dp(11), dp(4), dp(11), dp(4))
-                    background = rounded(accentBg, 999)
-                },
-                text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 22f, accent, bold = true),
-            ))
-            // The driver's rules and the other platform, when they say something
-            for (n in v.verdict?.notes.orEmpty()) below(text(n.text, 13f, if (n.warn) C.amber else C.muted, bold = n.warn), 6)
-            v.other?.let { other ->
-                val diff = gain - other.gainCents
-                val name = other.platform.replaceFirstChar { it.uppercase() }
-                if (diff >= 0) {
-                    below(text("Melhor do que a proposta $name (+${Engine.eur(diff)})", 13f, C.green, bold = true), 6)
-                } else {
-                    // The other app's offer is better: one tap brings that app to the front (the driver accepts there).
-                    below(spread(
-                        text("A proposta $name é melhor (+${Engine.eur(-diff)})", 13f, C.amber, bold = true),
-                        text("Abrir $name", 13f, C.text, bold = true).apply {
-                            setPadding(dp(12), dp(5), dp(12), dp(5))
-                            background = rounded(C.grayBg, 999, C.amber, 1)
-                            setOnClickListener { openApp(other.platform) }
-                        },
-                    ), 6)
-                }
-            }
-
-            // The offer: value, €/km and €/h in big numbers, then time, distance, destination
-            divider(10)
-            below(section("Proposta"), 8)
-            below(LinearLayout(context).apply {
+            // Header: which app wins, the verdict and how much more than staying
+            addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(stat(Engine.eur(o.earningsCents.toLong()), "valor", 24f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f))
-                addView(stat(if (km > 0) Engine.eur(Math.round(o.earningsCents / km)) else "—", "por km", 20f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(stat(if (hours > 0) Engine.eur(Math.round(o.earningsCents / hours)) else "—", "por hora", 20f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            }, 4)
-            below(text("$tripTime" + (if (km > 0) " · ${km.roundToInt()} km" else "") + "  →  ${dest ?: "destino desconhecido"}  ·  chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 14f, C.text), 6)
-
-            // Mobility at the destination
-            divider(10)
-            below(spread(section("No destino"), text("espera típica ${a.accept.firstWait50.roundToInt()} min", 13f, C.muted)), 8)
-            below(mobilityBar(a.accept), 7, dp(10))
-            below(
-                if (a.stuckRisk) {
-                    text("⚠ Sem retorno: ${pct(a.accept.pWaitOver30)} das vezes ficas +30 min parado", 14f, C.red, bold = true)
-                } else {
-                    text("Viagem lá em 10 min: ${pct(a.accept.pNextWithin10)}", 14f, C.text)
-                },
-                6,
-            )
-            if (v.destination == null) below(text("Não percebi o destino: conselho geral.", 12f, C.amber), 4)
-
-            // Today: how strong the day is compared with the usual at this time
-            v.day?.let { d ->
-                divider(10)
-                val color = when (d.level) {
-                    DayLevel.FORTE -> C.green
-                    DayLevel.FRACO -> C.red
-                    else -> C.muted
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = GradientDrawable().apply {
+                    setColor(accentBg)
+                    val r = dp(14).toFloat()
+                    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
                 }
-                below(spread(section("Hoje"), text(d.label, 14f, color, bold = true)), 8)
-                below(text(d.detail, 12f, C.muted), 3)
-                v.verdict?.let { vd ->
-                    if (vd.minKmToday > 0 || vd.minHourToday > 0) {
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(text("⚡ $title", 16f, C.text, bold = true))
+                    addView(text(label, 14f, C.card, bold = true).apply {
+                        setPadding(dp(12), dp(4), dp(12), dp(4))
+                        background = rounded(accent, 999)
+                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 20f, accent, bold = true))
+            })
+
+            // The value, big
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(14), dp(12), dp(14), dp(10))
+                addView(text(Engine.eur(o.earningsCents.toLong()), 40f, C.text, bold = true).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                addView(text("Valor total da proposta", 13f, C.muted).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            })
+            rule()
+
+            // €/h and €/km against today's minimums
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(10), 0, dp(10))
+                val okHour = perHour == null || vd == null || vd.minHourToday <= 0 || perHour >= vd.minHourToday
+                val okKm = perKm == null || vd == null || vd.minKmToday <= 0 || perKm >= vd.minKmToday
+                addView(centered(perHour?.let { "${Engine.eur(Math.round(it))}/h" } ?: "—", "por hora", if (okHour) C.green else C.red), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(View(context).apply { setBackgroundColor(C.line) }, LinearLayout.LayoutParams(max(1, dp(1) / 2), LinearLayout.LayoutParams.MATCH_PARENT))
+                addView(centered(perKm?.let { "${Engine.eur(Math.round(it))}/km" } ?: "—", "por km", if (okKm) C.green else C.red), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            })
+            rule()
+
+            // Destination
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                addView(text("⌖", 20f, C.green, bold = true))
+                addView(text(dest ?: "Destino desconhecido", 16f, C.text).apply { maxLines = 2 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
+                addView(text(if (expanded) "⌄" else "›", 20f, C.muted))
+            })
+            rule()
+
+            // Strip: time · km · the remark that matters most
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                val cell = { s: String, color: Int ->
+                    text(s, 14f, color, bold = true).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(dp(4), dp(10), dp(4), dp(10))
+                    }
+                }
+                val sep = { View(context).apply { setBackgroundColor(C.line) } }
+                addView(cell(tripTime, C.green), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(sep(), LinearLayout.LayoutParams(max(1, dp(1) / 2), LinearLayout.LayoutParams.MATCH_PARENT))
+                addView(cell(if (km > 0) "${km.roundToInt()} km" else "—", C.green), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(sep(), LinearLayout.LayoutParams(max(1, dp(1) / 2), LinearLayout.LayoutParams.MATCH_PARENT))
+                addView(cell(remark, remarkColor), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f))
+            })
+
+            // Details, after a tap
+            if (expanded) {
+                rule()
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(14), dp(4), dp(14), dp(12))
+                    for (n in vd?.notes.orEmpty()) below(text(n.text, 13f, if (n.warn) C.amber else C.muted, bold = n.warn), 8)
+                    v.other?.let { other ->
+                        val diff = gain - other.gainCents
+                        if (diff < 0) {
+                            // The other app's offer is better: one tap brings that app to the front (the driver accepts there).
+                            below(spread(
+                                text("A proposta ${platformName(other.platform)} é melhor (+${Engine.eur(-diff)})", 13f, C.amber, bold = true),
+                                text("Abrir ${platformName(other.platform)}", 13f, C.text, bold = true).apply {
+                                    setPadding(dp(12), dp(5), dp(12), dp(5))
+                                    background = rounded(C.grayBg, 999, C.amber, 1)
+                                    setOnClickListener { openApp(other.platform) }
+                                },
+                            ), 8)
+                        }
+                    }
+                    below(spread(text("No destino · chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 12f, C.faint, bold = true), text("espera típica ${a.accept.firstWait50.roundToInt()} min", 12f, C.muted)), 10)
+                    below(mobilityBar(a.accept), 6, dp(8))
+                    below(mobilityLabels(a.accept), 3)
+                    if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 8)
+                    v.day?.let { d ->
+                        val dayColor = when (d.level) {
+                            DayLevel.FORTE -> C.green
+                            DayLevel.FRACO -> C.red
+                            else -> C.muted
+                        }
+                        below(spread(text("Hoje", 12f, C.faint, bold = true), text(d.label, 13f, dayColor, bold = true)), 10)
+                        below(text(d.detail, 12f, C.muted), 2)
+                    }
+                    if (vd != null && (vd.minKmToday > 0 || vd.minHourToday > 0)) {
                         val mins = listOfNotNull(
                             if (vd.minKmToday > 0) "${Engine.eur(vd.minKmToday.toLong())}/km" else null,
                             if (vd.minHourToday > 0) "${Engine.eur(vd.minHourToday.toLong())}/h" else null,
                         ).joinToString(" · ")
-                        below(text("Mínimo hoje $mins" + (vd.minWhy?.let { " ($it)" } ?: ""), 12f, C.muted), 3)
+                        below(text("Mínimo hoje $mins" + (vd.minWhy?.let { " ($it)" } ?: ""), 12f, C.muted), 2)
                     }
-                }
-                v.earnedTodayCents?.let { e ->
-                    below(text("Ganhos hoje ${Engine.eur(e.toLong())}" + if (v.goalCents > 0) " de ${Engine.eur(v.goalCents.toLong())} (${(e * 100 / v.goalCents)}%)" else "", 13f, C.text), 3)
-                }
-            }
-
-            // Details, after a tap
-            if (expanded) {
-                divider(10)
-                below(mobilityLabels(a.accept), 8)
-                if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 8)
-                below(spread(
-                    text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 13f, C.text),
-                    text("ficar ${Engine.eur(a.decline.net50)}", 13f, C.muted),
-                ), 8)
-                below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 3)
-            } else {
-                below(text("Toca para ver detalhes", 11f, C.faint), 6)
+                    v.earnedTodayCents?.let { e ->
+                        below(text("Ganhos hoje ${Engine.eur(e.toLong())}" + if (v.goalCents > 0) " de ${Engine.eur(v.goalCents.toLong())} (${e * 100 / v.goalCents}%)" else "", 13f, C.text), 2)
+                    }
+                    below(spread(
+                        text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 13f, C.text),
+                        text("ficar ${Engine.eur(a.decline.net50)}", 13f, C.muted),
+                    ), 10)
+                    below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 2)
+                    if (v.destination == null) below(text("Não percebi o destino: conselho geral.", 12f, C.amber), 4)
+                })
             }
             setOnClickListener { onTap() }
         }
         return box
+    }
+
+    /** A full-width hairline between the card's sections. */
+    private fun LinearLayout.rule() = addView(View(context).apply { setBackgroundColor(C.line) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, max(1, dp(1) / 2)))
+
+    /** A number in green/red with its small label, centred. */
+    private fun centered(value: String, label: String, color: Int) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(text(value, 20f, color, bold = true).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        addView(text(label, 12f, C.muted).apply { gravity = Gravity.CENTER_HORIZONTAL })
     }
 
     /** Brings the Uber or Bolt driver app to the front. It never accepts anything: the driver does. */

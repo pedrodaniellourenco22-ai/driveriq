@@ -27,4 +27,16 @@ class WorkdayTest {
         assertEquals(22000, Workday.byWeek(days)[1].second.grossCents)
         assertEquals(listOf("2026-10" to 21000, "2026-09" to 10000), Workday.byMonth(days).map { it.first to it.second.grossCents })
     }
+
+    @Test
+    fun chargesTheBridgesOnlyIntoLisbon() {
+        // 25 de Abril: Almada (south) to Alcântara (north) pays; the way back does not.
+        assertEquals(Tolls.PONTE_25_ABRIL, Tolls.crossed(38.684, -9.177, 38.694, -9.176))
+        assertEquals(null, Tolls.crossed(38.694, -9.176, 38.684, -9.177))
+        // Vasco da Gama: Montijo side (east) to Sacavém (west) pays.
+        assertEquals(Tolls.VASCO_DA_GAMA, Tolls.crossed(38.745, -9.02, 38.748, -9.04))
+        assertEquals(null, Tolls.crossed(38.748, -9.04, 38.745, -9.02))
+        // Driving north elsewhere in Lisbon crosses that latitude for free.
+        assertEquals(null, Tolls.crossed(38.684, -9.10, 38.694, -9.10))
+    }
 }
