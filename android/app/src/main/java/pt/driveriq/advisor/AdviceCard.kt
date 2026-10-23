@@ -374,14 +374,26 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val mine = v.offer.platform to (v.verdict?.light ?: v.advice.light)
         val dots = listOfNotNull(mine, v.other?.let { it.platform to it.light })
         val name = { p: String -> p.replaceFirstChar { it.uppercase() } }
+        val symbol = { light: String ->
+            when (light) {
+                "verde" -> "✓"
+                "amarelo" -> "≈"
+                "vermelho" -> "✕"
+                else -> "?"
+            }
+        }
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(6), dp(12), dp(6))
-            background = rounded(C.card, 999)
+            setPadding(dp(8), dp(8), dp(if (dots.size > 1) 16 else 8), dp(8))
+            background = rounded(C.card, 999, C.text, 1)
             dots.forEachIndexed { i, (platform, light) ->
-                addView(View(context).apply { background = rounded(colorOf(light), 999) }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { if (i > 0) leftMargin = dp(12) })
-                if (dots.size > 1) addView(text(name(platform), 15f, C.text, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+                // A big dot with a light ring (stands out on any map) and the symbol inside (readable at a glance).
+                addView(text(symbol(light), 28f, C.card, bold = true).apply {
+                    gravity = Gravity.CENTER
+                    background = rounded(colorOf(light), 999, C.text, 3)
+                }, LinearLayout.LayoutParams(dp(56), dp(56)).apply { if (i > 0) leftMargin = dp(14) })
+                if (dots.size > 1) addView(text(name(platform), 19f, C.text, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
             }
             setOnClickListener { onTap() }
         }
@@ -411,7 +423,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     else -> build(v, true) { dismiss() }
                 }
                 lp.width = if (step == 0) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT
-                lp.gravity = if (step == 0) Gravity.TOP or Gravity.END else Gravity.TOP
+                lp.gravity = if (step == 0) Gravity.TOP or Gravity.START else Gravity.TOP
                 try {
                     wm.addView(box, lp)
                     view = box
