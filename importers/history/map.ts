@@ -84,8 +84,10 @@ const ref = (platform: string, ...parts: (string | number | null)[]) =>
 
 export function mapUber(r: UberRow): ImportedTrip {
   const startedAt = lisbonInstant(r.date, r.startTime);
-  // Assumption until the Uber detail screen confirms it: the listed value includes toll and tip.
-  const net = r.receivedCents - (r.tollCents ?? 0) - (r.tipCents ?? 0);
+  // The listed value is "Os seus rendimentos": it already excludes the toll reimbursement
+  // (shown apart as "Reembolsos"; "Saldo da viagem" = rendimentos + reembolsos), confirmed on
+  // the Uber trip detail screen. Tips are excluded from Recebido.
+  const net = r.receivedCents - (r.tipCents ?? 0);
   return {
     platform: 'Uber',
     startedAt,

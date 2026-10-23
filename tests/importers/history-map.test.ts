@@ -74,9 +74,10 @@ describe('mapUber', () => {
     expect(t.distanceM).toBe(20800);
   });
 
-  it('excludes toll and tip from Recebido and leaves gross/commission unknown', () => {
-    expect(t.netReceivedCents).toBe(1059);
-    expect(mapUber({ ...row, tipCents: 100, receivedCents: 1384 }).netReceivedCents).toBe(1059);
+  it('keeps the listed value as Recebido (it already excludes the toll) and leaves gross/commission unknown', () => {
+    expect(t.netReceivedCents).toBe(1284);
+    expect(t.tollsCents).toBe(225);
+    expect(mapUber({ ...row, tipCents: 100, receivedCents: 1384 }).netReceivedCents).toBe(1284);
     expect(t.grossFareCents).toBeNull();
     expect(t.platformFeeCents).toBeNull();
   });
