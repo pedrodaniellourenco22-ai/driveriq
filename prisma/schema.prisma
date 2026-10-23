@@ -66,6 +66,7 @@ model User {
   shifts        Shift[]
   trips         Trip[]
   shiftCosts    ShiftCost[]
+  shiftPauses   ShiftPause[]
   importBatches ImportBatch[]
   importMappings ImportMapping[]
   accounts      Account[]
@@ -194,13 +195,15 @@ model Shift {
   status         ShiftStatus @default(active)
   notes          String?
   isDemo         Boolean     @default(false) @map("is_demo")
+  fieldSources   Json?       @map("field_sources")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vehicle    Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle    Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   trips      Trip[]
   shiftCosts ShiftCost[]
+  pauses     ShiftPause[]
 
   @@index([userId, startedAt])
   @@index([vehicleId])
@@ -215,7 +218,8 @@ model Trip {
   startedAt       DateTime  @map("started_at")
   endedAt         DateTime? @map("ended_at")
   distanceM       Int?      @map("distance_m") // passenger-trip distance in metres
-  grossFareCents  Int?      @map("gross_fare_cents")
+  netReceivedCents Int?     @map("net_received_cents") // what the driver receives, after commission (primary value)
+  grossFareCents  Int?      @map("gross_fare_cents") // what the passenger paid, before commission
   tipsCents       Int?      @map("tips_cents")
   platformFeeCents Int?     @map("platform_fee_cents") // null = unknown
   tollsCents      Int?      @map("tolls_cents")        // null = unknown
@@ -230,6 +234,7 @@ model Trip {
   source          Source    @default(manual)
   isDemo          Boolean   @default(false) @map("is_demo")
   originalValues  Json?     @map("original_values") // preserves imported values before user corrections
+  fieldSources    Json?     @map("field_sources")   // per-field provenance, e.g. { "netReceived": "imported" }
   fingerprint     String?   // hash for duplicate detection
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
@@ -300,4 +305,23 @@ model ImportMapping {
   @@unique([userId, name])
   @@index([userId])
   @@map("import_mappings")
+}
+
+// Breaks inside a shift (meal, rest). Excluded from worked hours.
+model ShiftPause {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  shiftId   String    @map("shift_id")
+  startedAt DateTime  @map("started_at")
+  endedAt   DateTime? @map("ended_at")
+  isDemo    Boolean   @default(false) @map("is_demo")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([shiftId])
+  @@map("shift_pauses")
 }
