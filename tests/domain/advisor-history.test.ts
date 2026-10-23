@@ -84,6 +84,23 @@ describe('afterDropoffs', () => {
     expect(after).toHaveLength(2);
   });
 
+  it('treats the longest midday stop of 30+ min as lunch, not waiting', () => {
+    // Wednesday: drop-off 13:00 in Odivelas, next trip 13:45 (45 min, under the 60-min limit).
+    const day = [
+      trip('uber', '2026-10-07T11:40:00Z', '2026-10-07T12:00:00Z', 800, 'Rua E, 2675-300 Odivelas, Portugal'),
+      trip('bolt', '2026-10-07T12:45:00Z', '2026-10-07T13:05:00Z', 900, 'Rua F, 1600-100 Lisboa, Portugal'),
+      trip('uber', '2026-10-07T13:40:00Z', '2026-10-07T14:00:00Z', 700, 'Rua G, 1600-100 Lisboa, Portugal'),
+      trip('uber', '2026-10-07T14:10:00Z', '2026-10-07T14:30:00Z', 600, 'Rua H, 1600-100 Lisboa, Portugal'),
+    ];
+    const kept = afterDropoffs(day);
+    // The 45-min stop at 13:00 is lunch; the 35-min one at 14:05 is the second longest, so it is waiting.
+    expect(kept.map((a) => [a.zoneLabel, a.waitMin])).toEqual([
+      ['Lisboa', 35],
+      ['Lisboa', 10],
+    ]);
+    expect(afterDropoffs(day, 60, null)).toHaveLength(3);
+  });
+
   it('keeps only days where every platform history is complete', () => {
     const kept = onCompleteDays(trips, [{ from: '2026-10-06', to: '2026-10-06' }]);
     expect(kept).toHaveLength(0);

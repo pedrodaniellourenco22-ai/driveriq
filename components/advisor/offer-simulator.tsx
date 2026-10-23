@@ -27,6 +27,9 @@ function Range({ title, f }: { title: string; f: Forecast }) {
         Típico {formatMoney(f.p50)} · nova viagem em ≤10 min: {Math.round(f.pNextWithin10 * 100)}%
       </p>
       <p className="text-xs text-muted-foreground">
+        ~{f.km50.toLocaleString('pt-PT')} km · depois do custo dos km: {formatMoney(f.net50)}
+      </p>
+      <p className="text-xs text-muted-foreground">
         Base: {EVIDENCE[f.evidence.level]} ({f.evidence.samples} fins de viagem)
       </p>
       {f.evidence.samples < 10 && <p className="text-xs text-amber-400 mt-1">Pouca evidência: trate como indicação, não como certeza.</p>}
@@ -61,6 +64,8 @@ export function OfferSimulator({
           <MoneyField label="Valor que vai receber" name="value" required hint="Sem gorjeta nem portagem." />
           <Field label="Minutos até à recolha" name="pickupMin" type="number" min={0} max={60} defaultValue={5} />
           <Field label="Duração da viagem (min)" name="tripMin" type="number" min={1} max={180} defaultValue={20} />
+          <Field label="Km até à recolha" name="pickupKm" type="number" min={0} max={50} step="0.1" defaultValue={1.5} />
+          <Field label="Km da viagem" name="tripKm" type="number" min={0} max={200} step="0.1" defaultValue={8} />
         </FieldGrid>
         <button
           type="submit"

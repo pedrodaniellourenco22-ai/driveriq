@@ -12,7 +12,7 @@ function drop(zone: 'centro' | 'periferia', waitMin: number, nextCents: number, 
     day: 'util',
     season: 'escolar',
     waitMin,
-    next: { earningsCents: nextCents, durationMin: 20, zone: meta[nextZone][0], zoneLabel: meta[nextZone][1], platform: 'uber' },
+    next: { earningsCents: nextCents, durationMin: 20, distanceKm: 8, zone: meta[nextZone][0], zoneLabel: meta[nextZone][1], platform: 'uber' },
   };
 }
 
@@ -70,6 +70,17 @@ describe('adviseOffer', () => {
     expect(intoBusy.light).toBe('verde');
     const intoSlow = adviseOffer(history, { earningsCents: 400, pickupMin: 5, tripMin: 25, destination: at('periferia') }, at('centro'));
     expect(intoSlow.light).toBe('vermelho');
+  });
+
+  it('counts kilometres: a long, far trip can stop paying once km have a cost', () => {
+    // 15 € for a 60-min, 40-km trip out of the busy zone, ending in the busy zone.
+    const offer = { earningsCents: 1500, pickupMin: 5, tripMin: 60, tripKm: 40, pickupKm: 2, destination: at('centro') };
+    const free = adviseOffer(history, offer, at('centro'));
+    const costly = adviseOffer(history, offer, at('centro'), { costPerKmCents: 25 });
+    expect(free.accept.km50).toBeGreaterThan(42);
+    expect(free.accept.net50).toBe(free.accept.p50);
+    expect(costly.accept.net50).toBeLessThan(costly.accept.p50);
+    expect(costly.accept.net50 - costly.decline.net50).toBeLessThan(free.accept.net50 - free.decline.net50);
   });
 
   it('refuses to advise without data', () => {

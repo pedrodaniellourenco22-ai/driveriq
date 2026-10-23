@@ -27,6 +27,8 @@ export type AfterDropoff = {
   next: {
     earningsCents: number;
     durationMin: number;
+    /** Loaded distance of the next trip, when known. */
+    distanceKm: number | null;
     zone: string | null;
     zoneLabel: string | null;
     platform: HistoryTrip['platform'];
@@ -42,21 +44,56 @@ function lisbonParts(d: Date) {
     month: 'numeric',
     day: 'numeric',
     hour: 'numeric',
+    minute: 'numeric',
     hourCycle: 'h23',
     weekday: 'short',
   }).formatToParts(d);
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  return { month: Number(get('month')), day: Number(get('day')), hour: Number(get('hour')), weekday: weekdays.indexOf(get('weekday')) };
+  return {
+    ymd: `${get('year')}-${get('month').padStart(2, '0')}-${get('day').padStart(2, '0')}`,
+    month: Number(get('month')),
+    day: Number(get('day')),
+    hour: Number(get('hour')),
+    minute: Number(get('minute')),
+    weekday: weekdays.indexOf(get('weekday')),
+  };
+}
+
+/** Midday window where the longest stop of the day is the lunch break (minutes after midnight). */
+export type LunchRule = { fromMin: number; toMin: number; minGapMin: number };
+
+/**
+ * Lunch: on each day, the longest gap of at least 30 min that starts between 11:30 and 15:30.
+ * In the collected history (Jan–Sep 2026) 135 of 176 working days have one, typically starting
+ * around 12:50 and lasting ~1h45; shorter lunches (30–60 min) would otherwise look like waiting.
+ */
+export const DEFAULT_LUNCH: LunchRule = { fromMin: 11 * 60 + 30, toMin: 15 * 60 + 30, minGapMin: 30 };
+
+/** Indices i (in start order) whose gap to trip i+1 is that day's lunch break. */
+function lunchGaps(sorted: HistoryTrip[], rule: LunchRule): Set<number> {
+  const best = new Map<string, { i: number; gap: number }>();
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const p = lisbonParts(sorted[i].end);
+    const at = p.hour * 60 + p.minute;
+    if (at < rule.fromMin || at > rule.toMin) continue;
+    const gap = (sorted[i + 1].start.getTime() - sorted[i].end.getTime()) / 60000;
+    if (gap < rule.minGapMin) continue;
+    const cur = best.get(p.ymd);
+    if (!cur || gap > cur.gap) best.set(p.ymd, { i, gap });
+  }
+  return new Set([...best.values()].map((b) => b.i));
 }
 
 /**
  * For each trip, what happened next on the same working session.
  * A gap longer than `maxGapMin` is treated as a break or going offline (we cannot tell which),
- * so it is not counted as waiting. Overlapping trips (two platforms at once) give a 0-minute wait.
+ * and so is each day's lunch break (see `DEFAULT_LUNCH`); neither is counted as waiting.
+ * Overlapping trips (two platforms at once) give a 0-minute wait.
  */
-export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60): AfterDropoff[] {
+export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60, lunch: LunchRule | null = DEFAULT_LUNCH): AfterDropoff[] {
   const sorted = [...trips].sort((a, b) => a.start.getTime() - b.start.getTime());
+  const lunches = lunch ? lunchGaps(sorted, lunch) : new Set<number>();
   const out: AfterDropoff[] = [];
   for (let i = 0; i < sorted.length - 1; i++) {
     const t = sorted[i];
@@ -64,7 +101,7 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60): AfterDropof
     const zone = zoneFromAddress(t.dropoff);
     if (!zone) continue;
     const waitMin = Math.max(0, (n.start.getTime() - t.end.getTime()) / 60000);
-    if (waitMin > maxGapMin) continue;
+    if (waitMin > maxGapMin || lunches.has(i)) continue;
     const p = lisbonParts(t.end);
     const nextZone = zoneFromAddress(n.dropoff);
     out.push({
@@ -77,6 +114,7 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60): AfterDropof
       next: {
         earningsCents: n.earningsCents,
         durationMin: Math.round((n.end.getTime() - n.start.getTime()) / 60000),
+        distanceKm: n.distanceKm,
         zone: nextZone?.cp4 ?? null,
         zoneLabel: nextZone?.label ?? null,
         platform: n.platform,
