@@ -13,6 +13,10 @@ class WorkdayTest {
         assertEquals(15000 - 1894, d.netCents)
         assertEquals(15000 - 1894 - 1920, d.realNetCents)
         assertEquals(13.0, d.hours, 1e-9)
+        // Tolls paid by the driver come off the net too
+        val withTolls = DaySummary.of(LocalDate.of(2026, 10, 21), 0L, null, 300.0, 15000, CarCosts(), tollsCents = 390)
+        assertEquals(15000 - 1894 - 390, withTolls.netCents)
+        assertEquals(15000 - 1894 - 390 - 1920, withTolls.realNetCents)
     }
 
     @Test

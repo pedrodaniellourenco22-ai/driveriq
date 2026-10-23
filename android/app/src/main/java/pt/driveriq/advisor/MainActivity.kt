@@ -82,6 +82,14 @@ class MainActivity : Activity() {
             refresh()
         }
         col.addView(dayButton)
+        val extraToll = input("Portagem paga agora (€), ex. 1,95", true)
+        col.addView(extraToll)
+        col.addView(button("Somar portagem ao dia") {
+            val c = extraToll.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0
+            if (c > 0 && Workday.isRunning(this)) Workday.addToll(this, c)
+            extraToll.setText("")
+            refresh()
+        })
         col.addView(text("Histórico de ganhos", 18f, Color.WHITE))
         historyBox = text("", 13f)
         col.addView(historyBox)
@@ -136,6 +144,8 @@ class MainActivity : Activity() {
         val price = input("Preço €/kWh, ex. 0,41", true, String.format("%.2f", car.centsPerKwh / 100).replace('.', ','))
         col.addView(kwh)
         col.addView(price)
+        val dailyToll = input("Portagem fixa por dia (casa ↔ Lisboa), ex. 1,95", true, euros(getSharedPreferences("driveriq", MODE_PRIVATE).getInt("dailyToll", 0)))
+        col.addView(dailyToll)
         col.addView(button("Guardar regras") {
             prefs.minPerKmCents = cents(minKm)
             prefs.minPerHourCents = cents(minHour)
@@ -146,6 +156,7 @@ class MainActivity : Activity() {
             getSharedPreferences("driveriq", MODE_PRIVATE).edit().apply {
                 num(kwh)?.takeIf { it in 5.0..40.0 }?.let { putFloat("kwhPer100", it.toFloat()) }
                 num(price)?.takeIf { it in 0.0..2.0 }?.let { putFloat("centsPerKwh", (it * 100).toFloat()) }
+                putInt("dailyToll", cents(dailyToll))
             }.apply()
             refresh()
         })
@@ -265,8 +276,9 @@ class MainActivity : Activity() {
 
     private fun dayText(d: DaySummary): String = listOf(
         "Bruto ${eur(d.grossCents)}  ·  ${String.format("%.0f km", d.km)}  ·  ${String.format("%.1f h", d.hours).replace('.', ',')}",
-        "Carregamentos ${eur(d.chargingCents)}  →  líquido ${eur(d.netCents)}",
-        "Líquido real (com pneus e desvalorização) ${eur(d.realNetCents)}",
+        "− Carregamentos ${eur(d.chargingCents)}  − Portagens ${eur(d.tollsCents)}",
+        "= Líquido ${eur(d.netCents)}",
+        "Líquido real (também sem pneus e desvalorização) ${eur(d.realNetCents)}",
     ).joinToString("\n")
 
     private fun totalsText(t: Totals) = "bruto " + eur(t.grossCents) + " · " + String.format("%.0f km", t.km) + " · líquido " + eur(t.netCents) + " · real " + eur(t.realNetCents)
