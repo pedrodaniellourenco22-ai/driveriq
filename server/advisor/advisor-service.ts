@@ -68,8 +68,12 @@ export function situationAt(locality: string, at: Date): Situation {
   };
 }
 
-/** Running cost per km for the advisor (fuel/energy and wear), from ADVISOR_COST_PER_KM_CENTS; 10 cents by default. */
+/**
+ * Running cost per km for the advisor, from ADVISOR_COST_PER_KM_CENTS; 13 cents by default:
+ * electricity 6.3 (14 kWh/100 km + 10% charging loss at 0.41 €/kWh), tyres 1.0, cleaning and small
+ * repairs 0.4, and the car losing value with the km (~5; Tesla Model 3 2022 listings).
+ */
 export function costPerKmCents(raw = process.env.ADVISOR_COST_PER_KM_CENTS): number {
-  const v = Number(raw ?? 10);
-  return Number.isFinite(v) && v >= 0 ? v : 10;
+  const v = Number(raw ?? 13);
+  return Number.isFinite(v) && v >= 0 ? v : 13;
 }

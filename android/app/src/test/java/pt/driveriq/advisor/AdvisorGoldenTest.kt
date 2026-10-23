@@ -12,13 +12,15 @@ class AdvisorGoldenTest {
 
     private fun sit(o: JSONObject) = Situation(o.getString("zone"), o.getString("zoneLabel"), o.getString("band"), o.getString("day"), o.getString("season"))
 
+    private val d = SimOptions()
+
     private fun opts(o: JSONObject) = SimOptions(
-        horizonMin = o.optDouble("horizonMin", 120.0),
-        runs = o.optInt("runs", 2000),
-        seed = o.optInt("seed", 1),
-        minSamples = o.optInt("minSamples", 5),
-        costPerKmCents = o.optDouble("costPerKmCents", 0.0),
-        emptyKmPerTrip = o.optDouble("emptyKmPerTrip", 1.9),
+        horizonMin = o.optDouble("horizonMin", d.horizonMin),
+        runs = o.optInt("runs", d.runs),
+        seed = o.optInt("seed", d.seed),
+        minSamples = o.optInt("minSamples", d.minSamples),
+        costPerKmCents = o.optDouble("costPerKmCents", d.costPerKmCents),
+        emptyKmPerTrip = o.optDouble("emptyKmPerTrip", d.emptyKmPerTrip),
     )
 
     private fun check(expected: JSONObject, actual: Forecast, what: String) {

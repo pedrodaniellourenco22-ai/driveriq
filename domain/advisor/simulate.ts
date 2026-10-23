@@ -44,7 +44,11 @@ export type SimOptions = {
   minSamples?: number;
   /** Cost of each kilometre driven, in cents (default 0). */
   costPerKmCents?: number;
-  /** Empty kilometres to reach each pickup (default 1.9, the mean measured on Uber trips). */
+  /**
+   * Empty kilometres per trip: driving to the pickup and moving around between trips (default 6).
+   * Calibrated on the driver: 250–350 km a day, 148 km with a passenger, ~50 km home↔Lisbon (not
+   * per trip), 12 trips → about 6 km per trip.
+   */
   emptyKmPerTrip?: number;
 };
 
@@ -117,7 +121,7 @@ export function forecast(
   const runs = opts.runs ?? 2000;
   const minSamples = opts.minSamples ?? 5;
   const costPerKm = opts.costPerKmCents ?? 0;
-  const emptyKm = opts.emptyKmPerTrip ?? 1.9;
+  const emptyKm = opts.emptyKmPerTrip ?? 6;
   const random = rng(opts.seed ?? 1);
 
   const first = buildPool(history, start, minSamples);

@@ -56,7 +56,7 @@ data class SimOptions(
     val seed: Int = 1,
     val minSamples: Int = 5,
     val costPerKmCents: Double = 0.0,
-    val emptyKmPerTrip: Double = 1.9,
+    val emptyKmPerTrip: Double = 6.0,
 )
 
 /** Zone tables exported from app/domain/advisor/concelhos.ts. */
@@ -90,8 +90,8 @@ class AdvisorModel(
                 trips = o.optInt("trips"),
                 after = after,
                 zones = ZoneTables(ranges, stringMap(z.getJSONObject("overrides")), stringMap(z.getJSONObject("nameAliases"))),
-                defaultCostPerKmCents = d.optDouble("costPerKmCents", 10.0),
-                emptyKmPerTrip = d.optDouble("emptyKmPerTrip", 1.9),
+                defaultCostPerKmCents = d.optDouble("costPerKmCents", 13.0),
+                emptyKmPerTrip = d.optDouble("emptyKmPerTrip", 6.0),
             )
         }
 

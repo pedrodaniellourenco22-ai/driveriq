@@ -8,7 +8,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { prisma } from '@/lib/prisma';
-import { loadHistory } from '@/server/advisor/advisor-service';
+import { costPerKmCents, loadHistory } from '@/server/advisor/advisor-service';
 import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos';
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
 
@@ -31,7 +31,7 @@ async function main() {
     trips: trips.length,
     windows,
     lunch: DEFAULT_LUNCH,
-    defaults: { costPerKmCents: 10, emptyKmPerTrip: 1.9, horizonMin: 120, runs: 2000 },
+    defaults: { costPerKmCents: costPerKmCents(), emptyKmPerTrip: 6, horizonMin: 120, runs: 2000 },
     zones: { cp4Ranges: CP4_RANGES, overrides: OVERRIDES, nameAliases: NAME_ALIASES },
     // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label.
     after: after.map((a) => [

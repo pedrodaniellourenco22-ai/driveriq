@@ -81,7 +81,7 @@ class MainActivity : Activity() {
         })
 
         col.addView(text("Custo por km (combustível/energia e desgaste), em €", 13f))
-        val cost = input("0,10", true, if (prefs.costPerKmCents >= 0) (prefs.costPerKmCents / 100).toString() else "")
+        val cost = input("0,13", true, if (prefs.costPerKmCents >= 0) (prefs.costPerKmCents / 100).toString() else "")
         col.addView(cost)
         col.addView(button("Guardar custo por km") {
             val v = cost.text.toString().replace(',', '.').toDoubleOrNull()
