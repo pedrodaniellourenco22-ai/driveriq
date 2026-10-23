@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private val bg = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
     private lateinit var result: TextView
+    private lateinit var preview: LinearLayout
     private lateinit var prefs: Prefs
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
@@ -117,6 +118,7 @@ class MainActivity : Activity() {
         val here = input("Onde estás (opcional), ex. 1600-226 Lisboa", false)
         listOf(value, pickupMin, pickupKm, tripMin, tripKm, dest, here).forEach { col.addView(it) }
         result = text("", 14f)
+        preview = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(button("Calcular") {
             val n = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull() }
             val cents = n(value)?.let { Math.round(it * 100).toInt() }
@@ -129,15 +131,18 @@ class MainActivity : Activity() {
             bg.execute {
                 val v = Engine.advise(this, offer)
                 runOnUiThread {
-                    result.text = v?.let { describe(it) } ?: (Engine.loadError ?: "Sem modelo.")
-                    v?.let { OfferReaderService.instance?.showTest(it) }
+                    preview.removeAllViews()
+                    result.text = if (v == null) Engine.loadError ?: "Sem modelo." else ""
+                    // The same card the driver sees over Uber/Bolt.
+                    v?.let { preview.addView(AdviceCard(this, 0).build(it) { preview.removeAllViews() }) }
                 }
             }
         })
         col.addView(result)
+        col.addView(preview)
 
         col.addView(text("Notas", 18f, Color.WHITE))
-        col.addView(text("• O conselho compara aceitar (receber esta viagem e continuar a partir do destino) com recusar (continuar onde estás), nas próximas 2 horas, descontando o custo dos km.\n• É uma estimativa com base no que te aconteceu antes, não uma certeza.\n• A leitura das propostas é provisória até termos exemplos reais (modo de captura).", 13f, Color.parseColor("#9CA3AF")))
+        col.addView(text("• O conselho compara aceitar (receber esta viagem e continuar a partir do destino) com recusar (continuar onde estás), durante a viagem mais 1 hora depois de chegares, descontando o custo dos km.\n• É uma estimativa com base no que te aconteceu antes, não uma certeza.\n• A leitura das propostas é provisória até termos exemplos reais (modo de captura).", 13f, Color.parseColor("#9CA3AF")))
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#0B0F17"))
@@ -148,20 +153,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refresh()
-    }
-
-    private fun describe(v: AdviceView): String {
-        val a = v.advice
-        val light = mapOf("verde" to "🟢 Compensa", "amarelo" to "🟡 No limite", "vermelho" to "🔴 Não compensa").getOrElse(a.light) { "⚪ Sem dados" }
-        return buildString {
-            appendLine(light)
-            appendLine("Destino: ${v.destination?.let { "${it.freguesia ?: it.zone.locality} (${it.zone.label})" } ?: "desconhecido"} · Onde estás: ${v.current?.let { "${it.freguesia ?: it.zone.locality} (${it.zone.label})" } ?: "desconhecido"}")
-            appendLine("Aceitar — próximas 2 h: ${Engine.eur(a.accept.p25)} a ${Engine.eur(a.accept.p75)} (típico ${Engine.eur(a.accept.p50)}, ~${a.accept.km50} km, líquido ${Engine.eur(a.accept.net50)})")
-            appendLine("Recusar — próximas 2 h: ${Engine.eur(a.decline.p25)} a ${Engine.eur(a.decline.p75)} (típico ${Engine.eur(a.decline.p50)}, ~${a.decline.km50} km, líquido ${Engine.eur(a.decline.net50)})")
-            appendLine("No destino: espera típica ${Math.round(a.accept.firstWait50)} min · nova viagem em ≤10 min ${Math.round(a.accept.pNextWithin10 * 100)}% · parado >30 min ${Math.round(a.accept.pWaitOver30 * 100)}%" + (a.accept.pReturn?.let { " · volta a ${v.current?.zone?.label ?: "onde estás"} ${Math.round(it * 100)}%" } ?: ""))
-            if (a.stuckRisk) appendLine("⚠️ Cuidado: zona sem retorno")
-            append("Base: ${a.accept.evidence.samples} fins de viagem (${a.accept.evidence.level}); custo ${Engine.eur(Math.round(v.costPerKmCents))}/km")
-        }
     }
 
     private fun refresh() {

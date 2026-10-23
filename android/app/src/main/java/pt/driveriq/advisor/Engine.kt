@@ -22,8 +22,16 @@ class Prefs(context: Context) {
         set(v) = p.edit().putBoolean("overlay", v).apply()
 }
 
-/** What the card shows for one offer. */
-data class AdviceView(val offer: ParsedOffer, val advice: Advice, val destination: Engine.Located?, val current: Engine.Located?, val costPerKmCents: Double)
+/** What the card shows for one offer. [offerMin] = minutes to pick up and drive; [arrival] = Lisbon time of arrival. */
+data class AdviceView(
+    val offer: ParsedOffer,
+    val advice: Advice,
+    val destination: Engine.Located?,
+    val current: Engine.Located?,
+    val costPerKmCents: Double,
+    val offerMin: Double,
+    val arrival: java.time.LocalTime,
+)
 
 /** Loads the model copied from the PC and turns a parsed offer into advice. */
 object Engine {
@@ -131,14 +139,18 @@ object Engine {
         val cost = prefs.costPerKmCents.takeIf { it >= 0 } ?: m.defaultCostPerKmCents
         val dest = locate(context, offer.destinationAddress)
         // Where the driver is: the GPS first; else the pickup (it is close by); else central Lisbon.
-        val here = currentPlace(context) ?: locate(context, offer.pickupAddress) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
+        // A test offer typed in the app uses the place typed there.
+        val typed = if (offer.platform == "teste") locate(context, offer.pickupAddress) else null
+        val here = typed ?: currentPlace(context) ?: locate(context, offer.pickupAddress) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip)
+        val pickupMin = offer.pickupMin ?: 5.0
+        val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val advice = Advisor.adviseOffer(
             m.after,
             Offer(
                 earningsCents = offer.earningsCents,
-                pickupMin = offer.pickupMin ?: 5.0,
-                tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm),
+                pickupMin = pickupMin,
+                tripMin = tripMin,
                 destination = situation(dest),
                 pickupKm = offer.pickupKm,
                 tripKm = offer.tripKm,
@@ -146,7 +158,8 @@ object Engine {
             situation(here),
             opts,
         )
-        return AdviceView(offer, advice, dest, here, cost)
+        val arrival = java.time.LocalTime.now(Zones.LISBON).plusMinutes(Math.round(pickupMin + tripMin))
+        return AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival)
     }
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */
