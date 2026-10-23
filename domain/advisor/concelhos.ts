@@ -15,13 +15,19 @@ const CP4_RANGES: [number, number, string][] = [
   [2615, 2619, 'Vila Franca de Xira'], // Alverca
   [2620, 2624, 'Odivelas'], // Olival Basto, Ramada, Póvoa de Santo Adrião
   [2625, 2629, 'Vila Franca de Xira'], // Póvoa de Santa Iria, Forte da Casa
+  [2635, 2635, 'Sintra'], // Rio de Mouro
   [2630, 2639, 'Arruda dos Vinhos'],
+  [2645, 2649, 'Cascais'], // Alcabideche
   [2650, 2654, 'Amadora'],
+  [2660, 2664, 'Loures'], // Santo Antão do Tojal, São Julião do Tojal
   [2640, 2669, 'Mafra'], // Mafra, Ericeira (2655), Malveira (2665)
   [2670, 2674, 'Loures'],
   [2675, 2679, 'Odivelas'],
   [2680, 2699, 'Loures'], // Camarate, Apelação, Sacavém, Santa Iria, Bobadela
-  [2700, 2729, 'Amadora'],
+  [2700, 2709, 'Amadora'],
+  [2710, 2719, 'Sintra'], // Sintra (vila), São Pedro de Penaferrim
+  [2720, 2724, 'Amadora'],
+  [2725, 2729, 'Sintra'], // Mem Martins
   [2730, 2749, 'Sintra'], // Cacém, Queluz, Massamá
   [2750, 2759, 'Cascais'],
   [2760, 2769, 'Oeiras'], // Caxias, Laveiras

@@ -17,6 +17,13 @@ describe('zoneFromAddress', () => {
     expect(zoneFromAddress('Rua Y, 1495-001 Algés, PT')?.label).toBe('Oeiras');
     expect(zoneFromAddress('Rua Z, 2775-001 Carcavelos, PT')?.label).toBe('Cascais');
     expect(zoneFromAddress('Rua W, 2650-186 Amadora, PT')?.label).toBe('Amadora');
+    expect(zoneFromAddress('Rua V, 2635-001 Rio de Mouro, PT')?.label).toBe('Sintra');
+    expect(zoneFromAddress('Rua U, 2645-001 Alcabideche, PT')?.label).toBe('Cascais');
+    expect(zoneFromAddress('Rua T, 2710-517 Sintra, PT')?.label).toBe('Sintra');
+    expect(zoneFromAddress('Rua S, 2725-001 Mem Martins, PT')?.label).toBe('Sintra');
+    expect(zoneFromAddress('Rua R, 2720-413 Amadora, PT')?.label).toBe('Amadora');
+    expect(zoneFromAddress('Rua Q, 2660-001 Santo Antão do Tojal, PT')?.label).toBe('Loures');
+    expect(zoneFromAddress('Rua P, 2665-001 Malveira, PT')?.label).toBe('Mafra');
   });
 
   it('handles short codes and addresses without a code', () => {
