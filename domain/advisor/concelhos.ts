@@ -4,7 +4,7 @@
 // Unknown codes/names fall back to the locality as written.
 
 /** Inclusive CP4 ranges → concelho. More specific ranges first. */
-const CP4_RANGES: [number, number, string][] = [
+export const CP4_RANGES: [number, number, string][] = [
   [1495, 1499, 'Oeiras'], // Algés, Cruz Quebrada
   [1675, 1689, 'Odivelas'], // Pontinha, Serra da Luz, Famões, Caneças
   [1885, 1886, 'Loures'], // Moscavide
@@ -43,7 +43,7 @@ const CP4_RANGES: [number, number, string][] = [
   [2900, 2929, 'Setúbal'],
 ];
 
-const OVERRIDES: Record<string, string> = { '2775': 'Cascais' }; // Carcavelos, Parede
+export const OVERRIDES: Record<string, string> = { '2775': 'Cascais' }; // Carcavelos, Parede
 
 export function concelhoFromCp4(cp4: string): string | null {
   if (OVERRIDES[cp4]) return OVERRIDES[cp4];
@@ -52,7 +52,7 @@ export function concelhoFromCp4(cp4: string): string | null {
   return null;
 }
 
-const NAME_ALIASES: Record<string, string> = {
+export const NAME_ALIASES: Record<string, string> = {
   lisboa: 'Lisboa', lisbon: 'Lisboa', lisbonne: 'Lisboa', lissabon: 'Lisboa',
   amadora: 'Amadora', odivelas: 'Odivelas', loures: 'Loures', sacavém: 'Loures', moscavide: 'Loures',
   sintra: 'Sintra', queluz: 'Sintra', cacém: 'Sintra', massamá: 'Sintra', 'agualva-cacém': 'Sintra',

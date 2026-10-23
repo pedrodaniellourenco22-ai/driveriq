@@ -17,7 +17,7 @@ export function completeWindows(raw = process.env.HISTORY_COMPLETE_WINDOWS): Day
   return raw
     .split(',')
     .map((w) => w.trim().split('..'))
-    .filter((p) => p.length === 2 && /^d{4}-d{2}-d{2}$/.test(p[0]) && /^d{4}-d{2}-d{2}$/.test(p[1]))
+    .filter((p) => p.length === 2 && /^\d{4}-\d{2}-\d{2}$/.test(p[0]) && /^\d{4}-\d{2}-\d{2}$/.test(p[1]))
     .map(([from, to]) => ({ from, to }));
 }
 
