@@ -34,11 +34,10 @@ export function resolveTripValue(t: TripAmounts): ResolvedTripValue {
 }
 
 /**
- * What the driver earned on the trip: recebido (typed or derived) plus the tip when known.
- * Null when recebido is unknown — never treated as 0. An unknown tip adds nothing.
+ * What the driver earned on the trip for the earnings metrics: recebido (typed or derived).
+ * Tips are deliberately excluded (product decision, 23/10/2026): they are not predictable
+ * and must not inflate €/hora or the advisor. Null when recebido is unknown — never 0.
  */
-export function tripEarningsCents(t: TripAmounts & { tipsCents: number | null }): number | null {
-  const net = resolveTripValue(t).net.cents;
-  if (net == null) return null;
-  return net + (t.tipsCents ?? 0);
+export function tripEarningsCents(t: TripAmounts & { tipsCents?: number | null }): number | null {
+  return resolveTripValue(t).net.cents;
 }

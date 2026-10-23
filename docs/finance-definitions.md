@@ -13,14 +13,15 @@ Decisions confirmed by the product owner on 23/10/2026. Implemented in Phase 2.
 
 - When two of {Recebido, Pago pelo cliente, Comissão} are known and the third is not, the third is derived
   and marked **Calculado**. A typed value is never overwritten by a derived one.
-- Earnings metrics (€/hora, €/km) use **Recebido + Gorjeta**. Trips without "Recebido" (typed or derived)
-  are counted as missing, never as €0.
+- Earnings metrics (€/hora, €/km, resultado, conselheiro) use **Recebido only. Tips (gorjetas/gratificações)
+  never count** (decided 23/10/2026): they are stored separately for reference but are not predictable.
+  Trips without "Recebido" (typed or derived) are counted as missing, never as €0.
 
 ## Results and naming
 
 | Term (UI) | Definition |
 |---|---|
-| **Recebido** | Sum of Recebido + Gorjeta for the period. |
+| **Recebido** | Sum of Recebido for the period (tips excluded). |
 | **Custos conhecidos** | Costs with source `manual` or `imported` (shift costs + fixed-cost share + per-km costs with known km). |
 | **Custos estimados** | Costs derived from assumptions (e.g. consumption × energy price). Always shown separately and labelled. |
 | **Resultado antes de impostos** | Recebido − custos conhecidos − custos estimados, shown with the estimated part labelled. |

@@ -33,12 +33,12 @@ describe('resolveTripValue', () => {
 });
 
 describe('tripEarningsCents', () => {
-  it('is Recebido plus a known tip', () => {
-    expect(tripEarningsCents({ netReceivedCents: 1000, grossFareCents: null, platformFeeCents: null, tipsCents: 150 })).toBe(1150);
+  it('is Recebido only: tips never count for earnings', () => {
+    expect(tripEarningsCents({ netReceivedCents: 1000, grossFareCents: null, platformFeeCents: null, tipsCents: 150 })).toBe(1000);
+    expect(tripEarningsCents({ netReceivedCents: 1000, grossFareCents: null, platformFeeCents: null, tipsCents: null })).toBe(1000);
   });
 
-  it('ignores an unknown tip but stays unknown without Recebido', () => {
-    expect(tripEarningsCents({ netReceivedCents: 1000, grossFareCents: null, platformFeeCents: null, tipsCents: null })).toBe(1000);
+  it('stays unknown without Recebido, even with a tip', () => {
     expect(tripEarningsCents({ netReceivedCents: null, grossFareCents: 2000, platformFeeCents: null, tipsCents: 200 })).toBeNull();
   });
 

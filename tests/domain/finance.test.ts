@@ -144,8 +144,8 @@ describe('computePeriod', () => {
     now: at('2026-10-08T00:00:00Z'),
   });
 
-  it('sums earnings and reports unknown and derived values', () => {
-    expect(r.earnings).toEqual({ totalCents: 1100 + 1500 + 900 + 500, trips: 5, withValue: 4, derived: 1 });
+  it('sums earnings without tips and reports unknown and derived values', () => {
+    expect(r.earnings).toEqual({ totalCents: 1000 + 1500 + 900 + 500, trips: 5, withValue: 4, derived: 1 });
   });
 
   it('subtracts pauses from worked time', () => {
@@ -155,8 +155,8 @@ describe('computePeriod', () => {
 
   it('computes ratios only over complete shifts (S1)', () => {
     expect(r.ratioShifts).toBe(1);
-    expect(r.perHourCents).toBe(Math.round((2600 / (7.5 * 3600)) * 3600)); // 3,47 €/h
-    expect(r.perKmCents).toBe(26); // 26,00 € / 100 km
+    expect(r.perHourCents).toBe(Math.round((2500 / (7.5 * 3600)) * 3600)); // 3,33 €/h
+    expect(r.perKmCents).toBe(25); // 25,00 € / 100 km
   });
 
   it('keeps empty km as an estimate from complete shifts only', () => {
@@ -172,7 +172,7 @@ describe('computePeriod', () => {
     expect(r.costs.fixedKnownCents).toBe(2100 + 21000);
     expect(r.costs.knownCents).toBe(1050 + 23100);
     expect(r.costs.estimatedCents).toBe(320);
-    expect(r.resultBeforeTaxCents).toBe(4000 - 24150 - 320);
+    expect(r.resultBeforeTaxCents).toBe(3900 - 24150 - 320);
   });
 
   it('lists what is missing and lowers confidence', () => {
