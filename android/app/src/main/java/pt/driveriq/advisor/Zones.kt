@@ -82,7 +82,8 @@ class Zones(private val tables: ZoneTables) {
         /** The situation "now" (Lisbon time) in a zone. */
         fun situation(zone: Zone, now: ZonedDateTime = ZonedDateTime.now(LISBON)): Situation {
             val t = now.withZoneSameInstant(LISBON)
-            return Situation(zone.cp4, zone.label, timeBand(t.hour), dayType(t.dayOfWeek.value % 7), season(t.monthValue, t.dayOfMonth))
+            val weekday = t.dayOfWeek.value % 7
+            return Situation(zone.cp4, zone.label, timeBand(t.hour), dayType(weekday), season(t.monthValue, t.dayOfMonth), t.hour * 60 + t.minute, weekday, t.monthValue)
         }
     }
 }

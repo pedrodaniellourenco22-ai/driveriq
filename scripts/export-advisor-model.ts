@@ -33,7 +33,7 @@ async function main() {
     lunch: DEFAULT_LUNCH,
     defaults: { costPerKmCents: costPerKmCents(), emptyKmPerTrip: 6, horizonMin: 120, runs: 2000 },
     zones: { cp4Ranges: CP4_RANGES, overrides: OVERRIDES, nameAliases: NAME_ALIASES },
-    // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label.
+    // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label, hour, weekday, month.
     after: after.map((a) => [
       a.zone,
       a.zoneLabel,
@@ -46,6 +46,9 @@ async function main() {
       a.next.distanceKm,
       a.next.zone,
       a.next.zoneLabel,
+      a.hour ?? null,
+      a.weekday ?? null,
+      a.month ?? null,
     ]),
   };
   writeFileSync(out, JSON.stringify(model));

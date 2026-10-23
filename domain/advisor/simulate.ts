@@ -8,16 +8,30 @@
 // Nothing is invented: every step reuses something that really happened, and the
 // result reports how much evidence it rests on.
 //
+// "Similar" means: the closer the hour (when the clock is known), the same weekday or at
+// least the same kind of day, and the same month or season count more. The clock moves
+// on as each simulated trip ends, so a run that crosses into lunchtime uses lunchtime data.
+//
 // Kilometres matter too: each run adds the loaded km of the trips it takes plus an
 // estimate of the empty km driven to reach each pickup, and the "net" value subtracts
-// a cost per km (fuel/energy and wear). With a cost of 0, net equals earnings.
+// a cost per km (energy, tyres, depreciation…). With a cost of 0, net equals earnings.
 //
 // The Android app runs a Kotlin copy of this file (android/.../Advisor.kt); keep them in step.
 
 import type { AfterDropoff } from './history';
-import type { DayType, Season, TimeBand } from './zones';
+import { timeBand, type DayType, type Season, type TimeBand } from './zones';
 
-export type Situation = { zone: string; zoneLabel: string; band: TimeBand; day: DayType; season: Season };
+export type Situation = {
+  zone: string;
+  zoneLabel: string;
+  band: TimeBand;
+  day: DayType;
+  season: Season;
+  /** Lisbon clock (minutes after midnight), weekday (0 = Sunday) and month, when known. */
+  minuteOfDay?: number;
+  weekday?: number;
+  month?: number;
+};
 
 export type EvidenceLevel = 'zona' | 'localidade' | 'geral' | 'sem-dados';
 
@@ -33,6 +47,12 @@ export type Forecast = {
   net50: number;
   /** Probability of a new trip starting within 10 minutes of the first drop-off. */
   pNextWithin10: number;
+  /** Probability of waiting more than 30 minutes there for the next trip ("stuck"). */
+  pWaitOver30: number;
+  /** Typical wait for the first next trip, in minutes. */
+  firstWait50: number;
+  /** Probability that the first next trip ends in `returnToLabel` (null when not asked). */
+  pReturn: number | null;
   /** Where the first step's samples came from, and how many there were. */
   evidence: { level: EvidenceLevel; samples: number };
 };
@@ -50,6 +70,8 @@ export type SimOptions = {
    * per trip), 12 trips → about 6 km per trip.
    */
   emptyKmPerTrip?: number;
+  /** Locality whose "comes back here" probability is reported (pReturn). */
+  returnToLabel?: string;
 };
 
 /** Small seeded PRNG (mulberry32) so forecasts are reproducible. */
@@ -64,9 +86,28 @@ function rng(seed: number) {
   };
 }
 
-/** Weight of a past drop-off for the current situation: same band, day type and season count more. */
+/**
+ * Weight of a past drop-off for the current situation (integers, so sampling is exact).
+ * Time: same hour 8, ±1 h 4, ±2 h 2, else same band 2 / 1 (without a clock: same band 3 / 1).
+ * Day: same weekday 4, same kind of day 2, else 1 (without a weekday: same kind 2 / 1).
+ * Season: same month 3, same season 2, else 1 (without a month: same season 2 / 1).
+ */
 function weight(a: AfterDropoff, s: Situation): number {
-  return (a.band === s.band ? 3 : 1) * (a.day === s.day ? 2 : 1) * (a.season === s.season ? 2 : 1);
+  let time: number;
+  if (s.minuteOfDay != null && a.hour != null) {
+    const h = Math.floor(s.minuteOfDay / 60);
+    const d = Math.min(Math.abs(a.hour - h), 24 - Math.abs(a.hour - h));
+    time = d === 0 ? 8 : d === 1 ? 4 : d === 2 ? 2 : a.band === s.band ? 2 : 1;
+  } else {
+    time = a.band === s.band ? 3 : 1;
+  }
+  let day: number;
+  if (s.weekday != null && a.weekday != null) day = a.weekday === s.weekday ? 4 : a.day === s.day ? 2 : 1;
+  else day = a.day === s.day ? 2 : 1;
+  let season: number;
+  if (s.month != null && a.month != null) season = a.month === s.month ? 3 : a.season === s.season ? 2 : 1;
+  else season = a.season === s.season ? 2 : 1;
+  return time * day * season;
 }
 
 type Pool = { items: AfterDropoff[]; cumulative: number[]; level: EvidenceLevel };
@@ -107,9 +148,17 @@ function typicalKm(history: AfterDropoff[]): number {
   return known.length ? known[Math.floor(known.length / 2)] : 8;
 }
 
+/** The same situation `minutes` later on the clock (time band follows); unchanged without a clock. */
+export function later(s: Situation, minutes: number): Situation {
+  if (s.minuteOfDay == null) return s;
+  const m = Math.floor(s.minuteOfDay + minutes) % 1440;
+  return { ...s, minuteOfDay: m, band: timeBand(Math.floor(m / 60)) };
+}
+
 /**
  * Forecast of earnings over the horizon after becoming free in `start`, plus `upfront`
  * earned in `upfront.minutes` over `upfront.km` before that (e.g. the offered trip: pickup + ride).
+ * `start` is the situation when free (for an offer: at the destination, at arrival time).
  */
 export function forecast(
   history: AfterDropoff[],
@@ -126,13 +175,25 @@ export function forecast(
 
   const first = buildPool(history, start, minSamples);
   if (first.level === 'sem-dados') {
-    return { runs: 0, p25: 0, p50: 0, p75: 0, km50: 0, net50: 0, pNextWithin10: 0, evidence: { level: 'sem-dados', samples: 0 } };
+    return {
+      runs: 0,
+      p25: 0,
+      p50: 0,
+      p75: 0,
+      km50: 0,
+      net50: 0,
+      pNextWithin10: 0,
+      pWaitOver30: 0,
+      firstWait50: 0,
+      pReturn: null,
+      evidence: { level: 'sem-dados', samples: 0 },
+    };
   }
   const fallbackKm = typicalKm(history);
 
   const pools = new Map<string, Pool>();
   const poolFor = (s: Situation) => {
-    const k = `${s.zone}|${s.zoneLabel}`;
+    const k = `${s.zone}|${s.zoneLabel}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
     if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples));
     return pools.get(k)!;
   };
@@ -140,7 +201,10 @@ export function forecast(
   const totals: number[] = [];
   const kms: number[] = [];
   const nets: number[] = [];
+  const firstWaits: number[] = [];
   let quickFirst = 0;
+  let stuckFirst = 0;
+  let returned = 0;
   for (let run = 0; run < runs; run++) {
     let t = upfront.minutes;
     let total = upfront.cents;
@@ -148,10 +212,15 @@ export function forecast(
     let s = start;
     let firstStep = true;
     while (t < horizon) {
-      const pool = firstStep ? first : poolFor(s);
+      const pool = firstStep ? first : poolFor(later(s, t - upfront.minutes));
       if (pool.items.length === 0) break;
       const a = pick(pool, random());
-      if (firstStep && a.waitMin <= 10) quickFirst++;
+      if (firstStep) {
+        if (a.waitMin <= 10) quickFirst++;
+        if (a.waitMin > 30) stuckFirst++;
+        if (opts.returnToLabel != null && a.next.zoneLabel === opts.returnToLabel) returned++;
+        firstWaits.push(a.waitMin);
+      }
       firstStep = false;
       t += a.waitMin;
       if (t >= horizon) break;
@@ -170,6 +239,7 @@ export function forecast(
   totals.sort((x, y) => x - y);
   kms.sort((x, y) => x - y);
   nets.sort((x, y) => x - y);
+  firstWaits.sort((x, y) => x - y);
   return {
     runs,
     p25: percentile(totals, 0.25),
@@ -178,6 +248,9 @@ export function forecast(
     km50: Math.round(percentile(kms, 0.5) * 10) / 10,
     net50: percentile(nets, 0.5),
     pNextWithin10: quickFirst / runs,
+    pWaitOver30: stuckFirst / runs,
+    firstWait50: firstWaits.length ? percentile(firstWaits, 0.5) : 0,
+    pReturn: opts.returnToLabel != null ? returned / runs : null,
     evidence: { level: first.level, samples: first.items.length },
   };
 }
@@ -190,7 +263,7 @@ export type ZoneRank = { zoneLabel: string; samples: number; forecast: Forecast 
  */
 export function rankZones(
   history: AfterDropoff[],
-  at: { band: TimeBand; day: DayType; season: Season },
+  at: { band: TimeBand; day: DayType; season: Season; minuteOfDay?: number; weekday?: number; month?: number },
   opts: SimOptions = {},
   minZoneSamples = 15,
 ): ZoneRank[] {
@@ -201,7 +274,12 @@ export function rankZones(
     .map(([zoneLabel, samples]) => ({
       zoneLabel,
       samples,
-      forecast: forecast(history, { band: at.band, day: at.day, season: at.season, zone: '', zoneLabel }, { cents: 0, minutes: 0 }, opts),
+      forecast: forecast(
+        history,
+        { band: at.band, day: at.day, season: at.season, minuteOfDay: at.minuteOfDay, weekday: at.weekday, month: at.month, zone: '', zoneLabel },
+        { cents: 0, minutes: 0 },
+        opts,
+      ),
     }))
     .sort((a, b) => b.forecast.net50 - a.forecast.net50 || (a.zoneLabel < b.zoneLabel ? -1 : a.zoneLabel > b.zoneLabel ? 1 : 0));
 }
@@ -210,12 +288,18 @@ export type Advice = {
   light: 'verde' | 'amarelo' | 'vermelho' | 'sem-dados';
   accept: Forecast;
   decline: Forecast;
+  /** The destination often leaves the driver waiting (more than 30 min in at least 1 of 4 cases). */
+  stuckRisk: boolean;
 };
+
+/** Share of first waits over 30 minutes from which the destination is flagged as "no return". */
+export const STUCK_THRESHOLD = 0.25;
 
 export type Offer = {
   earningsCents: number;
   pickupMin: number;
   tripMin: number;
+  /** The destination, with the clock at the moment the offer arrives (shifted to arrival here). */
   destination: Situation;
   /** Distance to the pickup and of the trip, when the offer shows them. */
   pickupKm?: number;
@@ -223,20 +307,24 @@ export type Offer = {
 };
 
 /**
- * Compares taking the offer (earn it, then continue from its destination) with
- * declining (continue from where the driver is now), over the same horizon.
- * The comparison uses net values (earnings minus the cost of the km driven).
+ * Compares taking the offer (earn it, then continue from its destination at arrival time) with
+ * declining (continue from where the driver is now), over the same horizon. The comparison uses
+ * net values (earnings minus the cost of the km driven). It also reports how likely the driver
+ * is to get stuck at the destination and to be brought back to where they are now.
  */
 export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situation, opts: SimOptions = {}): Advice {
   const upfrontKm = (offer.pickupKm ?? 0) + (offer.tripKm ?? 0);
-  const accept = forecast(history, offer.destination, { cents: offer.earningsCents, minutes: offer.pickupMin + offer.tripMin, km: upfrontKm }, opts);
+  const minutes = offer.pickupMin + offer.tripMin;
+  const arrival = later(offer.destination, minutes);
+  const accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, returnToLabel: current.zoneLabel });
   const decline = forecast(history, current, { cents: 0, minutes: 0 }, opts);
+  const stuckRisk = accept.evidence.level !== 'sem-dados' && accept.pWaitOver30 >= STUCK_THRESHOLD;
   if (accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
-    return { light: 'sem-dados', accept, decline };
+    return { light: 'sem-dados', accept, decline, stuckRisk };
   }
   const gain = accept.net50 - decline.net50;
   // Green when the typical outcome is clearly better; red when clearly worse.
   const margin = Math.max(200, decline.net50 * 0.1);
   const light = gain >= margin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
-  return { light, accept, decline };
+  return { light, accept, decline, stuckRisk };
 }

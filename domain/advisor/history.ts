@@ -22,6 +22,10 @@ export type AfterDropoff = {
   band: TimeBand;
   day: DayType;
   season: Season;
+  /** Lisbon hour (0–23), weekday (0 = Sunday) and month (1–12) of the drop-off. */
+  hour?: number;
+  weekday?: number;
+  month?: number;
   /** Minutes from this drop-off until the next trip started. */
   waitMin: number;
   next: {
@@ -110,6 +114,9 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60, lunch: Lunch
       band: timeBand(p.hour),
       day: dayType(p.weekday),
       season: season(p.month, p.day),
+      hour: p.hour,
+      weekday: p.weekday,
+      month: p.month,
       waitMin: Math.round(waitMin * 10) / 10,
       next: {
         earningsCents: n.earningsCents,

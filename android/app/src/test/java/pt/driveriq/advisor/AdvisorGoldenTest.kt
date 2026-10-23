@@ -10,7 +10,12 @@ class AdvisorGoldenTest {
     private val golden = JSONObject(javaClass.classLoader!!.getResource("advisor-golden.json")!!.readText())
     private val history = golden.getJSONArray("history").let { a -> (0 until a.length()).map { AdvisorModel.afterFromObject(a.getJSONObject(it)) } }
 
-    private fun sit(o: JSONObject) = Situation(o.getString("zone"), o.getString("zoneLabel"), o.getString("band"), o.getString("day"), o.getString("season"))
+    private fun sit(o: JSONObject) = Situation(
+        o.getString("zone"), o.getString("zoneLabel"), o.getString("band"), o.getString("day"), o.getString("season"),
+        if (o.has("minuteOfDay")) o.getInt("minuteOfDay") else null,
+        if (o.has("weekday")) o.getInt("weekday") else null,
+        if (o.has("month")) o.getInt("month") else null,
+    )
 
     private val d = SimOptions()
 
@@ -21,6 +26,7 @@ class AdvisorGoldenTest {
         minSamples = o.optInt("minSamples", d.minSamples),
         costPerKmCents = o.optDouble("costPerKmCents", d.costPerKmCents),
         emptyKmPerTrip = o.optDouble("emptyKmPerTrip", d.emptyKmPerTrip),
+        returnToLabel = if (o.has("returnToLabel")) o.getString("returnToLabel") else null,
     )
 
     private fun check(expected: JSONObject, actual: Forecast, what: String) {
@@ -31,6 +37,9 @@ class AdvisorGoldenTest {
         assertEquals("$what km50", expected.getDouble("km50"), actual.km50, 1e-9)
         assertEquals("$what net50", expected.getLong("net50"), actual.net50)
         assertEquals("$what pNextWithin10", expected.getDouble("pNextWithin10"), actual.pNextWithin10, 1e-12)
+        assertEquals("$what pWaitOver30", expected.getDouble("pWaitOver30"), actual.pWaitOver30, 1e-12)
+        assertEquals("$what firstWait50", expected.getDouble("firstWait50"), actual.firstWait50, 1e-12)
+        if (expected.isNull("pReturn")) assertNull("$what pReturn", actual.pReturn) else assertEquals("$what pReturn", expected.getDouble("pReturn"), actual.pReturn!!, 1e-12)
         val ev = expected.getJSONObject("evidence")
         assertEquals("$what level", ev.getString("level"), actual.evidence.level)
         assertEquals("$what samples", ev.getInt("samples"), actual.evidence.samples)
@@ -64,6 +73,7 @@ class AdvisorGoldenTest {
             val a = Advisor.adviseOffer(history, offer, sit(c.getJSONObject("current")), opts(c.getJSONObject("opts")))
             val e = c.getJSONObject("expected")
             assertEquals("advice $i light", e.getString("light"), a.light)
+            assertEquals("advice $i stuckRisk", e.getBoolean("stuckRisk"), a.stuckRisk)
             check(e.getJSONObject("accept"), a.accept, "advice $i accept")
             check(e.getJSONObject("decline"), a.decline, "advice $i decline")
         }
@@ -73,7 +83,7 @@ class AdvisorGoldenTest {
     fun zoneRankingMatchesTypeScript() {
         val r = golden.getJSONObject("ranking")
         val at = r.getJSONObject("at")
-        val ranked = Advisor.rankZones(history, at.getString("band"), at.getString("day"), at.getString("season"), opts(r.getJSONObject("opts")), r.getInt("minZoneSamples"))
+        val ranked = Advisor.rankZones(history, sit(at.put("zone", "").put("zoneLabel", "")), opts(r.getJSONObject("opts")), r.getInt("minZoneSamples"))
         val expected = r.getJSONArray("expected")
         assertEquals(expected.length(), ranked.size)
         for (i in 0 until expected.length()) {

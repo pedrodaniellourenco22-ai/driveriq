@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adviseOffer, forecast, rankZones, type Situation } from '@/domain/advisor/simulate';
+import { adviseOffer, forecast, later, rankZones, type Situation } from '@/domain/advisor/simulate';
 import type { AfterDropoff } from '@/domain/advisor/history';
 
 // Fictional history: "Centro" is busy (short waits, good trips), "Periferia" is slow.
@@ -61,6 +61,63 @@ describe('forecast', () => {
     // Only 5 minutes left after the trip: at most a short wait and part of one more trip.
     expect(f.p50).toBeGreaterThanOrEqual(5000);
     expect(f.p50).toBeLessThan(5000 + 1000);
+  });
+});
+
+describe('arrival time, getting stuck and coming back', () => {
+  // Cascais (2750): at 10h a new trip comes fast and half go back to Lisbon; at 11h drivers wait 40 min.
+  const cascais = (hour: number, waitMin: number, backToLisbon: boolean, weekday = 3): AfterDropoff => ({
+    zone: '2750',
+    zoneLabel: 'Cascais',
+    band: hour < 11 ? 'manha' : 'almoco',
+    day: 'util',
+    season: 'escolar',
+    hour,
+    weekday,
+    month: 10,
+    waitMin,
+    next: { earningsCents: 900, durationMin: 25, distanceKm: 15, zone: backToLisbon ? '1600' : '2750', zoneLabel: backToLisbon ? 'Lisboa' : 'Cascais', platform: 'uber' },
+  });
+  const lisboa = (i: number): AfterDropoff => ({
+    zone: '1600',
+    zoneLabel: 'Lisboa',
+    band: 'manha',
+    day: 'util',
+    season: 'escolar',
+    hour: 10,
+    weekday: 3,
+    month: 10,
+    waitMin: 5 + (i % 3),
+    next: { earningsCents: 700, durationMin: 15, distanceKm: 6, zone: '1600', zoneLabel: 'Lisboa', platform: 'bolt' },
+  });
+  const hist = [
+    ...Array.from({ length: 10 }, (_, i) => cascais(10, 4, i % 2 === 0)),
+    ...Array.from({ length: 10 }, () => cascais(11, 40, false)),
+    ...Array.from({ length: 10 }, (_, i) => lisboa(i)),
+  ];
+  const now = (zone: string, zoneLabel: string): Situation => ({ zone, zoneLabel, band: 'manha', day: 'util', season: 'escolar', minuteOfDay: 10 * 60, weekday: 3, month: 10 });
+
+  it('judges the destination at the time of arrival', () => {
+    const quick = adviseOffer(hist, { earningsCents: 1500, pickupMin: 3, tripMin: 5, destination: now('2750', 'Cascais') }, now('1600', 'Lisboa'));
+    const late = adviseOffer(hist, { earningsCents: 1500, pickupMin: 5, tripMin: 55, destination: now('2750', 'Cascais') }, now('1600', 'Lisboa'));
+    // Arriving at 10:08 mostly uses 10h data (weight 8) with some 11h (weight 4); arriving at 11:00, the reverse.
+    expect(quick.accept.pWaitOver30).toBeLessThan(0.4);
+    expect(late.accept.pWaitOver30).toBeGreaterThan(0.6);
+    expect(late.stuckRisk).toBe(true);
+    expect(late.accept.firstWait50).toBe(40);
+    expect(quick.accept.firstWait50).toBe(4);
+  });
+
+  it('reports how often the next trip brings the driver back', () => {
+    const r = adviseOffer(hist, { earningsCents: 1500, pickupMin: 3, tripMin: 5, destination: now('2750', 'Cascais') }, now('1600', 'Lisboa'));
+    expect(r.accept.pReturn).toBeGreaterThan(0.3);
+    expect(r.accept.pReturn).toBeLessThan(0.7);
+    expect(r.decline.pReturn).toBeNull();
+  });
+
+  it('moves the clock on: the same zone is judged by the hour of each step', () => {
+    expect(later(now('2750', 'Cascais'), 75)).toMatchObject({ minuteOfDay: 675, band: 'almoco' });
+    expect(later(at('centro'), 75)).toEqual(at('centro'));
   });
 });
 

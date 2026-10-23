@@ -51,6 +51,7 @@ export function situationAt(locality: string, at: Date): Situation {
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Lisbon',
     hour: 'numeric',
+    minute: 'numeric',
     hourCycle: 'h23',
     month: 'numeric',
     day: 'numeric',
@@ -58,13 +59,17 @@ export function situationAt(locality: string, at: Date): Situation {
   }).formatToParts(at);
   const g = (t: string) => p.find((x) => x.type === t)?.value ?? '';
   const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday'));
+  const hour = Number(g('hour'));
   // The simulator matches by CP4 first; with only a locality we let it start at locality level.
   return {
     zone: `loc:${locality}`,
     zoneLabel: locality,
-    band: timeBand(Number(g('hour'))),
+    band: timeBand(hour),
     day: dayType(weekday),
     season: season(Number(g('month')), Number(g('day'))),
+    minuteOfDay: hour * 60 + Number(g('minute')),
+    weekday,
+    month: Number(g('month')),
   };
 }
 

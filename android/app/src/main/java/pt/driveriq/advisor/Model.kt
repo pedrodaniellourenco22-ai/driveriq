@@ -22,9 +22,23 @@ data class AfterDropoff(
     val season: String,
     val waitMin: Double,
     val next: Next,
+    /** Lisbon hour (0–23), weekday (0 = Sunday) and month (1–12) of the drop-off. */
+    val hour: Int? = null,
+    val weekday: Int? = null,
+    val month: Int? = null,
 )
 
-data class Situation(val zone: String, val zoneLabel: String, val band: String, val day: String, val season: String)
+data class Situation(
+    val zone: String,
+    val zoneLabel: String,
+    val band: String,
+    val day: String,
+    val season: String,
+    /** Lisbon clock (minutes after midnight), weekday (0 = Sunday) and month, when known. */
+    val minuteOfDay: Int? = null,
+    val weekday: Int? = null,
+    val month: Int? = null,
+)
 
 data class Evidence(val level: String, val samples: Int)
 
@@ -36,6 +50,11 @@ data class Forecast(
     val km50: Double,
     val net50: Long,
     val pNextWithin10: Double,
+    /** Probability of waiting more than 30 minutes there for the next trip. */
+    val pWaitOver30: Double,
+    val firstWait50: Double,
+    /** Probability that the next trip ends where the driver is now (accept only). */
+    val pReturn: Double?,
     val evidence: Evidence,
 )
 
@@ -48,7 +67,7 @@ data class Offer(
     val tripKm: Double? = null,
 )
 
-data class Advice(val light: String, val accept: Forecast, val decline: Forecast)
+data class Advice(val light: String, val accept: Forecast, val decline: Forecast, val stuckRisk: Boolean = false)
 
 data class SimOptions(
     val horizonMin: Double = 120.0,
@@ -57,6 +76,8 @@ data class SimOptions(
     val minSamples: Int = 5,
     val costPerKmCents: Double = 0.0,
     val emptyKmPerTrip: Double = 6.0,
+    /** Locality whose "comes back here" probability is reported (pReturn). */
+    val returnToLabel: String? = null,
 )
 
 /** Zone tables exported from app/domain/advisor/concelhos.ts. */
@@ -109,6 +130,9 @@ class AdvisorModel(
                 zone = if (r.isNull(9)) null else r.getString(9),
                 zoneLabel = if (r.isNull(10)) null else r.getString(10),
             ),
+            hour = if (r.length() > 11 && !r.isNull(11)) r.getInt(11) else null,
+            weekday = if (r.length() > 12 && !r.isNull(12)) r.getInt(12) else null,
+            month = if (r.length() > 13 && !r.isNull(13)) r.getInt(13) else null,
         )
 
         private fun stringMap(o: JSONObject): Map<String, String> = o.keys().asSequence().associateWith { o.getString(it) }
@@ -130,6 +154,9 @@ class AdvisorModel(
                     zone = if (n.isNull("zone")) null else n.getString("zone"),
                     zoneLabel = if (n.isNull("zoneLabel")) null else n.getString("zoneLabel"),
                 ),
+                hour = if (a.has("hour")) a.getInt("hour") else null,
+                weekday = if (a.has("weekday")) a.getInt("weekday") else null,
+                month = if (a.has("month")) a.getInt("month") else null,
             )
         }
     }

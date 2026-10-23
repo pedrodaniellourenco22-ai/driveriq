@@ -30,6 +30,10 @@ function Range({ title, f }: { title: string; f: Forecast }) {
         ~{f.km50.toLocaleString('pt-PT')} km · depois do custo dos km: {formatMoney(f.net50)}
       </p>
       <p className="text-xs text-muted-foreground">
+        Espera típica {Math.round(f.firstWait50)} min · parado mais de 30 min: {Math.round(f.pWaitOver30 * 100)}%
+        {f.pReturn != null && ` · a seguinte volta para onde está: ${Math.round(f.pReturn * 100)}%`}
+      </p>
+      <p className="text-xs text-muted-foreground">
         Base: {EVIDENCE[f.evidence.level]} ({f.evidence.samples} fins de viagem)
       </p>
       {f.evidence.samples < 10 && <p className="text-xs text-amber-400 mt-1">Pouca evidência: trate como indicação, não como certeza.</p>}
@@ -82,6 +86,11 @@ export function OfferSimulator({
           <p className="text-lg font-semibold">
             {LIGHT[result.advice.light].dot} {LIGHT[result.advice.light].label}
           </p>
+          {result.advice.stuckRisk && (
+            <p className="text-sm font-semibold text-orange-400">
+              ⚠️ Cuidado: zona sem retorno — em {Math.round(result.advice.accept.pWaitOver30 * 100)}% dos casos parecidos ficou mais de 30 min parado.
+            </p>
+          )}
           {result.advice.light !== 'sem-dados' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-foreground">
               <Range title="Aceitar · ganho em 2 h" f={result.advice.accept} />

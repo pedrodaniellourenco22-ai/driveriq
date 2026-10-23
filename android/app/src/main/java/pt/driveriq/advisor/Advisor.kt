@@ -1,5 +1,6 @@
 package pt.driveriq.advisor
 
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -20,8 +21,26 @@ private class Mulberry32(seed: Int) {
     }
 }
 
-private fun weight(a: AfterDropoff, s: Situation): Int =
-    (if (a.band == s.band) 3 else 1) * (if (a.day == s.day) 2 else 1) * (if (a.season == s.season) 2 else 1)
+/** Same rules as weight() in simulate.ts: closer hour, same weekday and same month count more. */
+private fun weight(a: AfterDropoff, s: Situation): Int {
+    val time = if (s.minuteOfDay != null && a.hour != null) {
+        val h = s.minuteOfDay / 60
+        val d = min(abs(a.hour - h), 24 - abs(a.hour - h))
+        when (d) {
+            0 -> 8
+            1 -> 4
+            2 -> 2
+            else -> if (a.band == s.band) 2 else 1
+        }
+    } else if (a.band == s.band) 3 else 1
+    val day = if (s.weekday != null && a.weekday != null) {
+        if (a.weekday == s.weekday) 4 else if (a.day == s.day) 2 else 1
+    } else if (a.day == s.day) 2 else 1
+    val season = if (s.month != null && a.month != null) {
+        if (a.month == s.month) 3 else if (a.season == s.season) 2 else 1
+    } else if (a.season == s.season) 2 else 1
+    return time * day * season
+}
 
 private class Pool(val items: List<AfterDropoff>, val cumulative: IntArray, val level: String)
 
@@ -62,6 +81,16 @@ private fun typicalKm(history: List<AfterDropoff>): Double {
 }
 
 object Advisor {
+    /** Share of first waits over 30 minutes from which the destination is flagged as "no return". */
+    const val STUCK_THRESHOLD = 0.25
+
+    /** The same situation [minutes] later on the clock (time band follows); unchanged without a clock. */
+    fun later(s: Situation, minutes: Double): Situation {
+        val m0 = s.minuteOfDay ?: return s
+        val m = floor(m0 + minutes).toInt() % 1440
+        return s.copy(minuteOfDay = m, band = Zones.timeBand(m / 60))
+    }
+
     /**
      * Earnings over the horizon after becoming free in [start], plus [upfrontCents] earned in
      * [upfrontMin] minutes over [upfrontKm] before that (e.g. the offered trip: pickup + ride).
@@ -77,16 +106,20 @@ object Advisor {
         val horizon = opts.horizonMin
         val random = Mulberry32(opts.seed)
         val first = buildPool(history, start, opts.minSamples)
-        if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, Evidence("sem-dados", 0))
+        if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, null, Evidence("sem-dados", 0))
         val fallbackKm = typicalKm(history)
 
         val pools = HashMap<String, Pool>()
-        fun poolFor(s: Situation) = pools.getOrPut("${s.zone}|${s.zoneLabel}") { buildPool(history, s, opts.minSamples) }
+        fun poolFor(s: Situation) =
+            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples) }
 
         val totals = ArrayList<Long>(opts.runs)
         val kms = ArrayList<Double>(opts.runs)
         val nets = ArrayList<Long>(opts.runs)
+        val firstWaits = ArrayList<Double>(opts.runs)
         var quickFirst = 0
+        var stuckFirst = 0
+        var returned = 0
         repeat(opts.runs) {
             var t = upfrontMin
             var total = upfrontCents
@@ -94,10 +127,15 @@ object Advisor {
             var s = start
             var firstStep = true
             while (t < horizon) {
-                val pool = if (firstStep) first else poolFor(s)
+                val pool = if (firstStep) first else poolFor(later(s, t - upfrontMin))
                 if (pool.items.isEmpty()) break
                 val a = pick(pool, random.next())
-                if (firstStep && a.waitMin <= 10) quickFirst++
+                if (firstStep) {
+                    if (a.waitMin <= 10) quickFirst++
+                    if (a.waitMin > 30) stuckFirst++
+                    if (opts.returnToLabel != null && a.next.zoneLabel == opts.returnToLabel) returned++
+                    firstWaits.add(a.waitMin)
+                }
                 firstStep = false
                 t += a.waitMin
                 if (t >= horizon) break
@@ -116,6 +154,7 @@ object Advisor {
         totals.sort()
         kms.sort()
         nets.sort()
+        firstWaits.sort()
         return Forecast(
             runs = opts.runs,
             p25 = percentile(totals, 0.25),
@@ -124,31 +163,40 @@ object Advisor {
             km50 = jsRound(percentile(kms, 0.5) * 10) / 10.0,
             net50 = percentile(nets, 0.5),
             pNextWithin10 = quickFirst.toDouble() / opts.runs,
+            pWaitOver30 = stuckFirst.toDouble() / opts.runs,
+            firstWait50 = if (firstWaits.isEmpty()) 0.0 else percentile(firstWaits, 0.5),
+            pReturn = if (opts.returnToLabel != null) returned.toDouble() / opts.runs else null,
             evidence = Evidence(first.level, first.items.size),
         )
     }
 
     data class ZoneRank(val zoneLabel: String, val samples: Int, val forecast: Forecast)
 
-    /** Localities with enough history, ranked by the typical net value of the next 2 hours starting there now. */
-    fun rankZones(history: List<AfterDropoff>, band: String, day: String, season: String, opts: SimOptions = SimOptions(), minZoneSamples: Int = 15): List<ZoneRank> {
+    /** Localities with enough history, ranked by the typical net value of the next 2 hours starting there [at] this time. */
+    fun rankZones(history: List<AfterDropoff>, at: Situation, opts: SimOptions = SimOptions(), minZoneSamples: Int = 15): List<ZoneRank> {
         val counts = LinkedHashMap<String, Int>()
         for (a in history) counts[a.zoneLabel] = (counts[a.zoneLabel] ?: 0) + 1
         return counts.entries
             .filter { it.value >= minZoneSamples }
-            .map { (label, n) -> ZoneRank(label, n, forecast(history, Situation("", label, band, day, season), opts = opts)) }
+            .map { (label, n) -> ZoneRank(label, n, forecast(history, at.copy(zone = "", zoneLabel = label), opts = opts)) }
             .sortedWith(compareByDescending<ZoneRank> { it.forecast.net50 }.thenBy { it.zoneLabel })
     }
 
-    /** Taking the offer (earn it, continue from its destination) vs declining (continue from here), on net values. */
+    /**
+     * Taking the offer (earn it, continue from its destination at arrival time) vs declining (continue
+     * from here), on net values; also how likely the driver is to get stuck there and to come back.
+     */
     fun adviseOffer(history: List<AfterDropoff>, offer: Offer, current: Situation, opts: SimOptions = SimOptions()): Advice {
         val upfrontKm = (offer.pickupKm ?: 0.0) + (offer.tripKm ?: 0.0)
-        val accept = forecast(history, offer.destination, offer.earningsCents.toDouble(), offer.pickupMin + offer.tripMin, upfrontKm, opts)
+        val minutes = offer.pickupMin + offer.tripMin
+        val arrival = later(offer.destination, minutes)
+        val accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(returnToLabel = current.zoneLabel))
         val decline = forecast(history, current, 0.0, 0.0, 0.0, opts)
-        if (accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline)
+        val stuckRisk = accept.evidence.level != "sem-dados" && accept.pWaitOver30 >= STUCK_THRESHOLD
+        if (accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, stuckRisk)
         val gain = accept.net50 - decline.net50
         val margin = max(200.0, decline.net50 * 0.1)
         val light = if (gain >= margin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
-        return Advice(light, accept, decline)
+        return Advice(light, accept, decline, stuckRisk)
     }
 }

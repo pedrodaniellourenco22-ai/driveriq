@@ -24,6 +24,8 @@ function drop(i: number): AfterDropoff {
     band: (['manha', 'almoco', 'tarde', 'final-tarde'] as const)[i % 4],
     day: i % 3 ? 'util' : 'fim-de-semana',
     season: i % 5 ? 'escolar' : 'verao',
+    // Clock fields on most drop-offs (a few without, like older history).
+    ...(i % 7 ? { hour: 6 + ((i * 5) % 15), weekday: (i * 3) % 7, month: 1 + ((i * 2) % 9) } : {}),
     waitMin: (i * 13) % 37,
     next: { earningsCents: 400 + ((i * 97) % 1500), durationMin: 8 + ((i * 11) % 40), distanceKm: i % 6 ? 2 + ((i * 3.7) % 25) : null, zone: nz, zoneLabel: nl, platform: i % 2 ? 'uber' : 'bolt' },
   };
@@ -31,20 +33,25 @@ function drop(i: number): AfterDropoff {
 const history = Array.from({ length: 60 }, (_, i) => drop(i));
 
 const sit = (zone: string, zoneLabel: string, band: Situation['band'], day: Situation['day'] = 'util', season: Situation['season'] = 'escolar'): Situation => ({ zone, zoneLabel, band, day, season });
+/** With the clock: minute of day, weekday and month. */
+const clock = (s: Situation, minuteOfDay: number, weekday: number, month: number): Situation => ({ ...s, minuteOfDay, weekday, month });
 
 const forecasts = [
   { start: sit('1000', 'Lisboa', 'manha'), upfront: { cents: 0, minutes: 0 }, opts: {} },
   { start: sit('2710', 'Sintra', 'tarde', 'fim-de-semana', 'verao'), upfront: { cents: 1200, minutes: 35, km: 22 }, opts: { costPerKmCents: 10 } },
   { start: sit('9999', 'Faro', 'almoco'), upfront: { cents: 500, minutes: 10 }, opts: { runs: 500, seed: 7, horizonMin: 90 } },
+  { start: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60 + 40, 3, 10), upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, returnToLabel: 'Amadora' } },
+  { start: clock(sit('2710', 'Sintra', 'final-tarde'), 19 * 60 + 50, 6, 7), upfront: { cents: 900, minutes: 25, km: 12 }, opts: { costPerKmCents: 13 } },
 ].map((c) => ({ ...c, expected: forecast(history, c.start, c.upfront, c.opts) }));
 
 const advices = [
   { offer: { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: sit('2700', 'Amadora', 'tarde') }, current: sit('1600', 'Lisboa', 'tarde'), opts: { costPerKmCents: 10 } },
   { offer: { earningsCents: 1600, pickupMin: 6, tripMin: 40, tripKm: 30, destination: sit('2710', 'Sintra', 'manha') }, current: sit('1000', 'Lisboa', 'manha'), opts: { costPerKmCents: 25 } },
+  { offer: { earningsCents: 1450, pickupMin: 5, tripMin: 35, pickupKm: 1.5, tripKm: 25, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13 } },
 ].map((c) => ({ ...c, expected: adviseOffer(history, c.offer, c.current, c.opts) }));
 
 const ranking = {
-  at: { band: 'tarde', day: 'util', season: 'escolar' } as const,
+  at: { band: 'tarde', day: 'util', season: 'escolar', minuteOfDay: 15 * 60 + 20, weekday: 2, month: 5 } as const,
   opts: { costPerKmCents: 10, runs: 800 },
   minZoneSamples: 10,
 };

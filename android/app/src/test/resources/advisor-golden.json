@@ -22,6 +22,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 3,
+   "month": 3,
    "waitMin": 13,
    "next": {
     "earningsCents": 497,
@@ -38,6 +41,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 6,
+   "month": 5,
    "waitMin": 26,
    "next": {
     "earningsCents": 594,
@@ -54,6 +60,9 @@
    "band": "final-tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 2,
+   "month": 7,
    "waitMin": 2,
    "next": {
     "earningsCents": 691,
@@ -70,6 +79,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 5,
+   "month": 9,
    "waitMin": 15,
    "next": {
     "earningsCents": 788,
@@ -86,6 +98,9 @@
    "band": "almoco",
    "day": "util",
    "season": "verao",
+   "hour": 16,
+   "weekday": 1,
+   "month": 2,
    "waitMin": 28,
    "next": {
     "earningsCents": 885,
@@ -102,6 +117,9 @@
    "band": "tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 4,
+   "month": 4,
    "waitMin": 4,
    "next": {
     "earningsCents": 982,
@@ -134,6 +152,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 3,
+   "month": 8,
    "waitMin": 30,
    "next": {
     "earningsCents": 1176,
@@ -150,6 +171,9 @@
    "band": "almoco",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 6,
+   "month": 1,
    "waitMin": 6,
    "next": {
     "earningsCents": 1273,
@@ -166,6 +190,9 @@
    "band": "tarde",
    "day": "util",
    "season": "verao",
+   "hour": 11,
+   "weekday": 2,
+   "month": 3,
    "waitMin": 19,
    "next": {
     "earningsCents": 1370,
@@ -182,6 +209,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 5,
+   "month": 5,
    "waitMin": 32,
    "next": {
     "earningsCents": 1467,
@@ -198,6 +228,9 @@
    "band": "manha",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 1,
+   "month": 7,
    "waitMin": 8,
    "next": {
     "earningsCents": 1564,
@@ -214,6 +247,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 4,
+   "month": 9,
    "waitMin": 21,
    "next": {
     "earningsCents": 1661,
@@ -246,6 +282,9 @@
    "band": "final-tarde",
    "day": "fim-de-semana",
    "season": "verao",
+   "hour": 6,
+   "weekday": 3,
+   "month": 4,
    "waitMin": 10,
    "next": {
     "earningsCents": 1855,
@@ -262,6 +301,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 6,
+   "month": 6,
    "waitMin": 23,
    "next": {
     "earningsCents": 452,
@@ -278,6 +320,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 2,
+   "month": 8,
    "waitMin": 36,
    "next": {
     "earningsCents": 549,
@@ -294,6 +339,9 @@
    "band": "tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 5,
+   "month": 1,
    "waitMin": 12,
    "next": {
     "earningsCents": 646,
@@ -310,6 +358,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 1,
+   "month": 3,
    "waitMin": 25,
    "next": {
     "earningsCents": 743,
@@ -326,6 +377,9 @@
    "band": "manha",
    "day": "util",
    "season": "verao",
+   "hour": 16,
+   "weekday": 4,
+   "month": 5,
    "waitMin": 1,
    "next": {
     "earningsCents": 840,
@@ -358,6 +412,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 3,
+   "month": 9,
    "waitMin": 27,
    "next": {
     "earningsCents": 1034,
@@ -374,6 +431,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 6,
+   "month": 2,
    "waitMin": 3,
    "next": {
     "earningsCents": 1131,
@@ -390,6 +450,9 @@
    "band": "manha",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 2,
+   "month": 4,
    "waitMin": 16,
    "next": {
     "earningsCents": 1228,
@@ -406,6 +469,9 @@
    "band": "almoco",
    "day": "util",
    "season": "verao",
+   "hour": 11,
+   "weekday": 5,
+   "month": 6,
    "waitMin": 29,
    "next": {
     "earningsCents": 1325,
@@ -422,6 +488,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 1,
+   "month": 8,
    "waitMin": 5,
    "next": {
     "earningsCents": 1422,
@@ -438,6 +507,9 @@
    "band": "final-tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 4,
+   "month": 1,
    "waitMin": 18,
    "next": {
     "earningsCents": 1519,
@@ -470,6 +542,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 3,
+   "month": 5,
    "waitMin": 7,
    "next": {
     "earningsCents": 1713,
@@ -486,6 +561,9 @@
    "band": "tarde",
    "day": "fim-de-semana",
    "season": "verao",
+   "hour": 6,
+   "weekday": 6,
+   "month": 7,
    "waitMin": 20,
    "next": {
     "earningsCents": 1810,
@@ -502,6 +580,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 2,
+   "month": 9,
    "waitMin": 33,
    "next": {
     "earningsCents": 407,
@@ -518,6 +599,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 5,
+   "month": 2,
    "waitMin": 9,
    "next": {
     "earningsCents": 504,
@@ -534,6 +618,9 @@
    "band": "almoco",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 1,
+   "month": 4,
    "waitMin": 22,
    "next": {
     "earningsCents": 601,
@@ -550,6 +637,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 4,
+   "month": 6,
    "waitMin": 35,
    "next": {
     "earningsCents": 698,
@@ -582,6 +672,9 @@
    "band": "manha",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 3,
+   "month": 1,
    "waitMin": 24,
    "next": {
     "earningsCents": 892,
@@ -598,6 +691,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 6,
+   "month": 3,
    "waitMin": 0,
    "next": {
     "earningsCents": 989,
@@ -614,6 +710,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 2,
+   "month": 5,
    "waitMin": 13,
    "next": {
     "earningsCents": 1086,
@@ -630,6 +729,9 @@
    "band": "final-tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 5,
+   "month": 7,
    "waitMin": 26,
    "next": {
     "earningsCents": 1183,
@@ -646,6 +748,9 @@
    "band": "manha",
    "day": "util",
    "season": "verao",
+   "hour": 11,
+   "weekday": 1,
+   "month": 9,
    "waitMin": 2,
    "next": {
     "earningsCents": 1280,
@@ -662,6 +767,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 4,
+   "month": 2,
    "waitMin": 15,
    "next": {
     "earningsCents": 1377,
@@ -694,6 +802,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 3,
+   "month": 6,
    "waitMin": 4,
    "next": {
     "earningsCents": 1571,
@@ -710,6 +821,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 6,
+   "month": 8,
    "waitMin": 17,
    "next": {
     "earningsCents": 1668,
@@ -726,6 +840,9 @@
    "band": "almoco",
    "day": "fim-de-semana",
    "season": "verao",
+   "hour": 6,
+   "weekday": 2,
+   "month": 1,
    "waitMin": 30,
    "next": {
     "earningsCents": 1765,
@@ -742,6 +859,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 5,
+   "month": 3,
    "waitMin": 6,
    "next": {
     "earningsCents": 1862,
@@ -758,6 +878,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 1,
+   "month": 5,
    "waitMin": 19,
    "next": {
     "earningsCents": 459,
@@ -774,6 +897,9 @@
    "band": "manha",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 4,
+   "month": 7,
    "waitMin": 32,
    "next": {
     "earningsCents": 556,
@@ -806,6 +932,9 @@
    "band": "tarde",
    "day": "util",
    "season": "verao",
+   "hour": 16,
+   "weekday": 3,
+   "month": 2,
    "waitMin": 21,
    "next": {
     "earningsCents": 750,
@@ -822,6 +951,9 @@
    "band": "final-tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 6,
+   "month": 4,
    "waitMin": 34,
    "next": {
     "earningsCents": 847,
@@ -838,6 +970,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 2,
+   "month": 6,
    "waitMin": 10,
    "next": {
     "earningsCents": 944,
@@ -854,6 +989,9 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 5,
+   "month": 8,
    "waitMin": 23,
    "next": {
     "earningsCents": 1041,
@@ -870,6 +1008,9 @@
    "band": "tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 1,
+   "month": 1,
    "waitMin": 36,
    "next": {
     "earningsCents": 1138,
@@ -886,6 +1027,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "verao",
+   "hour": 11,
+   "weekday": 4,
+   "month": 3,
    "waitMin": 12,
    "next": {
     "earningsCents": 1235,
@@ -918,6 +1062,9 @@
    "band": "almoco",
    "day": "fim-de-semana",
    "season": "escolar",
+   "hour": 6,
+   "weekday": 3,
+   "month": 7,
    "waitMin": 1,
    "next": {
     "earningsCents": 1429,
@@ -934,6 +1081,9 @@
    "band": "tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 11,
+   "weekday": 6,
+   "month": 9,
    "waitMin": 14,
    "next": {
     "earningsCents": 1526,
@@ -950,6 +1100,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "hour": 16,
+   "weekday": 2,
+   "month": 2,
    "waitMin": 27,
    "next": {
     "earningsCents": 1623,
@@ -983,6 +1136,9 @@
     "km50": 57.2,
     "net50": 2811,
     "pNextWithin10": 0.339,
+    "pWaitOver30": 0.124,
+    "firstWait50": 17,
+    "pReturn": null,
     "evidence": {
      "level": "zona",
      "samples": 15
@@ -1013,6 +1169,9 @@
     "km50": 65.9,
     "net50": 2567,
     "pNextWithin10": 0.315,
+    "pWaitOver30": 0.184,
+    "firstWait50": 17,
+    "pReturn": null,
     "evidence": {
      "level": "zona",
      "samples": 15
@@ -1044,9 +1203,84 @@
     "km50": 32.9,
     "net50": 2190,
     "pNextWithin10": 0.312,
+    "pWaitOver30": 0.136,
+    "firstWait50": 17,
+    "pReturn": null,
     "evidence": {
      "level": "geral",
      "samples": 60
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 640,
+    "weekday": 3,
+    "month": 10
+   },
+   "upfront": {
+    "cents": 0,
+    "minutes": 0
+   },
+   "opts": {
+    "costPerKmCents": 13,
+    "returnToLabel": "Amadora"
+   },
+   "expected": {
+    "runs": 2000,
+    "p25": 2380,
+    "p50": 3004,
+    "p75": 3453,
+    "km50": 50.1,
+    "net50": 2308,
+    "pNextWithin10": 0.3335,
+    "pWaitOver30": 0.033,
+    "firstWait50": 13,
+    "pReturn": 1,
+    "evidence": {
+     "level": "zona",
+     "samples": 15
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "band": "final-tarde",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 1190,
+    "weekday": 6,
+    "month": 7
+   },
+   "upfront": {
+    "cents": 900,
+    "minutes": 25,
+    "km": 12
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "runs": 2000,
+    "p25": 2303,
+    "p50": 2975,
+    "p75": 3647,
+    "km50": 55.4,
+    "net50": 2254,
+    "pNextWithin10": 0.263,
+    "pWaitOver30": 0.2725,
+    "firstWait50": 19,
+    "pReturn": null,
+    "evidence": {
+     "level": "zona",
+     "samples": 15
     }
    }
   }
@@ -1087,6 +1321,9 @@
      "km50": 48.1,
      "net50": 2539,
      "pNextWithin10": 0.2285,
+     "pWaitOver30": 0.216,
+     "firstWait50": 20,
+     "pReturn": 1,
      "evidence": {
       "level": "zona",
       "samples": 15
@@ -1100,11 +1337,15 @@
      "km50": 47.5,
      "net50": 2170,
      "pNextWithin10": 0.3555,
+     "pWaitOver30": 0.0915,
+     "firstWait50": 15,
+     "pReturn": null,
      "evidence": {
       "level": "zona",
       "samples": 15
      }
-    }
+    },
+    "stuckRisk": false
    }
   },
   {
@@ -1141,6 +1382,9 @@
      "km50": 63.3,
      "net50": 1646,
      "pNextWithin10": 0.2545,
+     "pWaitOver30": 0.2345,
+     "firstWait50": 19,
+     "pReturn": 1,
      "evidence": {
       "level": "zona",
       "samples": 15
@@ -1154,11 +1398,83 @@
      "km50": 57.2,
      "net50": 1337,
      "pNextWithin10": 0.339,
+     "pWaitOver30": 0.124,
+     "firstWait50": 17,
+     "pReturn": null,
      "evidence": {
       "level": "zona",
       "samples": 15
      }
+    },
+    "stuckRisk": false
+   }
+  },
+  {
+   "offer": {
+    "earningsCents": 1450,
+    "pickupMin": 5,
+    "tripMin": 35,
+    "pickupKm": 1.5,
+    "tripKm": 25,
+    "destination": {
+     "zone": "2700",
+     "zoneLabel": "Amadora",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 600,
+     "weekday": 3,
+     "month": 10
     }
+   },
+   "current": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 600,
+    "weekday": 3,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "light": "amarelo",
+    "accept": {
+     "runs": 2000,
+     "p25": 2927,
+     "p50": 3159,
+     "p75": 3775,
+     "km50": 56.1,
+     "net50": 2419,
+     "pNextWithin10": 0.188,
+     "pWaitOver30": 0.196,
+     "firstWait50": 26,
+     "pReturn": 1,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 2359,
+     "p50": 2960,
+     "p75": 3404,
+     "km50": 49.9,
+     "net50": 2245,
+     "pNextWithin10": 0.34,
+     "pWaitOver30": 0.034,
+     "firstWait50": 13,
+     "pReturn": null,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    },
+    "stuckRisk": false
    }
   }
  ],
@@ -1166,7 +1482,10 @@
   "at": {
    "band": "tarde",
    "day": "util",
-   "season": "escolar"
+   "season": "escolar",
+   "minuteOfDay": 920,
+   "weekday": 2,
+   "month": 5
   },
   "opts": {
    "costPerKmCents": 10,
@@ -1175,16 +1494,39 @@
   "minZoneSamples": 10,
   "expected": [
    {
+    "zoneLabel": "Sintra",
+    "samples": 15,
+    "forecast": {
+     "runs": 800,
+     "p25": 2023,
+     "p50": 2786,
+     "p75": 3594,
+     "km50": 63.3,
+     "net50": 2250,
+     "pNextWithin10": 0.2025,
+     "pWaitOver30": 0.255,
+     "firstWait50": 26,
+     "pReturn": null,
+     "evidence": {
+      "level": "localidade",
+      "samples": 15
+     }
+    }
+   },
+   {
     "zoneLabel": "Lisboa",
     "samples": 30,
     "forecast": {
      "runs": 800,
-     "p25": 2136,
-     "p50": 2811,
-     "p75": 3400,
-     "km50": 51.6,
-     "net50": 2203,
-     "pNextWithin10": 0.34625,
+     "p25": 1971,
+     "p50": 2721,
+     "p75": 3355,
+     "km50": 54.7,
+     "net50": 2121,
+     "pNextWithin10": 0.405,
+     "pWaitOver30": 0.14875,
+     "firstWait50": 15,
+     "pReturn": null,
      "evidence": {
       "level": "localidade",
       "samples": 30
@@ -1196,29 +1538,15 @@
     "samples": 15,
     "forecast": {
      "runs": 800,
-     "p25": 2127,
-     "p50": 2682,
-     "p75": 3297,
-     "km50": 47.3,
-     "net50": 2170,
-     "pNextWithin10": 0.23,
-     "evidence": {
-      "level": "localidade",
-      "samples": 15
-     }
-    }
-   },
-   {
-    "zoneLabel": "Sintra",
-    "samples": 15,
-    "forecast": {
-     "runs": 800,
-     "p25": 1971,
-     "p50": 2537,
-     "p75": 3258,
-     "km50": 54.5,
-     "net50": 2044,
-     "pNextWithin10": 0.25,
+     "p25": 1883,
+     "p50": 2463,
+     "p75": 3135,
+     "km50": 45.2,
+     "net50": 2030,
+     "pNextWithin10": 0.1575,
+     "pWaitOver30": 0.14875,
+     "firstWait50": 14,
+     "pReturn": null,
      "evidence": {
       "level": "localidade",
       "samples": 15
