@@ -30,7 +30,8 @@ export function MetricCard({
 }
 
 /** "falta em 3 de 12 viagens" style completeness warning, or null when complete. */
-export function missingNote(missing: number, total: number, noun: string): string | null {
+export function missingNote(missing: number, total: number, noun: 'viagens' | 'turnos'): string | null {
   if (total === 0 || missing === 0) return null;
-  return `Sem registo em ${missing} de ${total} ${noun}`;
+  const word = total === 1 ? (noun === 'viagens' ? 'viagem' : 'turno') : noun;
+  return `Sem registo em ${missing} de ${total} ${word}`;
 }

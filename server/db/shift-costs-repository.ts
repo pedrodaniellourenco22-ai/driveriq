@@ -21,6 +21,13 @@ export class ShiftCostsRepository {
     return prisma.shiftCost.findMany({ where: { shiftId, userId: this.userId }, orderBy: { createdAt: 'asc' } });
   }
 
+  /** Shift costs of shifts that started in the period. */
+  async findInPeriod(filter: { demo?: boolean; from?: Date }): Promise<ShiftCost[]> {
+    return prisma.shiftCost.findMany({
+      where: { userId: this.userId, isDemo: filter.demo, shift: { startedAt: { gte: filter.from } } },
+    });
+  }
+
   async create(data: ShiftCostInput): Promise<ShiftCost> {
     const shift = await prisma.shift.findFirst({ where: { id: data.shiftId, userId: this.userId }, select: { isDemo: true } });
     if (!shift) throw new OwnershipError('Turno');
