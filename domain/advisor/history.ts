@@ -86,6 +86,20 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60): AfterDropof
   return out;
 }
 
+/** Inclusive Lisbon calendar-day windows, "YYYY-MM-DD". */
+export type DayWindow = { from: string; to: string };
+
+/**
+ * Keeps only drop-offs (and the trips around them) on days where the history of every platform
+ * the driver works on is complete. Outside those days a gap may hide a trip on another platform
+ * and would look like waiting. No windows means "all days are complete".
+ */
+export function onCompleteDays(trips: HistoryTrip[], windows: DayWindow[]): HistoryTrip[] {
+  if (windows.length === 0) return trips;
+  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(d);
+  return trips.filter((t) => windows.some((w) => day(t.end) >= w.from && day(t.end) <= w.to));
+}
+
 export type ZoneStats = {
   zone: string;
   zoneLabel: string;

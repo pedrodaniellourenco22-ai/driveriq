@@ -21,7 +21,7 @@ const MIN_SAMPLES = 3;
 
 export default async function AnalisesPage() {
   const userId = await requireUserId();
-  const { trips, after } = await loadHistory(userId);
+  const { trips, after, windows } = await loadHistory(userId);
   const localities = knownLocalities(after);
   const byLocality = statsByZone(after, () => true, 'locality');
 
@@ -40,7 +40,7 @@ export default async function AnalisesPage() {
         <>
           <p className="text-sm text-muted-foreground">
             Baseado em {trips.length} viagens reais (Uber e Bolt juntas) e {after.length} fins de viagem seguidos de outra viagem
-            em menos de 60 minutos. Valores sem gorjetas nem portagens.
+            em menos de 60 minutos{windows.length > 0 && ` (só nos dias em que o histórico de todas as plataformas está completo: ${windows.map((w) => `${w.from.split('-').reverse().join('/')}–${w.to.split('-').reverse().join('/')}`).join(', ')})`}. Valores sem gorjetas nem portagens.
           </p>
 
           <Panel title="Simular uma proposta">

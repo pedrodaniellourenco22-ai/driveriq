@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayType, season, timeBand, zoneFromAddress } from '@/domain/advisor/zones';
-import { afterDropoffs, statsByZone, type HistoryTrip } from '@/domain/advisor/history';
+import { afterDropoffs, onCompleteDays, statsByZone, type HistoryTrip } from '@/domain/advisor/history';
 
 describe('zoneFromAddress', () => {
   it('reads the CP4 and groups by municipality (Uber style)', () => {
@@ -82,6 +82,13 @@ describe('afterDropoffs', () => {
 
   it('does not count long gaps as waiting (break or offline)', () => {
     expect(after).toHaveLength(2);
+  });
+
+  it('keeps only days where every platform history is complete', () => {
+    const kept = onCompleteDays(trips, [{ from: '2026-10-06', to: '2026-10-06' }]);
+    expect(kept).toHaveLength(0);
+    expect(onCompleteDays(trips, [{ from: '2026-10-07', to: '2026-10-07' }])).toHaveLength(4);
+    expect(onCompleteDays(trips, [])).toHaveLength(4);
   });
 
   it('aggregates by zone', () => {

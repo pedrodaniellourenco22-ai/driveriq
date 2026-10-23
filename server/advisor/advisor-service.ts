@@ -2,13 +2,26 @@
 
 import { TripsRepository } from '@/server/db/trips-repository';
 import { tripEarningsCents } from '@/domain/trips/value';
-import { afterDropoffs, statsByZone, type AfterDropoff, type HistoryTrip } from '@/domain/advisor/history';
+import { afterDropoffs, onCompleteDays, statsByZone, type AfterDropoff, type DayWindow, type HistoryTrip } from '@/domain/advisor/history';
 import { dayType, season, timeBand } from '@/domain/advisor/zones';
 import type { Situation } from '@/domain/advisor/simulate';
 
 export type { Situation };
 
-export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[]; after: AfterDropoff[] }> {
+/**
+ * Days where every platform history is complete, e.g. "2026-07-23..2026-08-16,2026-09-13..2026-09-27".
+ * Waits are only measured on those days (elsewhere a gap may hide a trip on the other platform).
+ */
+export function completeWindows(raw = process.env.HISTORY_COMPLETE_WINDOWS): DayWindow[] {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((w) => w.trim().split('..'))
+    .filter((p) => p.length === 2 && /^d{4}-d{2}-d{2}$/.test(p[0]) && /^d{4}-d{2}-d{2}$/.test(p[1]))
+    .map(([from, to]) => ({ from, to }));
+}
+
+export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[]; after: AfterDropoff[]; windows: DayWindow[] }> {
   const rows = await new TripsRepository(userId).findAll({ demo: false });
   const trips: HistoryTrip[] = [];
   for (const r of rows) {
@@ -24,7 +37,8 @@ export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[
       dropoff: r.destLabel,
     });
   }
-  return { trips, after: afterDropoffs(trips) };
+  const windows = completeWindows();
+  return { trips, after: afterDropoffs(onCompleteDays(trips, windows)), windows };
 }
 
 /** Localities the driver has ended trips in, most frequent first (for the simulator's pickers). */
