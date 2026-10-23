@@ -37,7 +37,8 @@ npm test                      # needs PostgreSQL; uses a separate *_test databas
 |---|---|---|
 | 0 | Foundation: schema, migrations, auth, isolation, shell, docs, tests | ✅ |
 | 1 | Dashboard, shifts, trips, vehicle & costs, DEMO data | ✅ |
-| 2 | Financial engine + data-quality/confidence | Next |
+| 2 | Financial engine ("Recebido" first), work-time counter with pauses, data-quality/confidence | Next |
+| 2b | Installed Android app (Capacitor) with background GPS: km with/without passenger | Planned |
 | 3 | Generic CSV importer | — |
 | 4 | Historical analytics | — |
 | 5 | Map (OpenStreetMap, historical only) | — |
