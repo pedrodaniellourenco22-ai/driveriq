@@ -69,6 +69,41 @@ export const ptPT = {
     importar: { title: 'Importar', desc: 'Importe dados de ficheiros CSV.' },
     definicoes: { title: 'Definições', desc: 'Configurações da sua conta e perfil.' },
   },
+  labels: {
+    fuelType: { electric: 'Elétrico', hybrid: 'Híbrido', petrol: 'Gasolina', diesel: 'Gasóleo' },
+    costKind: { fixed: 'Fixo', variable: 'Variável' },
+    costPeriod: {
+      per_day: 'por dia',
+      per_week: 'por semana',
+      per_month: 'por mês',
+      per_year: 'por ano',
+      per_km: 'por km',
+      one_off: 'pontual',
+    },
+    costCategory: {
+      seguro: 'Seguro',
+      aluguer: 'Aluguer / prestação',
+      iuc: 'IUC',
+      manutencao: 'Manutenção',
+      pneus: 'Pneus',
+      inspecao: 'Inspeção',
+      limpeza: 'Limpeza',
+      comunicacoes: 'Telemóvel / dados',
+      licenca: 'Licença TVDE / formação',
+      outro: 'Outro',
+    },
+    shiftCostCategory: {
+      combustivel: 'Combustível',
+      carregamento: 'Carregamento',
+      portagem: 'Portagem',
+      estacionamento: 'Estacionamento',
+      lavagem: 'Lavagem',
+      outro: 'Outro',
+    },
+    shiftStatus: { active: 'Em curso', completed: 'Terminado', cancelled: 'Cancelado' },
+    period: { hoje: 'Hoje', '7d': '7 dias', '30d': '30 dias', tudo: 'Tudo' },
+    view: { real: 'Os meus dados', demo: 'DEMO' },
+  },
 } as const;
 
 // pt-PT number/currency/date formatters

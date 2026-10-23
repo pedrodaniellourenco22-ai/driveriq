@@ -30,6 +30,19 @@ export function parseKmToMetres(raw: string | null | undefined): Parsed<number> 
   return { ok: true, value: Math.round(Number(s) * 1000) };
 }
 
+/**
+ * Odometer reading in whole kilometres. Dots and spaces are thousands separators
+ * ("48.250" and "48 250" are 48 250 km). Empty → null.
+ */
+export function parseOdometerKmToMetres(raw: string | null | undefined): Parsed<number> {
+  const s = (raw ?? '').replace(/[\s.  ]/g, '');
+  if (s === '') return { ok: true, value: null };
+  if (!/^\d{1,7}$/.test(s)) {
+    return { ok: false, error: 'Leitura do conta-quilómetros inválida (use km inteiros, por exemplo 48250).' };
+  }
+  return { ok: true, value: Number(s) * 1000 };
+}
+
 /** Offset of Europe/Lisbon from UTC, in minutes, at the given instant. */
 function lisbonOffsetMinutes(at: Date): number {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -68,6 +81,11 @@ export function toLisbonInputValue(date: Date | null | undefined): string {
 export function centsToInputValue(cents: number | null | undefined): string {
   if (cents == null) return '';
   return (cents / 100).toFixed(2).replace('.', ',');
+}
+
+/** Odometer metres → whole km for form defaults. Null → "". */
+export function odometerToInputValue(metres: number | null | undefined): string {
+  return metres == null ? '' : String(Math.round(metres / 1000));
 }
 
 /** Metres → "12,3" km for form defaults. Null → "". */

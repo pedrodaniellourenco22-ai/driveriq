@@ -4,6 +4,7 @@ import {
   metresToKmInputValue,
   parseEurosToCents,
   parseKmToMetres,
+  parseOdometerKmToMetres,
   parseLisbonDateTime,
   toLisbonInputValue,
 } from '@/domain/input/parse';
@@ -45,6 +46,20 @@ describe('parseKmToMetres', () => {
     expect(parseKmToMetres('')).toEqual({ ok: true, value: null });
     expect(parseKmToMetres('-3').ok).toBe(false);
     expect(parseKmToMetres('dez').ok).toBe(false);
+  });
+});
+
+describe('parseOdometerKmToMetres', () => {
+  it('reads whole km with pt-PT thousands separators', () => {
+    expect(parseOdometerKmToMetres('48250')).toEqual({ ok: true, value: 48_250_000 });
+    expect(parseOdometerKmToMetres('48.250')).toEqual({ ok: true, value: 48_250_000 });
+    expect(parseOdometerKmToMetres('48 250')).toEqual({ ok: true, value: 48_250_000 });
+  });
+
+  it('keeps empty as unknown and rejects decimals or text', () => {
+    expect(parseOdometerKmToMetres('')).toEqual({ ok: true, value: null });
+    expect(parseOdometerKmToMetres('48250,5').ok).toBe(false);
+    expect(parseOdometerKmToMetres('abc').ok).toBe(false);
   });
 });
 
