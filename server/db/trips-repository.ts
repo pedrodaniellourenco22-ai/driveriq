@@ -21,6 +21,10 @@ export type TripInput = {
   fingerprint?: string | null;
   source?: Source;
   originalValues?: Prisma.InputJsonValue;
+  netReceivedCents?: number | null;
+  originLabel?: string | null;
+  destLabel?: string | null;
+  fieldSources?: Prisma.InputJsonValue;
 };
 
 export class TripsRepository {
