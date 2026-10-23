@@ -33,6 +33,19 @@ Layers only talk downward.
 See `docs/security.md`. Every user-owned table has `user_id`; all access goes through repositories that
 take the session user id; referenced ids are checked for ownership.
 
+## Phase 1 additions
+
+- `server/actions/` — server actions (vehicles & costs, shifts, trips, settings). Each validates input with the
+  pure parsers in `domain/input/parse.ts`, takes the user id from the session and goes through a repository.
+- `server/demo/` — deterministic DEMO generator and `DemoService` (load/clear only the user's `is_demo` rows).
+- `server/view.ts`, `server/page-context.ts` — URL filters (`?periodo=hoje|7d|30d|tudo`, `?dados=demo`).
+- `domain/summary/recorded.ts` — totals of recorded facts that report how many records lack each value.
+
+### DEMO separation
+
+Every user-owned table has `is_demo`. Real records can only reference real records (enforced in
+`server/db/ownership.ts`), lists and totals always filter on one side, and DEMO rows are read-only in the UI.
+
 ## Conventions
 
 - Money: integer cents. Distance: metres. Duration: seconds.

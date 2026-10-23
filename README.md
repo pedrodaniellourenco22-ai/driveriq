@@ -36,8 +36,8 @@ npm test                      # needs PostgreSQL; uses a separate *_test databas
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation: schema, migrations, auth, isolation, shell, docs, tests | ✅ |
-| 1 | Dashboard, shifts, trips, vehicle & costs, DEMO data | Next |
-| 2 | Financial engine + data-quality/confidence | — |
+| 1 | Dashboard, shifts, trips, vehicle & costs, DEMO data | ✅ |
+| 2 | Financial engine + data-quality/confidence | Next |
 | 3 | Generic CSV importer | — |
 | 4 | Historical analytics | — |
 | 5 | Map (OpenStreetMap, historical only) | — |
