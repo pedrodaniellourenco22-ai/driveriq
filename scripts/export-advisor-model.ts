@@ -33,7 +33,8 @@ async function main() {
     lunch: DEFAULT_LUNCH,
     defaults: { costPerKmCents: costPerKmCents(), emptyKmPerTrip: 6, horizonMin: 120, runs: 2000 },
     zones: { cp4Ranges: CP4_RANGES, overrides: OVERRIDES, nameAliases: NAME_ALIASES },
-    // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label, hour, weekday, month.
+    // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label, hour, weekday,
+    // month, lat, lng, parish, next parish.
     after: after.map((a) => [
       a.zone,
       a.zoneLabel,
@@ -49,7 +50,13 @@ async function main() {
       a.hour ?? null,
       a.weekday ?? null,
       a.month ?? null,
+      a.lat ?? null,
+      a.lng ?? null,
+      a.freguesia ?? null,
+      a.next.freguesia ?? null,
     ]),
+    // Postal codes seen in the trips: cp7, lat, lng, parish, concelho (to place offers on the phone).
+    places: (await prisma.postalPlace.findMany({ orderBy: { cp7: 'asc' } })).map((p) => [p.cp7, p.lat, p.lng, p.freguesia, p.concelho]),
   };
   writeFileSync(out, JSON.stringify(model));
   console.log(`${after.length} samples from ${trips.length} trips → ${out}`);

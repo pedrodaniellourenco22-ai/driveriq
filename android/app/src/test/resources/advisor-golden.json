@@ -6,6 +6,9 @@
    "band": "manha",
    "day": "fim-de-semana",
    "season": "verao",
+   "lat": 38.7,
+   "lng": -9.15,
+   "freguesia": "Arroios",
    "waitMin": 0,
    "next": {
     "earningsCents": 400,
@@ -13,6 +16,7 @@
     "distanceKm": null,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -25,6 +29,9 @@
    "hour": 11,
    "weekday": 3,
    "month": 3,
+   "lat": 38.74400000000001,
+   "lng": -9.206000000000001,
+   "freguesia": "Benfica",
    "waitMin": 13,
    "next": {
     "earningsCents": 497,
@@ -32,6 +39,7 @@
     "distanceKm": 5.7,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -44,6 +52,9 @@
    "hour": 16,
    "weekday": 6,
    "month": 5,
+   "lat": 38.76800000000001,
+   "lng": -9.262,
+   "freguesia": "Venteira",
    "waitMin": 26,
    "next": {
     "earningsCents": 594,
@@ -51,6 +62,7 @@
     "distanceKm": 9.4,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -63,6 +75,9 @@
    "hour": 6,
    "weekday": 2,
    "month": 7,
+   "lat": 38.79200000000001,
+   "lng": -9.318000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 2,
    "next": {
     "earningsCents": 691,
@@ -70,6 +85,7 @@
     "distanceKm": 13.100000000000001,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -89,6 +105,7 @@
     "distanceKm": 16.8,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -101,6 +118,9 @@
    "hour": 16,
    "weekday": 1,
    "month": 2,
+   "lat": 38.74,
+   "lng": -9.21,
+   "freguesia": "Benfica",
    "waitMin": 28,
    "next": {
     "earningsCents": 885,
@@ -108,6 +128,7 @@
     "distanceKm": 20.5,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -120,6 +141,9 @@
    "hour": 6,
    "weekday": 4,
    "month": 4,
+   "lat": 38.764,
+   "lng": -9.266,
+   "freguesia": "Venteira",
    "waitMin": 4,
    "next": {
     "earningsCents": 982,
@@ -127,6 +151,7 @@
     "distanceKm": null,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -136,6 +161,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "escolar",
+   "lat": 38.80800000000001,
+   "lng": -9.302000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 17,
    "next": {
     "earningsCents": 1079,
@@ -143,6 +171,7 @@
     "distanceKm": 2.900000000000002,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -155,6 +184,9 @@
    "hour": 16,
    "weekday": 3,
    "month": 8,
+   "lat": 38.712,
+   "lng": -9.158,
+   "freguesia": "Arroios",
    "waitMin": 30,
    "next": {
     "earningsCents": 1176,
@@ -162,6 +194,7 @@
     "distanceKm": 6.600000000000001,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -181,6 +214,7 @@
     "distanceKm": 10.300000000000004,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -193,6 +227,9 @@
    "hour": 11,
    "weekday": 2,
    "month": 3,
+   "lat": 38.760000000000005,
+   "lng": -9.25,
+   "freguesia": "Venteira",
    "waitMin": 19,
    "next": {
     "earningsCents": 1370,
@@ -200,6 +237,7 @@
     "distanceKm": 14,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -212,6 +250,9 @@
    "hour": 16,
    "weekday": 5,
    "month": 5,
+   "lat": 38.80400000000001,
+   "lng": -9.306000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 32,
    "next": {
     "earningsCents": 1467,
@@ -219,6 +260,7 @@
     "distanceKm": 17.700000000000003,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -231,6 +273,9 @@
    "hour": 6,
    "weekday": 1,
    "month": 7,
+   "lat": 38.708000000000006,
+   "lng": -9.162,
+   "freguesia": "Arroios",
    "waitMin": 8,
    "next": {
     "earningsCents": 1564,
@@ -238,6 +283,7 @@
     "distanceKm": null,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -250,6 +296,9 @@
    "hour": 11,
    "weekday": 4,
    "month": 9,
+   "lat": 38.732000000000006,
+   "lng": -9.218000000000002,
+   "freguesia": "Benfica",
    "waitMin": 21,
    "next": {
     "earningsCents": 1661,
@@ -257,6 +306,7 @@
     "distanceKm": 25.1,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -273,6 +323,7 @@
     "distanceKm": 3.8000000000000043,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -285,6 +336,9 @@
    "hour": 6,
    "weekday": 3,
    "month": 4,
+   "lat": 38.800000000000004,
+   "lng": -9.31,
+   "freguesia": "Algueirão",
    "waitMin": 10,
    "next": {
     "earningsCents": 1855,
@@ -292,6 +346,7 @@
     "distanceKm": 7.5,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -304,6 +359,9 @@
    "hour": 11,
    "weekday": 6,
    "month": 6,
+   "lat": 38.704,
+   "lng": -9.166,
+   "freguesia": "Arroios",
    "waitMin": 23,
    "next": {
     "earningsCents": 452,
@@ -311,6 +369,7 @@
     "distanceKm": 11.200000000000003,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -323,6 +382,9 @@
    "hour": 16,
    "weekday": 2,
    "month": 8,
+   "lat": 38.748000000000005,
+   "lng": -9.202000000000002,
+   "freguesia": "Benfica",
    "waitMin": 36,
    "next": {
     "earningsCents": 549,
@@ -330,6 +392,7 @@
     "distanceKm": 14.900000000000006,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -342,6 +405,9 @@
    "hour": 6,
    "weekday": 5,
    "month": 1,
+   "lat": 38.772000000000006,
+   "lng": -9.258,
+   "freguesia": "Venteira",
    "waitMin": 12,
    "next": {
     "earningsCents": 646,
@@ -349,6 +415,7 @@
     "distanceKm": null,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -368,6 +435,7 @@
     "distanceKm": 22.299999999999997,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -380,6 +448,9 @@
    "hour": 16,
    "weekday": 4,
    "month": 5,
+   "lat": 38.7,
+   "lng": -9.15,
+   "freguesia": "Arroios",
    "waitMin": 1,
    "next": {
     "earningsCents": 840,
@@ -387,6 +458,7 @@
     "distanceKm": 26,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -396,6 +468,9 @@
    "band": "almoco",
    "day": "fim-de-semana",
    "season": "escolar",
+   "lat": 38.74400000000001,
+   "lng": -9.206000000000001,
+   "freguesia": "Benfica",
    "waitMin": 14,
    "next": {
     "earningsCents": 937,
@@ -403,6 +478,7 @@
     "distanceKm": 4.700000000000003,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -415,6 +491,9 @@
    "hour": 11,
    "weekday": 3,
    "month": 9,
+   "lat": 38.76800000000001,
+   "lng": -9.262,
+   "freguesia": "Venteira",
    "waitMin": 27,
    "next": {
     "earningsCents": 1034,
@@ -422,6 +501,7 @@
     "distanceKm": 8.400000000000006,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -434,6 +514,9 @@
    "hour": 16,
    "weekday": 6,
    "month": 2,
+   "lat": 38.79200000000001,
+   "lng": -9.318000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 3,
    "next": {
     "earningsCents": 1131,
@@ -441,6 +524,7 @@
     "distanceKm": 12.100000000000009,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -460,6 +544,7 @@
     "distanceKm": null,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -472,6 +557,9 @@
    "hour": 11,
    "weekday": 5,
    "month": 6,
+   "lat": 38.74,
+   "lng": -9.21,
+   "freguesia": "Benfica",
    "waitMin": 29,
    "next": {
     "earningsCents": 1325,
@@ -479,6 +567,7 @@
     "distanceKm": 19.5,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -491,6 +580,9 @@
    "hour": 16,
    "weekday": 1,
    "month": 8,
+   "lat": 38.764,
+   "lng": -9.266,
+   "freguesia": "Venteira",
    "waitMin": 5,
    "next": {
     "earningsCents": 1422,
@@ -498,6 +590,7 @@
     "distanceKm": 23.200000000000003,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -510,6 +603,9 @@
    "hour": 6,
    "weekday": 4,
    "month": 1,
+   "lat": 38.80800000000001,
+   "lng": -9.302000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 18,
    "next": {
     "earningsCents": 1519,
@@ -517,6 +613,7 @@
     "distanceKm": 26.900000000000006,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -526,6 +623,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "lat": 38.712,
+   "lng": -9.158,
+   "freguesia": "Arroios",
    "waitMin": 31,
    "next": {
     "earningsCents": 1616,
@@ -533,6 +633,7 @@
     "distanceKm": 5.6000000000000085,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -552,6 +653,7 @@
     "distanceKm": 9.300000000000011,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -564,6 +666,9 @@
    "hour": 6,
    "weekday": 6,
    "month": 7,
+   "lat": 38.760000000000005,
+   "lng": -9.25,
+   "freguesia": "Venteira",
    "waitMin": 20,
    "next": {
     "earningsCents": 1810,
@@ -571,6 +676,7 @@
     "distanceKm": null,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -583,6 +689,9 @@
    "hour": 11,
    "weekday": 2,
    "month": 9,
+   "lat": 38.80400000000001,
+   "lng": -9.306000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 33,
    "next": {
     "earningsCents": 407,
@@ -590,6 +699,7 @@
     "distanceKm": 16.700000000000003,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -602,6 +712,9 @@
    "hour": 16,
    "weekday": 5,
    "month": 2,
+   "lat": 38.708000000000006,
+   "lng": -9.162,
+   "freguesia": "Arroios",
    "waitMin": 9,
    "next": {
     "earningsCents": 504,
@@ -609,6 +722,7 @@
     "distanceKm": 20.400000000000006,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -621,6 +735,9 @@
    "hour": 6,
    "weekday": 1,
    "month": 4,
+   "lat": 38.732000000000006,
+   "lng": -9.218000000000002,
+   "freguesia": "Benfica",
    "waitMin": 22,
    "next": {
     "earningsCents": 601,
@@ -628,6 +745,7 @@
     "distanceKm": 24.10000000000001,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -647,6 +765,7 @@
     "distanceKm": 2.8000000000000114,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -656,6 +775,9 @@
    "band": "final-tarde",
    "day": "util",
    "season": "verao",
+   "lat": 38.800000000000004,
+   "lng": -9.31,
+   "freguesia": "Algueirão",
    "waitMin": 11,
    "next": {
     "earningsCents": 795,
@@ -663,6 +785,7 @@
     "distanceKm": 6.5,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -675,6 +798,9 @@
    "hour": 6,
    "weekday": 3,
    "month": 1,
+   "lat": 38.704,
+   "lng": -9.166,
+   "freguesia": "Arroios",
    "waitMin": 24,
    "next": {
     "earningsCents": 892,
@@ -682,6 +808,7 @@
     "distanceKm": null,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -694,6 +821,9 @@
    "hour": 11,
    "weekday": 6,
    "month": 3,
+   "lat": 38.748000000000005,
+   "lng": -9.202000000000002,
+   "freguesia": "Benfica",
    "waitMin": 0,
    "next": {
     "earningsCents": 989,
@@ -701,6 +831,7 @@
     "distanceKm": 13.900000000000006,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -713,6 +844,9 @@
    "hour": 16,
    "weekday": 2,
    "month": 5,
+   "lat": 38.772000000000006,
+   "lng": -9.258,
+   "freguesia": "Venteira",
    "waitMin": 13,
    "next": {
     "earningsCents": 1086,
@@ -720,6 +854,7 @@
     "distanceKm": 17.599999999999994,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -739,6 +874,7 @@
     "distanceKm": 21.30000000000001,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -751,6 +887,9 @@
    "hour": 11,
    "weekday": 1,
    "month": 9,
+   "lat": 38.7,
+   "lng": -9.15,
+   "freguesia": "Arroios",
    "waitMin": 2,
    "next": {
     "earningsCents": 1280,
@@ -758,6 +897,7 @@
     "distanceKm": 25,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -770,6 +910,9 @@
    "hour": 16,
    "weekday": 4,
    "month": 2,
+   "lat": 38.74400000000001,
+   "lng": -9.206000000000001,
+   "freguesia": "Benfica",
    "waitMin": 15,
    "next": {
     "earningsCents": 1377,
@@ -777,6 +920,7 @@
     "distanceKm": 3.700000000000017,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -786,6 +930,9 @@
    "band": "tarde",
    "day": "fim-de-semana",
    "season": "escolar",
+   "lat": 38.76800000000001,
+   "lng": -9.262,
+   "freguesia": "Venteira",
    "waitMin": 28,
    "next": {
     "earningsCents": 1474,
@@ -793,6 +940,7 @@
     "distanceKm": null,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -805,6 +953,9 @@
    "hour": 11,
    "weekday": 3,
    "month": 6,
+   "lat": 38.79200000000001,
+   "lng": -9.318000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 4,
    "next": {
     "earningsCents": 1571,
@@ -812,6 +963,7 @@
     "distanceKm": 11.099999999999994,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -831,6 +983,7 @@
     "distanceKm": 14.800000000000011,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -843,6 +996,9 @@
    "hour": 6,
    "weekday": 2,
    "month": 1,
+   "lat": 38.74,
+   "lng": -9.21,
+   "freguesia": "Benfica",
    "waitMin": 30,
    "next": {
     "earningsCents": 1765,
@@ -850,6 +1006,7 @@
     "distanceKm": 18.5,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -862,6 +1019,9 @@
    "hour": 11,
    "weekday": 5,
    "month": 3,
+   "lat": 38.764,
+   "lng": -9.266,
+   "freguesia": "Venteira",
    "waitMin": 6,
    "next": {
     "earningsCents": 1862,
@@ -869,6 +1029,7 @@
     "distanceKm": 22.200000000000017,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -881,6 +1042,9 @@
    "hour": 16,
    "weekday": 1,
    "month": 5,
+   "lat": 38.80800000000001,
+   "lng": -9.302000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 19,
    "next": {
     "earningsCents": 459,
@@ -888,6 +1052,7 @@
     "distanceKm": 25.900000000000006,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -900,6 +1065,9 @@
    "hour": 6,
    "weekday": 4,
    "month": 7,
+   "lat": 38.712,
+   "lng": -9.158,
+   "freguesia": "Arroios",
    "waitMin": 32,
    "next": {
     "earningsCents": 556,
@@ -907,6 +1075,7 @@
     "distanceKm": null,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -923,6 +1092,7 @@
     "distanceKm": 8.300000000000011,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -935,6 +1105,9 @@
    "hour": 16,
    "weekday": 3,
    "month": 2,
+   "lat": 38.760000000000005,
+   "lng": -9.25,
+   "freguesia": "Venteira",
    "waitMin": 21,
    "next": {
     "earningsCents": 750,
@@ -942,6 +1115,7 @@
     "distanceKm": 12,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -954,6 +1128,9 @@
    "hour": 6,
    "weekday": 6,
    "month": 4,
+   "lat": 38.80400000000001,
+   "lng": -9.306000000000001,
+   "freguesia": "Algueirão",
    "waitMin": 34,
    "next": {
     "earningsCents": 847,
@@ -961,6 +1138,7 @@
     "distanceKm": 15.700000000000017,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -973,6 +1151,9 @@
    "hour": 11,
    "weekday": 2,
    "month": 6,
+   "lat": 38.708000000000006,
+   "lng": -9.162,
+   "freguesia": "Arroios",
    "waitMin": 10,
    "next": {
     "earningsCents": 944,
@@ -980,6 +1161,7 @@
     "distanceKm": 19.400000000000006,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -992,6 +1174,9 @@
    "hour": 16,
    "weekday": 5,
    "month": 8,
+   "lat": 38.732000000000006,
+   "lng": -9.218000000000002,
+   "freguesia": "Benfica",
    "waitMin": 23,
    "next": {
     "earningsCents": 1041,
@@ -999,6 +1184,7 @@
     "distanceKm": 23.100000000000023,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": "Venteira",
     "platform": "uber"
    }
   },
@@ -1018,6 +1204,7 @@
     "distanceKm": null,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": null,
     "platform": "bolt"
    }
   },
@@ -1030,6 +1217,9 @@
    "hour": 11,
    "weekday": 4,
    "month": 3,
+   "lat": 38.800000000000004,
+   "lng": -9.31,
+   "freguesia": "Algueirão",
    "waitMin": 12,
    "next": {
     "earningsCents": 1235,
@@ -1037,6 +1227,7 @@
     "distanceKm": 5.5,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   },
@@ -1046,6 +1237,9 @@
    "band": "manha",
    "day": "util",
    "season": "escolar",
+   "lat": 38.704,
+   "lng": -9.166,
+   "freguesia": "Arroios",
    "waitMin": 25,
    "next": {
     "earningsCents": 1332,
@@ -1053,6 +1247,7 @@
     "distanceKm": 9.200000000000017,
     "zone": "2710",
     "zoneLabel": "Sintra",
+    "freguesia": "Algueirão",
     "platform": "bolt"
    }
   },
@@ -1065,6 +1260,9 @@
    "hour": 6,
    "weekday": 3,
    "month": 7,
+   "lat": 38.748000000000005,
+   "lng": -9.202000000000002,
+   "freguesia": "Benfica",
    "waitMin": 1,
    "next": {
     "earningsCents": 1429,
@@ -1072,6 +1270,7 @@
     "distanceKm": 12.900000000000006,
     "zone": "2700",
     "zoneLabel": "Amadora",
+    "freguesia": null,
     "platform": "uber"
    }
   },
@@ -1084,6 +1283,9 @@
    "hour": 11,
    "weekday": 6,
    "month": 9,
+   "lat": 38.772000000000006,
+   "lng": -9.258,
+   "freguesia": "Venteira",
    "waitMin": 14,
    "next": {
     "earningsCents": 1526,
@@ -1091,6 +1293,7 @@
     "distanceKm": 16.600000000000023,
     "zone": "1600",
     "zoneLabel": "Lisboa",
+    "freguesia": "Benfica",
     "platform": "bolt"
    }
   },
@@ -1110,6 +1313,7 @@
     "distanceKm": 20.30000000000001,
     "zone": "1000",
     "zoneLabel": "Lisboa",
+    "freguesia": "Arroios",
     "platform": "uber"
    }
   }
@@ -1130,13 +1334,13 @@
    "opts": {},
    "expected": {
     "runs": 2000,
-    "p25": 2087,
-    "p50": 2811,
-    "p75": 3517,
-    "km50": 57.2,
-    "net50": 2811,
-    "pNextWithin10": 0.339,
-    "pWaitOver30": 0.124,
+    "p25": 1983,
+    "p50": 2747,
+    "p75": 3303,
+    "km50": 54.5,
+    "net50": 2747,
+    "pNextWithin10": 0.327,
+    "pWaitOver30": 0.137,
     "firstWait50": 17,
     "pReturn": null,
     "evidence": {
@@ -1163,13 +1367,13 @@
    },
    "expected": {
     "runs": 2000,
-    "p25": 2773,
-    "p50": 3172,
-    "p75": 3987,
-    "km50": 65.9,
-    "net50": 2567,
-    "pNextWithin10": 0.315,
-    "pWaitOver30": 0.184,
+    "p25": 2631,
+    "p50": 3165,
+    "p75": 4026,
+    "km50": 65.6,
+    "net50": 2551,
+    "pNextWithin10": 0.3155,
+    "pWaitOver30": 0.187,
     "firstWait50": 17,
     "pReturn": null,
     "evidence": {
@@ -1197,14 +1401,14 @@
    },
    "expected": {
     "runs": 500,
-    "p25": 1638,
-    "p50": 2190,
-    "p75": 2831,
-    "km50": 32.9,
-    "net50": 2190,
-    "pNextWithin10": 0.312,
-    "pWaitOver30": 0.136,
-    "firstWait50": 17,
+    "p25": 1689,
+    "p50": 2239,
+    "p75": 2854,
+    "km50": 34.2,
+    "net50": 2239,
+    "pNextWithin10": 0.32,
+    "pWaitOver30": 0.152,
+    "firstWait50": 16,
     "pReturn": null,
     "evidence": {
      "level": "geral",
@@ -1233,12 +1437,12 @@
    },
    "expected": {
     "runs": 2000,
-    "p25": 2380,
-    "p50": 3004,
-    "p75": 3453,
-    "km50": 50.1,
-    "net50": 2308,
-    "pNextWithin10": 0.3335,
+    "p25": 2416,
+    "p50": 3092,
+    "p75": 3616,
+    "km50": 53.2,
+    "net50": 2401,
+    "pNextWithin10": 0.329,
     "pWaitOver30": 0.033,
     "firstWait50": 13,
     "pReturn": 1,
@@ -1269,18 +1473,88 @@
    },
    "expected": {
     "runs": 2000,
-    "p25": 2303,
-    "p50": 2975,
-    "p75": 3647,
-    "km50": 55.4,
-    "net50": 2254,
-    "pNextWithin10": 0.263,
-    "pWaitOver30": 0.2725,
+    "p25": 2251,
+    "p50": 2923,
+    "p75": 3608,
+    "km50": 54,
+    "net50": 2250,
+    "pNextWithin10": 0.274,
+    "pWaitOver30": 0.2805,
     "firstWait50": 19,
     "pReturn": null,
     "evidence": {
      "level": "zona",
      "samples": 15
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 540,
+    "weekday": 2,
+    "month": 3,
+    "lat": 38.73,
+    "lng": -9.2,
+    "freguesia": "Benfica"
+   },
+   "upfront": {
+    "cents": 0,
+    "minutes": 0
+   },
+   "opts": {
+    "costPerKmCents": 13,
+    "radiusKm": 2
+   },
+   "expected": {
+    "runs": 2000,
+    "p25": 2371,
+    "p50": 2966,
+    "p75": 3235,
+    "km50": 51.1,
+    "net50": 2217,
+    "pNextWithin10": 0,
+    "pWaitOver30": 0,
+    "firstWait50": 21,
+    "pReturn": null,
+    "evidence": {
+     "level": "rua",
+     "samples": 9
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "band": "tarde",
+    "day": "util",
+    "season": "escolar",
+    "freguesia": "Venteira"
+   },
+   "upfront": {
+    "cents": 600,
+    "minutes": 15
+   },
+   "opts": {},
+   "expected": {
+    "runs": 2000,
+    "p25": 2613,
+    "p50": 3060,
+    "p75": 3605,
+    "km50": 47.1,
+    "net50": 3060,
+    "pNextWithin10": 0.2805,
+    "pWaitOver30": 0,
+    "firstWait50": 14,
+    "pReturn": null,
+    "evidence": {
+     "level": "freguesia",
+     "samples": 12
     }
    }
   }
@@ -1312,16 +1586,16 @@
     "costPerKmCents": 10
    },
    "expected": {
-    "light": "verde",
+    "light": "amarelo",
     "accept": {
      "runs": 2000,
-     "p25": 2614,
-     "p50": 2997,
+     "p25": 2501,
+     "p50": 2975,
      "p75": 3647,
-     "km50": 48.1,
-     "net50": 2539,
-     "pNextWithin10": 0.2285,
-     "pWaitOver30": 0.216,
+     "km50": 49.1,
+     "net50": 2478,
+     "pNextWithin10": 0.2265,
+     "pWaitOver30": 0.22,
      "firstWait50": 20,
      "pReturn": 1,
      "evidence": {
@@ -1331,13 +1605,13 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 2214,
-     "p50": 2583,
-     "p75": 3199,
-     "km50": 47.5,
-     "net50": 2170,
-     "pNextWithin10": 0.3555,
-     "pWaitOver30": 0.0915,
+     "p25": 2272,
+     "p50": 2856,
+     "p75": 3269,
+     "km50": 51.1,
+     "net50": 2326,
+     "pNextWithin10": 0.3605,
+     "pWaitOver30": 0.092,
      "firstWait50": 15,
      "pReturn": null,
      "evidence": {
@@ -1376,13 +1650,13 @@
     "light": "verde",
     "accept": {
      "runs": 2000,
-     "p25": 2598,
-     "p50": 3183,
-     "p75": 3855,
-     "km50": 63.3,
-     "net50": 1646,
-     "pNextWithin10": 0.2545,
-     "pWaitOver30": 0.2345,
+     "p25": 2513,
+     "p50": 3171,
+     "p75": 3501,
+     "km50": 62.8,
+     "net50": 1586,
+     "pNextWithin10": 0.249,
+     "pWaitOver30": 0.222,
      "firstWait50": 19,
      "pReturn": 1,
      "evidence": {
@@ -1392,13 +1666,13 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 2087,
-     "p50": 2811,
-     "p75": 3517,
-     "km50": 57.2,
-     "net50": 1337,
-     "pNextWithin10": 0.339,
-     "pWaitOver30": 0.124,
+     "p25": 1983,
+     "p50": 2747,
+     "p75": 3303,
+     "km50": 54.5,
+     "net50": 1297,
+     "pNextWithin10": 0.327,
+     "pWaitOver30": 0.137,
      "firstWait50": 17,
      "pReturn": null,
      "evidence": {
@@ -1446,11 +1720,11 @@
      "runs": 2000,
      "p25": 2927,
      "p50": 3159,
-     "p75": 3775,
-     "km50": 56.1,
-     "net50": 2419,
-     "pNextWithin10": 0.188,
-     "pWaitOver30": 0.196,
+     "p75": 3752,
+     "km50": 56.4,
+     "net50": 2416,
+     "pNextWithin10": 0.1865,
+     "pWaitOver30": 0.2,
      "firstWait50": 26,
      "pReturn": 1,
      "evidence": {
@@ -1460,13 +1734,13 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 2359,
-     "p50": 2960,
-     "p75": 3404,
-     "km50": 49.9,
-     "net50": 2245,
-     "pNextWithin10": 0.34,
-     "pWaitOver30": 0.034,
+     "p25": 2411,
+     "p50": 3079,
+     "p75": 3453,
+     "km50": 52.4,
+     "net50": 2367,
+     "pNextWithin10": 0.3385,
+     "pWaitOver30": 0.0395,
      "firstWait50": 13,
      "pReturn": null,
      "evidence": {
@@ -1494,37 +1768,17 @@
   "minZoneSamples": 10,
   "expected": [
    {
-    "zoneLabel": "Sintra",
-    "samples": 15,
-    "forecast": {
-     "runs": 800,
-     "p25": 2023,
-     "p50": 2786,
-     "p75": 3594,
-     "km50": 63.3,
-     "net50": 2250,
-     "pNextWithin10": 0.2025,
-     "pWaitOver30": 0.255,
-     "firstWait50": 26,
-     "pReturn": null,
-     "evidence": {
-      "level": "localidade",
-      "samples": 15
-     }
-    }
-   },
-   {
     "zoneLabel": "Lisboa",
     "samples": 30,
     "forecast": {
      "runs": 800,
-     "p25": 1971,
-     "p50": 2721,
-     "p75": 3355,
-     "km50": 54.7,
-     "net50": 2121,
-     "pNextWithin10": 0.405,
-     "pWaitOver30": 0.14875,
+     "p25": 1710,
+     "p50": 2475,
+     "p75": 3167,
+     "km50": 56.2,
+     "net50": 1990,
+     "pNextWithin10": 0.41,
+     "pWaitOver30": 0.1425,
      "firstWait50": 15,
      "pReturn": null,
      "evidence": {
@@ -1534,18 +1788,38 @@
     }
    },
    {
+    "zoneLabel": "Sintra",
+    "samples": 15,
+    "forecast": {
+     "runs": 800,
+     "p25": 1919,
+     "p50": 2564,
+     "p75": 3239,
+     "km50": 63.1,
+     "net50": 1944,
+     "pNextWithin10": 0.2225,
+     "pWaitOver30": 0.24,
+     "firstWait50": 25,
+     "pReturn": null,
+     "evidence": {
+      "level": "localidade",
+      "samples": 15
+     }
+    }
+   },
+   {
     "zoneLabel": "Amadora",
     "samples": 15,
     "forecast": {
      "runs": 800,
-     "p25": 1883,
-     "p50": 2463,
-     "p75": 3135,
-     "km50": 45.2,
-     "net50": 2030,
-     "pNextWithin10": 0.1575,
-     "pWaitOver30": 0.14875,
-     "firstWait50": 14,
+     "p25": 1739,
+     "p50": 2411,
+     "p75": 3002,
+     "km50": 48.8,
+     "net50": 1920,
+     "pNextWithin10": 0.16,
+     "pWaitOver30": 0.13625,
+     "firstWait50": 13,
      "pReturn": null,
      "evidence": {
       "level": "localidade",

@@ -2,7 +2,9 @@
 
 import { TripsRepository } from '@/server/db/trips-repository';
 import { tripEarningsCents } from '@/domain/trips/value';
-import { afterDropoffs, onCompleteDays, statsByZone, type AfterDropoff, type DayWindow, type HistoryTrip } from '@/domain/advisor/history';
+import { DEFAULT_LUNCH, afterDropoffs, onCompleteDays, statsByZone, type AfterDropoff, type DayWindow, type HistoryTrip } from '@/domain/advisor/history';
+import { PlaceIndex } from '@/domain/advisor/places';
+import { prisma } from '@/lib/prisma';
 import { dayType, season, timeBand } from '@/domain/advisor/zones';
 import type { Situation } from '@/domain/advisor/simulate';
 
@@ -21,7 +23,13 @@ export function completeWindows(raw = process.env.HISTORY_COMPLETE_WINDOWS): Day
     .map(([from, to]) => ({ from, to }));
 }
 
-export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[]; after: AfterDropoff[]; windows: DayWindow[] }> {
+/** Street-level places (postal codes with centroid and parish); shared reference data. */
+export async function loadPlaces(): Promise<PlaceIndex> {
+  const rows = await prisma.postalPlace.findMany({ select: { cp7: true, lat: true, lng: true, freguesia: true, concelho: true } });
+  return new PlaceIndex(rows);
+}
+
+export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[]; after: AfterDropoff[]; windows: DayWindow[]; places: PlaceIndex }> {
   const rows = await new TripsRepository(userId).findAll({ demo: false });
   const trips: HistoryTrip[] = [];
   for (const r of rows) {
@@ -35,10 +43,12 @@ export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[
       distanceKm: r.distanceM != null ? r.distanceM / 1000 : null,
       pickup: r.originLabel,
       dropoff: r.destLabel,
+      dropoffPoint: r.destLat != null && r.destLng != null ? { lat: r.destLat, lng: r.destLng } : null,
     });
   }
   const windows = completeWindows();
-  return { trips, after: afterDropoffs(onCompleteDays(trips, windows)), windows };
+  const places = await loadPlaces();
+  return { trips, after: afterDropoffs(onCompleteDays(trips, windows), 60, DEFAULT_LUNCH, places), windows, places };
 }
 
 /** Localities the driver has ended trips in, most frequent first (for the simulator's pickers). */
@@ -81,4 +91,16 @@ export function situationAt(locality: string, at: Date): Situation {
 export function costPerKmCents(raw = process.env.ADVISOR_COST_PER_KM_CENTS): number {
   const v = Number(raw ?? 13);
   return Number.isFinite(v) && v >= 0 ? v : 13;
+}
+
+/** Parishes the driver has ended trips in, most frequent first, with their locality. */
+export function knownParishes(after: AfterDropoff[]): { name: string; locality: string; samples: number }[] {
+  const m = new Map<string, { name: string; locality: string; samples: number }>();
+  for (const a of after) {
+    if (!a.freguesia) continue;
+    const e = m.get(a.freguesia) ?? { name: a.freguesia, locality: a.zoneLabel, samples: 0 };
+    e.samples++;
+    m.set(a.freguesia, e);
+  }
+  return [...m.values()].sort((x, y) => y.samples - x.samples || x.name.localeCompare(y.name));
 }

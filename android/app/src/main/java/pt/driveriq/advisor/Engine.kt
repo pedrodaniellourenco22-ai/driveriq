@@ -23,7 +23,7 @@ class Prefs(context: Context) {
 }
 
 /** What the card shows for one offer. */
-data class AdviceView(val offer: ParsedOffer, val advice: Advice, val destination: Zone?, val current: Zone?, val costPerKmCents: Double)
+data class AdviceView(val offer: ParsedOffer, val advice: Advice, val destination: Engine.Located?, val current: Engine.Located?, val costPerKmCents: Double)
 
 /** Loads the model copied from the PC and turns a parsed offer into advice. */
 object Engine {
@@ -69,22 +69,39 @@ object Engine {
     fun zones(context: Context): Zones? = model(context)?.let { zones }
 
     /** Zone of an address: rules on the text first, the phone's geocoder as a fallback. */
-    fun zoneOf(context: Context, address: String?): Zone? {
+    /** A place at street level: its zone (CP4 + concelho) and, when known, point and parish. */
+    data class Located(val zone: Zone, val lat: Double? = null, val lng: Double? = null, val freguesia: String? = null)
+
+    private fun located(z: Zones, places: PlaceIndex, zone: Zone?, lat: Double?, lng: Double?, cp7: PostalPlace?): Located? {
+        val p = cp7 ?: if (lat != null && lng != null) places.nearest(lat, lng) else null
+        val zz = zone ?: p?.let { z.fromAddress("x, ${it.cp7} ${it.concelho ?: ""}") } ?: return null
+        return Located(zz, lat ?: p?.lat, lng ?: p?.lng, p?.freguesia)
+    }
+
+    /**
+     * Where an address is: its full postal code in the trip history first (centroid and parish),
+     * then the phone geocoder (point), then the text rules (area only).
+     */
+    fun locate(context: Context, address: String?): Located? {
+        val m = model(context) ?: return null
         val z = zones(context) ?: return null
-        z.fromAddress(address)?.let { return it }
-        if (address.isNullOrBlank() || !Geocoder.isPresent()) return null
-        return try {
-            @Suppress("DEPRECATION")
-            val a = Geocoder(context, Locale("pt", "PT")).getFromLocationName("$address, Portugal", 1)?.firstOrNull() ?: return null
-            z.fromPostalCode(a.postalCode, a.locality)
-        } catch (e: Exception) {
-            null
+        val known = m.places.fromAddress(address)
+        if (known != null) return located(z, m.places, z.fromAddress(address), known.lat, known.lng, known)
+        if (!address.isNullOrBlank() && Geocoder.isPresent()) {
+            try {
+                @Suppress("DEPRECATION")
+                val a = Geocoder(context, Locale("pt", "PT")).getFromLocationName("$address, Portugal", 1)?.firstOrNull()
+                if (a != null) return located(z, m.places, z.fromAddress(address) ?: z.fromPostalCode(a.postalCode, a.locality), a.latitude, a.longitude, null)
+            } catch (_: Exception) {
+            }
         }
+        return z.fromAddress(address)?.let { Located(it) }
     }
 
     /** Where the driver is now, from the last known location (needs the location permission). */
     @SuppressLint("MissingPermission")
-    fun currentZone(context: Context): Zone? {
+    fun currentPlace(context: Context): Located? {
+        val m = model(context) ?: return null
         val z = zones(context) ?: return null
         return try {
             val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -92,24 +109,29 @@ object Engine {
                 .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
                 .maxByOrNull { it.time } ?: return null
             if (System.currentTimeMillis() - loc.time > 15 * 60_000) return null
-            @Suppress("DEPRECATION")
-            val a = Geocoder(context, Locale("pt", "PT")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull() ?: return null
-            z.fromPostalCode(a.postalCode, a.locality)
+            val near = m.places.nearest(loc.latitude, loc.longitude)
+            val zone = near?.let { z.fromAddress("x, ${it.cp7} ${it.concelho ?: ""}") } ?: run {
+                @Suppress("DEPRECATION")
+                val a = Geocoder(context, Locale("pt", "PT")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
+                a?.let { z.fromPostalCode(it.postalCode, it.locality) }
+            } ?: return null
+            Located(zone, loc.latitude, loc.longitude, near?.freguesia)
         } catch (e: Exception) {
             null
         }
     }
+
+    private fun situation(l: Located?): Situation =
+        Zones.situation(l?.zone ?: Zone("?", "?", "?")).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia)
 
     /** Full advice for an offer read on screen. Runs the simulation: call off the main thread. */
     fun advise(context: Context, offer: ParsedOffer): AdviceView? {
         val m = model(context) ?: return null
         val prefs = Prefs(context)
         val cost = prefs.costPerKmCents.takeIf { it >= 0 } ?: m.defaultCostPerKmCents
-        val dest = zoneOf(context, offer.destinationAddress)
-        // The pickup is close to the driver, so it is the best guess of "here"; then the GPS.
-        val here = zoneOf(context, offer.pickupAddress) ?: currentZone(context) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")
-        val destSituation = Zones.situation(dest ?: Zone("?", "?", "?"))
-        val hereSituation = Zones.situation(here ?: Zone("?", "?", "?"))
+        val dest = locate(context, offer.destinationAddress)
+        // Where the driver is: the GPS first; else the pickup (it is close by); else central Lisbon.
+        val here = currentPlace(context) ?: locate(context, offer.pickupAddress) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip)
         val advice = Advisor.adviseOffer(
             m.after,
@@ -117,11 +139,11 @@ object Engine {
                 earningsCents = offer.earningsCents,
                 pickupMin = offer.pickupMin ?: 5.0,
                 tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm),
-                destination = destSituation,
+                destination = situation(dest),
                 pickupKm = offer.pickupKm,
                 tripKm = offer.tripKm,
             ),
-            hereSituation,
+            situation(here),
             opts,
         )
         return AdviceView(offer, advice, dest, here, cost)

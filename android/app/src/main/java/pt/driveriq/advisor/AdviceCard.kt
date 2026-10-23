@@ -54,15 +54,16 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     setStroke(dp(2), accent)
                 }
                 addView(line(label, 20f, accent, bold = true))
-                addView(line("${Engine.eur(o.earningsCents.toLong())}$perKm → ${v.destination?.locality ?: "destino desconhecido"}", 15f, Color.WHITE))
+                addView(line("${Engine.eur(o.earningsCents.toLong())}$perKm → ${v.destination?.let { d -> d.freguesia ?: d.zone.locality } ?: "destino desconhecido"}", 15f, Color.WHITE))
                 addView(line("Próx. 2 h — aceitar: ~${Engine.eur(a.accept.net50)} · recusar: ~${Engine.eur(a.decline.net50)}", 14f, Color.WHITE))
                 addView(line("(já com ${Engine.eur(Math.round(v.costPerKmCents))}/km de custo; ~${a.accept.km50} km vs ~${a.decline.km50} km)", 12f, Color.parseColor("#D1D5DB")))
                 if (a.stuckRisk) addView(line("⚠️ Cuidado: zona sem retorno — ${Math.round(a.accept.pWaitOver30 * 100)}% das vezes ficaste mais de 30 min parado", 14f, Color.parseColor("#F97316"), bold = true))
-                val back = a.accept.pReturn?.let { " · volta a ${v.current?.label ?: "onde estás"}: ${Math.round(it * 100)}%" } ?: ""
+                val back = a.accept.pReturn?.let { " · volta a ${v.current?.zone?.label ?: "onde estás"}: ${Math.round(it * 100)}%" } ?: ""
                 addView(line("Lá: espera típica ${Math.round(a.accept.firstWait50)} min · nova em ≤10 min: ${Math.round(a.accept.pNextWithin10 * 100)}%$back", 12f, Color.parseColor("#D1D5DB")))
                 val ev = a.accept.evidence
                 val weak = ev.samples < 10 || ev.level == "geral"
-                addView(line("Base: ${ev.samples} fins de viagem (${ev.level})" + if (weak) " — pouca evidência" else "", 12f, if (weak) Color.parseColor("#FBBF24") else Color.parseColor("#9CA3AF")))
+                val where = mapOf("rua" to "nesta rua (até 1 km)", "freguesia" to "nesta freguesia", "zona" to "neste código postal", "localidade" to "neste concelho", "geral" to "em todo o histórico").getOrElse(ev.level) { ev.level }
+                addView(line("Base: ${ev.samples} fins de viagem $where" + if (weak) " — pouca evidência" else "", 12f, if (weak) Color.parseColor("#FBBF24") else Color.parseColor("#9CA3AF")))
                 if (v.destination == null) addView(line("Não percebi o destino: conselho geral.", 12f, Color.parseColor("#FBBF24")))
                 setOnClickListener { dismiss() }
             }

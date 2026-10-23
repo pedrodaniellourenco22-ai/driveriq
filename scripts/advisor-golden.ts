@@ -26,8 +26,18 @@ function drop(i: number): AfterDropoff {
     season: i % 5 ? 'escolar' : 'verao',
     // Clock fields on most drop-offs (a few without, like older history).
     ...(i % 7 ? { hour: 6 + ((i * 5) % 15), weekday: (i * 3) % 7, month: 1 + ((i * 2) % 9) } : {}),
+    // Street-level point and parish on most drop-offs: four parishes, points spread ~2 km around each zone.
+    ...(i % 5 !== 4 ? { lat: 38.7 + (i % 4) * 0.03 + ((i * 7) % 10) * 0.002, lng: -9.15 - (i % 4) * 0.05 - ((i * 3) % 10) * 0.002, freguesia: ['Arroios', 'Benfica', 'Venteira', 'Algueirão'][i % 4] } : {}),
     waitMin: (i * 13) % 37,
-    next: { earningsCents: 400 + ((i * 97) % 1500), durationMin: 8 + ((i * 11) % 40), distanceKm: i % 6 ? 2 + ((i * 3.7) % 25) : null, zone: nz, zoneLabel: nl, platform: i % 2 ? 'uber' : 'bolt' },
+    next: {
+      earningsCents: 400 + ((i * 97) % 1500),
+      durationMin: 8 + ((i * 11) % 40),
+      distanceKm: i % 6 ? 2 + ((i * 3.7) % 25) : null,
+      zone: nz,
+      zoneLabel: nl,
+      freguesia: i % 3 ? ['Arroios', 'Benfica', 'Venteira', 'Algueirão'][(i * 7 + 3) % 4] : null,
+      platform: i % 2 ? 'uber' : 'bolt',
+    },
   };
 }
 const history = Array.from({ length: 60 }, (_, i) => drop(i));
@@ -42,6 +52,9 @@ const forecasts = [
   { start: sit('9999', 'Faro', 'almoco'), upfront: { cents: 500, minutes: 10 }, opts: { runs: 500, seed: 7, horizonMin: 90 } },
   { start: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60 + 40, 3, 10), upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, returnToLabel: 'Amadora' } },
   { start: clock(sit('2710', 'Sintra', 'final-tarde'), 19 * 60 + 50, 6, 7), upfront: { cents: 900, minutes: 25, km: 12 }, opts: { costPerKmCents: 13 } },
+  // Street level (point within 1 km) and parish level.
+  { start: { ...clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 2, 3), lat: 38.73, lng: -9.2, freguesia: 'Benfica' }, upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, radiusKm: 2 } },
+  { start: { ...sit('2700', 'Amadora', 'tarde'), freguesia: 'Venteira' }, upfront: { cents: 600, minutes: 15 }, opts: {} },
 ].map((c) => ({ ...c, expected: forecast(history, c.start, c.upfront, c.opts) }));
 
 const advices = [

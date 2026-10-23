@@ -14,7 +14,14 @@ const LIGHT = {
   'sem-dados': { label: 'Sem dados suficientes', cls: 'border-border bg-card text-muted-foreground', dot: '⚪' },
 } as const;
 
-const EVIDENCE = { zona: 'esta zona', localidade: 'esta localidade', geral: 'todo o seu histórico', 'sem-dados': 'sem dados' } as const;
+const EVIDENCE = {
+  rua: 'esta rua (até 1 km)',
+  freguesia: 'esta freguesia',
+  zona: 'esta zona (código postal)',
+  localidade: 'este concelho',
+  geral: 'todo o seu histórico',
+  'sem-dados': 'sem dados',
+} as const;
 
 function Range({ title, f }: { title: string; f: Forecast }) {
   return (
@@ -43,14 +50,21 @@ function Range({ title, f }: { title: string; f: Forecast }) {
 
 export function OfferSimulator({
   localities,
+  parishes,
   action,
 }: {
   localities: { label: string; samples: number }[];
+  /** Parishes with past drop-offs, for a street-level search (optional). */
+  parishes: { name: string; locality: string; samples: number }[];
   action: (fd: FormData) => Promise<SimulateResult>;
 }) {
   const [result, setResult] = useState<SimulateResult | null>(null);
   const [pending, start] = useTransition();
   const options = localities.map((l) => ({ value: l.label, label: `${l.label} (${l.samples})` }));
+  const parishOptions = [
+    { value: '', label: 'Qualquer (só o concelho)' },
+    ...parishes.map((p) => ({ value: p.name, label: `${p.name.replace(/^União das freguesias d[eoa]s? /, '')} — ${p.locality} (${p.samples})` })),
+  ];
 
   return (
     <div className="space-y-4">
@@ -64,7 +78,9 @@ export function OfferSimulator({
       >
         <FieldGrid>
           <SelectField label="Destino da proposta" name="destination" options={options} />
+          <SelectField label="Freguesia do destino" name="destinationParish" options={parishOptions} />
           <SelectField label="Onde está agora" name="current" options={options} />
+          <SelectField label="Freguesia onde está" name="currentParish" options={parishOptions} />
           <MoneyField label="Valor que vai receber" name="value" required hint="Sem gorjeta nem portagem." />
           <Field label="Minutos até à recolha" name="pickupMin" type="number" min={0} max={60} defaultValue={5} />
           <Field label="Duração da viagem (min)" name="tripMin" type="number" min={1} max={180} defaultValue={20} />

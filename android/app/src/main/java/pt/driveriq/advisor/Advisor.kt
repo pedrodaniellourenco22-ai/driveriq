@@ -44,15 +44,30 @@ private fun weight(a: AfterDropoff, s: Situation): Int {
 
 private class Pool(val items: List<AfterDropoff>, val cumulative: IntArray, val level: String)
 
-private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int): Pool {
-    val levels = listOf(
-        "zona" to history.filter { it.zone == s.zone },
-        "localidade" to history.filter { it.zoneLabel == s.zoneLabel },
-        "geral" to history,
-    )
-    val found = levels.firstOrNull { it.second.size >= minSamples }
-    val level = found?.first ?: "sem-dados"
-    val items = found?.second ?: emptyList()
+/** Fewest past drop-offs needed to trust the street and parish levels (as in simulate.ts). */
+private const val MIN_STREET_SAMPLES = 8
+private const val MIN_PARISH_SAMPLES = 6
+
+/** Finest level with enough past drop-offs: street (within radius), parish, CP4 area, locality, everything. */
+private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int, radiusKm: Double): Pool {
+    val levels = mutableListOf<Triple<String, () -> List<AfterDropoff>, Int>>()
+    if (s.lat != null && s.lng != null) {
+        levels += Triple("rua", { history.filter { it.lat != null && it.lng != null && Places.distanceKm(s.lat, s.lng, it.lat, it.lng) <= radiusKm } }, max(minSamples, MIN_STREET_SAMPLES))
+    }
+    if (!s.freguesia.isNullOrEmpty()) levels += Triple("freguesia", { history.filter { it.freguesia == s.freguesia } }, max(minSamples, MIN_PARISH_SAMPLES))
+    levels += Triple("zona", { history.filter { it.zone == s.zone } }, minSamples)
+    levels += Triple("localidade", { history.filter { it.zoneLabel == s.zoneLabel } }, minSamples)
+    levels += Triple("geral", { history }, minSamples)
+    var level = "sem-dados"
+    var items: List<AfterDropoff> = emptyList()
+    for ((l, list, min) in levels) {
+        val found = list()
+        if (found.size >= min) {
+            level = l
+            items = found
+            break
+        }
+    }
     var acc = 0
     val cumulative = IntArray(items.size) { i -> acc += weight(items[i], s); acc }
     return Pool(items, cumulative, level)
@@ -105,13 +120,13 @@ object Advisor {
     ): Forecast {
         val horizon = opts.horizonMin
         val random = Mulberry32(opts.seed)
-        val first = buildPool(history, start, opts.minSamples)
+        val first = buildPool(history, start, opts.minSamples, opts.radiusKm)
         if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, null, Evidence("sem-dados", 0))
         val fallbackKm = typicalKm(history)
 
         val pools = HashMap<String, Pool>()
         fun poolFor(s: Situation) =
-            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples) }
+            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm) }
 
         val totals = ArrayList<Long>(opts.runs)
         val kms = ArrayList<Double>(opts.runs)
@@ -145,7 +160,8 @@ object Advisor {
                 total += a.next.earningsCents * share
                 km += opts.emptyKmPerTrip + (a.next.distanceKm ?: fallbackKm) * share
                 t += dur
-                s = s.copy(zone = a.next.zone ?: s.zone, zoneLabel = a.next.zoneLabel ?: s.zoneLabel)
+                // Later steps start from where that past trip ended: its area and parish (no exact point).
+                s = s.copy(zone = a.next.zone ?: s.zone, zoneLabel = a.next.zoneLabel ?: s.zoneLabel, freguesia = a.next.freguesia, lat = null, lng = null)
             }
             totals.add(jsRound(total))
             kms.add(km)
@@ -178,7 +194,7 @@ object Advisor {
         for (a in history) counts[a.zoneLabel] = (counts[a.zoneLabel] ?: 0) + 1
         return counts.entries
             .filter { it.value >= minZoneSamples }
-            .map { (label, n) -> ZoneRank(label, n, forecast(history, at.copy(zone = "", zoneLabel = label), opts = opts)) }
+            .map { (label, n) -> ZoneRank(label, n, forecast(history, at.copy(zone = "", zoneLabel = label, lat = null, lng = null, freguesia = null), opts = opts)) }
             .sortedWith(compareByDescending<ZoneRank> { it.forecast.net50 }.thenBy { it.zoneLabel })
     }
 

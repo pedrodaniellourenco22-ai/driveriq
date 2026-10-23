@@ -155,10 +155,10 @@ class MainActivity : Activity() {
         val light = mapOf("verde" to "🟢 Compensa", "amarelo" to "🟡 No limite", "vermelho" to "🔴 Não compensa").getOrElse(a.light) { "⚪ Sem dados" }
         return buildString {
             appendLine(light)
-            appendLine("Destino: ${v.destination?.let { "${it.locality} (${it.label})" } ?: "desconhecido"} · Onde estás: ${v.current?.let { "${it.locality} (${it.label})" } ?: "desconhecido"}")
+            appendLine("Destino: ${v.destination?.let { "${it.freguesia ?: it.zone.locality} (${it.zone.label})" } ?: "desconhecido"} · Onde estás: ${v.current?.let { "${it.freguesia ?: it.zone.locality} (${it.zone.label})" } ?: "desconhecido"}")
             appendLine("Aceitar — próximas 2 h: ${Engine.eur(a.accept.p25)} a ${Engine.eur(a.accept.p75)} (típico ${Engine.eur(a.accept.p50)}, ~${a.accept.km50} km, líquido ${Engine.eur(a.accept.net50)})")
             appendLine("Recusar — próximas 2 h: ${Engine.eur(a.decline.p25)} a ${Engine.eur(a.decline.p75)} (típico ${Engine.eur(a.decline.p50)}, ~${a.decline.km50} km, líquido ${Engine.eur(a.decline.net50)})")
-            appendLine("No destino: espera típica ${Math.round(a.accept.firstWait50)} min · nova viagem em ≤10 min ${Math.round(a.accept.pNextWithin10 * 100)}% · parado >30 min ${Math.round(a.accept.pWaitOver30 * 100)}%" + (a.accept.pReturn?.let { " · volta a ${v.current?.label ?: "onde estás"} ${Math.round(it * 100)}%" } ?: ""))
+            appendLine("No destino: espera típica ${Math.round(a.accept.firstWait50)} min · nova viagem em ≤10 min ${Math.round(a.accept.pNextWithin10 * 100)}% · parado >30 min ${Math.round(a.accept.pWaitOver30 * 100)}%" + (a.accept.pReturn?.let { " · volta a ${v.current?.zone?.label ?: "onde estás"} ${Math.round(it * 100)}%" } ?: ""))
             if (a.stuckRisk) appendLine("⚠️ Cuidado: zona sem retorno")
             append("Base: ${a.accept.evidence.samples} fins de viagem (${a.accept.evidence.level}); custo ${Engine.eur(Math.round(v.costPerKmCents))}/km")
         }

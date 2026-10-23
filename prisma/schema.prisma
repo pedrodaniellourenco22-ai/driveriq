@@ -325,3 +325,17 @@ model ShiftPause {
   @@index([shiftId])
   @@map("shift_pauses")
 }
+
+// Reference data, not per user: full postal codes (CP7) with their centroid, parish and
+// concelho, from GeoAPI.pt (looked up by postal code only). Places drop-offs at street level.
+model PostalPlace {
+  cp7        String   @id
+  lat        Float
+  lng        Float
+  freguesia  String?
+  concelho   String?
+  localidade String?
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("postal_places")
+}

@@ -3,7 +3,7 @@ import { EmptyHint, Panel } from '@/components/layouts/card';
 import { OfferSimulator } from '@/components/advisor/offer-simulator';
 import { formatMoney, formatNumber } from '@/i18n/pt-PT';
 import { requireUserId } from '@/server/auth/session';
-import { costPerKmCents, knownLocalities, loadHistory, situationAt } from '@/server/advisor/advisor-service';
+import { costPerKmCents, knownLocalities, knownParishes, loadHistory, situationAt } from '@/server/advisor/advisor-service';
 import { rankZones } from '@/domain/advisor/simulate';
 import { simulateOffer } from '@/server/actions/advisor';
 import { statsByZone } from '@/domain/advisor/history';
@@ -48,7 +48,7 @@ export default async function AnalisesPage() {
           </p>
 
           <Panel title="Simular uma proposta">
-            <OfferSimulator localities={localities} action={simulateOffer} />
+            <OfferSimulator localities={localities} parishes={knownParishes(after)} action={simulateOffer} />
           </Panel>
 
           <Panel title="Onde rende mais agora">

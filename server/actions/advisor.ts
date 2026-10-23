@@ -29,8 +29,8 @@ export async function simulateOffer(fd: FormData): Promise<SimulateResult> {
     const now = new Date();
     const advice = adviseOffer(
       after,
-      { earningsCents: value.value, pickupMin, tripMin, pickupKm, tripKm, destination: situationAt(destination, now) },
-      situationAt(current, now),
+      { earningsCents: value.value, pickupMin, tripMin, pickupKm, tripKm, destination: { ...situationAt(destination, now), freguesia: text(fd, 'destinationParish') || null } },
+      { ...situationAt(current, now), freguesia: text(fd, 'currentParish') || null },
       { costPerKmCents: costPerKmCents() },
     );
     return { ok: true, advice };

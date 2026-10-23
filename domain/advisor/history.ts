@@ -2,6 +2,7 @@
 // after each drop-off": how long until the next trip started, how much that
 // next trip paid and where it went. This is the raw material of the advisor.
 
+import type { PlaceIndex } from './places';
 import { dayType, season, timeBand, zoneFromAddress, type DayType, type Season, type TimeBand } from './zones';
 
 export type HistoryTrip = {
@@ -14,6 +15,8 @@ export type HistoryTrip = {
   distanceKm: number | null;
   pickup: string | null;
   dropoff: string | null;
+  /** Where the drop-off happened, when the platform gives coordinates (Uber). */
+  dropoffPoint?: { lat: number; lng: number } | null;
 };
 
 export type AfterDropoff = {
@@ -26,6 +29,10 @@ export type AfterDropoff = {
   hour?: number;
   weekday?: number;
   month?: number;
+  /** Point and parish of the drop-off (street level), when known. */
+  lat?: number;
+  lng?: number;
+  freguesia?: string | null;
   /** Minutes from this drop-off until the next trip started. */
   waitMin: number;
   next: {
@@ -35,6 +42,8 @@ export type AfterDropoff = {
     distanceKm: number | null;
     zone: string | null;
     zoneLabel: string | null;
+    /** Parish where the next trip ended, when known. */
+    freguesia?: string | null;
     platform: HistoryTrip['platform'];
   };
 };
@@ -74,6 +83,12 @@ export type LunchRule = { fromMin: number; toMin: number; minGapMin: number };
  */
 export const DEFAULT_LUNCH: LunchRule = { fromMin: 11 * 60 + 30, toMin: 15 * 60 + 30, minGapMin: 30 };
 
+/** Point and parish of a trip's drop-off, when the place index knows it. */
+function located(t: HistoryTrip, places: PlaceIndex | null): { lat?: number; lng?: number; freguesia?: string | null } {
+  const at = places?.locate(t.dropoff, t.dropoffPoint ?? null);
+  return at ? { lat: at.lat, lng: at.lng, freguesia: at.freguesia } : {};
+}
+
 /** Indices i (in start order) whose gap to trip i+1 is that day's lunch break. */
 function lunchGaps(sorted: HistoryTrip[], rule: LunchRule): Set<number> {
   const best = new Map<string, { i: number; gap: number }>();
@@ -95,7 +110,12 @@ function lunchGaps(sorted: HistoryTrip[], rule: LunchRule): Set<number> {
  * and so is each day's lunch break (see `DEFAULT_LUNCH`); neither is counted as waiting.
  * Overlapping trips (two platforms at once) give a 0-minute wait.
  */
-export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60, lunch: LunchRule | null = DEFAULT_LUNCH): AfterDropoff[] {
+export function afterDropoffs(
+  trips: HistoryTrip[],
+  maxGapMin = 60,
+  lunch: LunchRule | null = DEFAULT_LUNCH,
+  places: PlaceIndex | null = null,
+): AfterDropoff[] {
   const sorted = [...trips].sort((a, b) => a.start.getTime() - b.start.getTime());
   const lunches = lunch ? lunchGaps(sorted, lunch) : new Set<number>();
   const out: AfterDropoff[] = [];
@@ -117,6 +137,7 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60, lunch: Lunch
       hour: p.hour,
       weekday: p.weekday,
       month: p.month,
+      ...located(t, places),
       waitMin: Math.round(waitMin * 10) / 10,
       next: {
         earningsCents: n.earningsCents,
@@ -124,6 +145,7 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60, lunch: Lunch
         distanceKm: n.distanceKm,
         zone: nextZone?.cp4 ?? null,
         zoneLabel: nextZone?.label ?? null,
+        ...(places ? { freguesia: located(n, places).freguesia ?? null } : {}),
         platform: n.platform,
       },
     });

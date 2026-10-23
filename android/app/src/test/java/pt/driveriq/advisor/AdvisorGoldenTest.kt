@@ -15,6 +15,9 @@ class AdvisorGoldenTest {
         if (o.has("minuteOfDay")) o.getInt("minuteOfDay") else null,
         if (o.has("weekday")) o.getInt("weekday") else null,
         if (o.has("month")) o.getInt("month") else null,
+        if (o.has("lat")) o.getDouble("lat") else null,
+        if (o.has("lng")) o.getDouble("lng") else null,
+        if (o.has("freguesia") && !o.isNull("freguesia")) o.getString("freguesia") else null,
     )
 
     private val d = SimOptions()
@@ -27,6 +30,7 @@ class AdvisorGoldenTest {
         costPerKmCents = o.optDouble("costPerKmCents", d.costPerKmCents),
         emptyKmPerTrip = o.optDouble("emptyKmPerTrip", d.emptyKmPerTrip),
         returnToLabel = if (o.has("returnToLabel")) o.getString("returnToLabel") else null,
+        radiusKm = o.optDouble("radiusKm", d.radiusKm),
     )
 
     private fun check(expected: JSONObject, actual: Forecast, what: String) {

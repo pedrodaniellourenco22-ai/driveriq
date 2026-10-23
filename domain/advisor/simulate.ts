@@ -19,6 +19,7 @@
 // The Android app runs a Kotlin copy of this file (android/.../Advisor.kt); keep them in step.
 
 import type { AfterDropoff } from './history';
+import { distanceKm } from './places';
 import { timeBand, type DayType, type Season, type TimeBand } from './zones';
 
 export type Situation = {
@@ -27,13 +28,17 @@ export type Situation = {
   band: TimeBand;
   day: DayType;
   season: Season;
+  /** Street-level point and parish, when known (searched first, see buildPool). */
+  lat?: number;
+  lng?: number;
+  freguesia?: string | null;
   /** Lisbon clock (minutes after midnight), weekday (0 = Sunday) and month, when known. */
   minuteOfDay?: number;
   weekday?: number;
   month?: number;
 };
 
-export type EvidenceLevel = 'zona' | 'localidade' | 'geral' | 'sem-dados';
+export type EvidenceLevel = 'rua' | 'freguesia' | 'zona' | 'localidade' | 'geral' | 'sem-dados';
 
 export type Forecast = {
   runs: number;
@@ -70,6 +75,8 @@ export type SimOptions = {
    * per trip), 12 trips → about 6 km per trip.
    */
   emptyKmPerTrip?: number;
+  /** Radius of the street-level search around a point, in km (default 1). */
+  radiusKm?: number;
   /** Locality whose "comes back here" probability is reported (pReturn). */
   returnToLabel?: string;
 };
@@ -112,13 +119,35 @@ function weight(a: AfterDropoff, s: Situation): number {
 
 type Pool = { items: AfterDropoff[]; cumulative: number[]; level: EvidenceLevel };
 
-function buildPool(history: AfterDropoff[], s: Situation, minSamples: number): Pool {
-  const levels: [EvidenceLevel, AfterDropoff[]][] = [
-    ['zona', history.filter((a) => a.zone === s.zone)],
-    ['localidade', history.filter((a) => a.zoneLabel === s.zoneLabel)],
-    ['geral', history],
-  ];
-  const [level, items] = levels.find(([, list]) => list.length >= minSamples) ?? ['sem-dados', []];
+/** Fewest past drop-offs needed to trust the street and parish levels. */
+export const MIN_STREET_SAMPLES = 8;
+export const MIN_PARISH_SAMPLES = 6;
+
+/**
+ * Past drop-offs like this situation, from the finest level with enough of them: within
+ * `radiusKm` of the point (street), same parish, same postal-code area (CP4), same locality,
+ * else everything.
+ */
+function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, radiusKm: number): Pool {
+  const levels: [EvidenceLevel, () => AfterDropoff[], number][] = [];
+  if (s.lat != null && s.lng != null) {
+    const here = { lat: s.lat, lng: s.lng };
+    levels.push(['rua', () => history.filter((a) => a.lat != null && a.lng != null && distanceKm(here, { lat: a.lat, lng: a.lng }) <= radiusKm), Math.max(minSamples, MIN_STREET_SAMPLES)]);
+  }
+  if (s.freguesia) levels.push(['freguesia', () => history.filter((a) => a.freguesia === s.freguesia), Math.max(minSamples, MIN_PARISH_SAMPLES)]);
+  levels.push(['zona', () => history.filter((a) => a.zone === s.zone), minSamples]);
+  levels.push(['localidade', () => history.filter((a) => a.zoneLabel === s.zoneLabel), minSamples]);
+  levels.push(['geral', () => history, minSamples]);
+  let level: EvidenceLevel = 'sem-dados';
+  let items: AfterDropoff[] = [];
+  for (const [l, list, min] of levels) {
+    const found = list();
+    if (found.length >= min) {
+      level = l;
+      items = found;
+      break;
+    }
+  }
   let acc = 0;
   const cumulative = items.map((a) => (acc += weight(a, s)));
   return { items, cumulative, level };
@@ -169,11 +198,12 @@ export function forecast(
   const horizon = opts.horizonMin ?? 120;
   const runs = opts.runs ?? 2000;
   const minSamples = opts.minSamples ?? 5;
+  const radiusKm = opts.radiusKm ?? 1;
   const costPerKm = opts.costPerKmCents ?? 0;
   const emptyKm = opts.emptyKmPerTrip ?? 6;
   const random = rng(opts.seed ?? 1);
 
-  const first = buildPool(history, start, minSamples);
+  const first = buildPool(history, start, minSamples, radiusKm);
   if (first.level === 'sem-dados') {
     return {
       runs: 0,
@@ -193,8 +223,8 @@ export function forecast(
 
   const pools = new Map<string, Pool>();
   const poolFor = (s: Situation) => {
-    const k = `${s.zone}|${s.zoneLabel}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
-    if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples));
+    const k = `${s.zone}|${s.zoneLabel}|${s.freguesia ?? ""}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
+    if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples, radiusKm));
     return pools.get(k)!;
   };
 
@@ -230,7 +260,8 @@ export function forecast(
       total += a.next.earningsCents * share;
       km += emptyKm + (a.next.distanceKm ?? fallbackKm) * share;
       t += dur;
-      s = { ...s, zone: a.next.zone ?? s.zone, zoneLabel: a.next.zoneLabel ?? s.zoneLabel };
+      // Later steps start from where that past trip ended: its area and parish (no exact point).
+      s = { ...s, zone: a.next.zone ?? s.zone, zoneLabel: a.next.zoneLabel ?? s.zoneLabel, freguesia: a.next.freguesia ?? null, lat: undefined, lng: undefined };
     }
     totals.push(Math.round(total));
     kms.push(km);

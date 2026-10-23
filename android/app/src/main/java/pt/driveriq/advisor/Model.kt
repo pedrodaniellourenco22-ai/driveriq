@@ -11,6 +11,8 @@ data class Next(
     val distanceKm: Double?,
     val zone: String?,
     val zoneLabel: String?,
+    /** Parish where the next trip ended, when known. */
+    val freguesia: String? = null,
 )
 
 /** What happened after one past drop-off: how long until the next trip and what that trip was. */
@@ -26,6 +28,10 @@ data class AfterDropoff(
     val hour: Int? = null,
     val weekday: Int? = null,
     val month: Int? = null,
+    /** Point and parish of the drop-off (street level), when known. */
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val freguesia: String? = null,
 )
 
 data class Situation(
@@ -38,6 +44,10 @@ data class Situation(
     val minuteOfDay: Int? = null,
     val weekday: Int? = null,
     val month: Int? = null,
+    /** Street-level point and parish, when known (searched first). */
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val freguesia: String? = null,
 )
 
 data class Evidence(val level: String, val samples: Int)
@@ -78,6 +88,8 @@ data class SimOptions(
     val emptyKmPerTrip: Double = 6.0,
     /** Locality whose "comes back here" probability is reported (pReturn). */
     val returnToLabel: String? = null,
+    /** Radius of the street-level search around a point, in km. */
+    val radiusKm: Double = 1.0,
 )
 
 /** Zone tables exported from app/domain/advisor/concelhos.ts. */
@@ -95,6 +107,8 @@ class AdvisorModel(
     val zones: ZoneTables,
     val defaultCostPerKmCents: Double,
     val emptyKmPerTrip: Double,
+    /** Postal codes seen in the trips, with centroid and parish (street-level places). */
+    val places: PlaceIndex = PlaceIndex(emptyList()),
 ) {
     companion object {
         fun parse(text: String): AdvisorModel {
@@ -113,6 +127,15 @@ class AdvisorModel(
                 zones = ZoneTables(ranges, stringMap(z.getJSONObject("overrides")), stringMap(z.getJSONObject("nameAliases"))),
                 defaultCostPerKmCents = d.optDouble("costPerKmCents", 13.0),
                 emptyKmPerTrip = d.optDouble("emptyKmPerTrip", 6.0),
+                places = PlaceIndex(
+                    o.optJSONArray("places")?.let { a ->
+                        (0 until a.length()).map { i ->
+                            a.getJSONArray(i).let { p ->
+                                PostalPlace(p.getString(0), p.getDouble(1), p.getDouble(2), if (p.isNull(3)) null else p.getString(3), if (p.isNull(4)) null else p.getString(4))
+                            }
+                        }
+                    } ?: emptyList(),
+                ),
             )
         }
 
@@ -129,10 +152,14 @@ class AdvisorModel(
                 distanceKm = if (r.isNull(8)) null else r.getDouble(8),
                 zone = if (r.isNull(9)) null else r.getString(9),
                 zoneLabel = if (r.isNull(10)) null else r.getString(10),
+                freguesia = if (r.length() > 17 && !r.isNull(17)) r.getString(17) else null,
             ),
             hour = if (r.length() > 11 && !r.isNull(11)) r.getInt(11) else null,
             weekday = if (r.length() > 12 && !r.isNull(12)) r.getInt(12) else null,
             month = if (r.length() > 13 && !r.isNull(13)) r.getInt(13) else null,
+            lat = if (r.length() > 14 && !r.isNull(14)) r.getDouble(14) else null,
+            lng = if (r.length() > 15 && !r.isNull(15)) r.getDouble(15) else null,
+            freguesia = if (r.length() > 16 && !r.isNull(16)) r.getString(16) else null,
         )
 
         private fun stringMap(o: JSONObject): Map<String, String> = o.keys().asSequence().associateWith { o.getString(it) }
@@ -153,10 +180,14 @@ class AdvisorModel(
                     distanceKm = if (n.isNull("distanceKm")) null else n.getDouble("distanceKm"),
                     zone = if (n.isNull("zone")) null else n.getString("zone"),
                     zoneLabel = if (n.isNull("zoneLabel")) null else n.getString("zoneLabel"),
+                    freguesia = if (n.has("freguesia") && !n.isNull("freguesia")) n.getString("freguesia") else null,
                 ),
                 hour = if (a.has("hour")) a.getInt("hour") else null,
                 weekday = if (a.has("weekday")) a.getInt("weekday") else null,
                 month = if (a.has("month")) a.getInt("month") else null,
+                lat = if (a.has("lat")) a.getDouble("lat") else null,
+                lng = if (a.has("lng")) a.getDouble("lng") else null,
+                freguesia = if (a.has("freguesia") && !a.isNull("freguesia")) a.getString("freguesia") else null,
             )
         }
     }
