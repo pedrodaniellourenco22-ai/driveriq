@@ -178,6 +178,30 @@ export function forecast(
   };
 }
 
+export type ZoneRank = { zoneLabel: string; samples: number; forecast: Forecast };
+
+/**
+ * "Where does it pay to be now?": each locality with at least `minZoneSamples` past drop-offs,
+ * ranked by the typical net value of the next 2 hours starting free there, at this time.
+ */
+export function rankZones(
+  history: AfterDropoff[],
+  at: { band: TimeBand; day: DayType; season: Season },
+  opts: SimOptions = {},
+  minZoneSamples = 15,
+): ZoneRank[] {
+  const counts = new Map<string, number>();
+  for (const a of history) counts.set(a.zoneLabel, (counts.get(a.zoneLabel) ?? 0) + 1);
+  return [...counts.entries()]
+    .filter(([, n]) => n >= minZoneSamples)
+    .map(([zoneLabel, samples]) => ({
+      zoneLabel,
+      samples,
+      forecast: forecast(history, { band: at.band, day: at.day, season: at.season, zone: '', zoneLabel }, { cents: 0, minutes: 0 }, opts),
+    }))
+    .sort((a, b) => b.forecast.net50 - a.forecast.net50 || (a.zoneLabel < b.zoneLabel ? -1 : a.zoneLabel > b.zoneLabel ? 1 : 0));
+}
+
 export type Advice = {
   light: 'verde' | 'amarelo' | 'vermelho' | 'sem-dados';
   accept: Forecast;

@@ -68,6 +68,21 @@ class AdvisorGoldenTest {
     }
 
     @Test
+    fun zoneRankingMatchesTypeScript() {
+        val r = golden.getJSONObject("ranking")
+        val at = r.getJSONObject("at")
+        val ranked = Advisor.rankZones(history, at.getString("band"), at.getString("day"), at.getString("season"), opts(r.getJSONObject("opts")), r.getInt("minZoneSamples"))
+        val expected = r.getJSONArray("expected")
+        assertEquals(expected.length(), ranked.size)
+        for (i in 0 until expected.length()) {
+            val e = expected.getJSONObject(i)
+            assertEquals(e.getString("zoneLabel"), ranked[i].zoneLabel)
+            assertEquals(e.getInt("samples"), ranked[i].samples)
+            check(e.getJSONObject("forecast"), ranked[i].forecast, "rank $i")
+        }
+    }
+
+    @Test
     fun zonesMatchTypeScript() {
         val zones = Zones(
             ZoneTables(

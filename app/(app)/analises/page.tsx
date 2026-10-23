@@ -3,7 +3,8 @@ import { EmptyHint, Panel } from '@/components/layouts/card';
 import { OfferSimulator } from '@/components/advisor/offer-simulator';
 import { formatMoney, formatNumber } from '@/i18n/pt-PT';
 import { requireUserId } from '@/server/auth/session';
-import { knownLocalities, loadHistory } from '@/server/advisor/advisor-service';
+import { costPerKmCents, knownLocalities, loadHistory, situationAt } from '@/server/advisor/advisor-service';
+import { rankZones } from '@/domain/advisor/simulate';
 import { simulateOffer } from '@/server/actions/advisor';
 import { statsByZone } from '@/domain/advisor/history';
 import type { TimeBand } from '@/domain/advisor/zones';
@@ -24,6 +25,9 @@ export default async function AnalisesPage() {
   const { trips, after, windows } = await loadHistory(userId);
   const localities = knownLocalities(after);
   const byLocality = statsByZone(after, () => true, 'locality');
+  const now = situationAt('', new Date());
+  const cost = costPerKmCents();
+  const ranking = rankZones(after, now, { costPerKmCents: cost, runs: 1000 });
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -45,6 +49,27 @@ export default async function AnalisesPage() {
 
           <Panel title="Simular uma proposta">
             <OfferSimulator localities={localities} action={simulateOffer} />
+          </Panel>
+
+          <Panel title="Onde rende mais agora">
+            <p className="text-sm text-muted-foreground mb-3">
+              Se ficasse livre agora ({BANDS.find((b) => b.key === now.band)?.label ?? now.band}, {now.day === 'util' ? 'dia útil' : 'fim de semana'}), o ganho
+              típico das 2 horas seguintes em cada zona, já sem o custo dos km ({formatMoney(cost)}/km).
+            </p>
+            {ranking.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Ainda não há zonas com histórico suficiente.</p>
+            ) : (
+              <ol className="space-y-1 text-sm tabular-nums">
+                {ranking.slice(0, 8).map((r, i) => (
+                  <li key={r.zoneLabel} className="flex justify-between gap-3 border-t border-border py-1.5 first:border-t-0">
+                    <span className="min-w-0 truncate">
+                      {i + 1}. {r.zoneLabel} <span className="text-muted-foreground">({r.samples} casos)</span>
+                    </span>
+                    <span className="font-medium">{formatMoney(r.forecast.net50)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </Panel>
 
           <Panel title="Depois de deixar o passageiro — por localidade">

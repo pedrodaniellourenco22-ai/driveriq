@@ -41,7 +41,7 @@ object Engine {
         return synchronized(this) {
             model ?: run {
                 val candidates = listOf(modelFile(context), File(context.filesDir, MODEL_FILE))
-                val f = candidates.firstOrNull { it.exists() }
+                val f = candidates.filter { runCatching { it.canRead() }.getOrDefault(false) }.maxByOrNull { it.lastModified() }
                 if (f == null) {
                     loadError = "Falta o ficheiro do modelo ($MODEL_FILE). Copie-o do PC (ver instruções)."
                     null

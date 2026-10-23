@@ -3,7 +3,7 @@
 // Usage: npx tsx scripts/advisor-golden.ts android/app/src/test/resources/advisor-golden.json
 
 import { writeFileSync } from 'node:fs';
-import { adviseOffer, forecast, type Situation } from '@/domain/advisor/simulate';
+import { adviseOffer, forecast, rankZones, type Situation } from '@/domain/advisor/simulate';
 import type { AfterDropoff } from '@/domain/advisor/history';
 import { zoneFromAddress } from '@/domain/advisor/zones';
 
@@ -43,6 +43,13 @@ const advices = [
   { offer: { earningsCents: 1600, pickupMin: 6, tripMin: 40, tripKm: 30, destination: sit('2710', 'Sintra', 'manha') }, current: sit('1000', 'Lisboa', 'manha'), opts: { costPerKmCents: 25 } },
 ].map((c) => ({ ...c, expected: adviseOffer(history, c.offer, c.current, c.opts) }));
 
+const ranking = {
+  at: { band: 'tarde', day: 'util', season: 'escolar' } as const,
+  opts: { costPerKmCents: 10, runs: 800 },
+  minZoneSamples: 10,
+};
+const rankingExpected = rankZones(history, ranking.at, ranking.opts, ranking.minZoneSamples);
+
 const addresses = [
   'R. Xavier de Araújo, 1600-226 Lisboa, Portugal',
   'Av Sintra, Casal de Cambra 2605-871, Portugal',
@@ -54,5 +61,5 @@ const addresses = [
   'Rua Romulo de Carvalho, Queluz, Португалија',
 ].map((a) => ({ address: a, expected: zoneFromAddress(a) }));
 
-writeFileSync(out, JSON.stringify({ history, forecasts, advices, addresses }, null, 1));
+writeFileSync(out, JSON.stringify({ history, forecasts, advices, ranking: { ...ranking, expected: rankingExpected }, addresses }, null, 1));
 console.log(`golden → ${out}`);

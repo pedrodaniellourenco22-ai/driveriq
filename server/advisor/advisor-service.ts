@@ -67,3 +67,9 @@ export function situationAt(locality: string, at: Date): Situation {
     season: season(Number(g('month')), Number(g('day'))),
   };
 }
+
+/** Running cost per km for the advisor (fuel/energy and wear), from ADVISOR_COST_PER_KM_CENTS; 10 cents by default. */
+export function costPerKmCents(raw = process.env.ADVISOR_COST_PER_KM_CENTS): number {
+  const v = Number(raw ?? 10);
+  return Number.isFinite(v) && v >= 0 ? v : 10;
+}

@@ -1,16 +1,10 @@
 'use server';
 
 import { requireUserId } from '@/server/auth/session';
-import { loadHistory, situationAt } from '@/server/advisor/advisor-service';
+import { costPerKmCents, loadHistory, situationAt } from '@/server/advisor/advisor-service';
 import { adviseOffer, type Advice } from '@/domain/advisor/simulate';
 import { parseEurosToCents } from '@/domain/input/parse';
 import { text, toFailure } from './result';
-
-/** Running cost per km for the advisor (fuel/energy and wear), from ADVISOR_COST_PER_KM_CENTS; 10 cents by default. */
-function costPerKmCents(): number {
-  const v = Number(process.env.ADVISOR_COST_PER_KM_CENTS ?? 10);
-  return Number.isFinite(v) && v >= 0 ? v : 10;
-}
 
 export type SimulateResult = { ok: true; advice: Advice } | { ok: false; error: string };
 

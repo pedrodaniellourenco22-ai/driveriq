@@ -89,6 +89,24 @@ class MainActivity : Activity() {
             refresh()
         })
 
+        col.addView(text("Onde rende mais agora", 18f, Color.WHITE))
+        val ranking = text("", 14f)
+        col.addView(ranking)
+        col.addView(button("Calcular para esta hora") {
+            ranking.text = "A calcular…"
+            bg.execute {
+                val m = Engine.model(this)
+                val s = m?.let {
+                    val now = Zones.situation(Zone("", "", ""))
+                    val cost = prefs.costPerKmCents.takeIf { c -> c >= 0 } ?: it.defaultCostPerKmCents
+                    val ranked = Advisor.rankZones(it.after, now.band, now.day, now.season, SimOptions(costPerKmCents = cost, emptyKmPerTrip = it.emptyKmPerTrip, runs = 1000))
+                    "Livre agora (${now.band.replace('-', ' ')}, ${if (now.day == "util") "dia útil" else "fim de semana"}), próximas 2 h, já sem o custo dos km:\n" +
+                        ranked.take(8).joinToString("\n") { r -> "• ${r.zoneLabel}: ~${Engine.eur(r.forecast.net50)} (${r.samples} casos)" }
+                } ?: (Engine.loadError ?: "Sem modelo.")
+                runOnUiThread { ranking.text = s }
+            }
+        })
+
         col.addView(text("Testar uma proposta", 18f, Color.WHITE))
         val value = input("Valor que recebes (€), ex. 7,50", true)
         val pickupMin = input("Minutos até à recolha", true, "5")

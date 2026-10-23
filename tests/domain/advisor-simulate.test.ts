@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adviseOffer, forecast, type Situation } from '@/domain/advisor/simulate';
+import { adviseOffer, forecast, rankZones, type Situation } from '@/domain/advisor/simulate';
 import type { AfterDropoff } from '@/domain/advisor/history';
 
 // Fictional history: "Centro" is busy (short waits, good trips), "Periferia" is slow.
@@ -61,6 +61,19 @@ describe('forecast', () => {
     // Only 5 minutes left after the trip: at most a short wait and part of one more trip.
     expect(f.p50).toBeGreaterThanOrEqual(5000);
     expect(f.p50).toBeLessThan(5000 + 1000);
+  });
+});
+
+describe('rankZones', () => {
+  it('puts the busy zone first and skips zones with too little history', () => {
+    const r = rankZones(history, { band: 'tarde', day: 'util', season: 'escolar' }, {}, 5);
+    expect(r.map((z) => z.zoneLabel)).toEqual(['Lisboa', 'Amadora']);
+    expect(r[0].forecast.evidence.level).toBe('localidade');
+    expect(rankZones(history, { band: 'tarde', day: 'util', season: 'escolar' }, {}, 11)).toEqual([]);
+    // A full situation (with its own zone) must not override each ranked zone.
+    const fromSituation = rankZones(history, at('periferia'), {}, 5);
+    expect(fromSituation.map((z) => z.zoneLabel)).toEqual(['Lisboa', 'Amadora']);
+    expect(fromSituation[0].forecast.net50).toBeGreaterThan(fromSituation[1].forecast.net50);
   });
 });
 

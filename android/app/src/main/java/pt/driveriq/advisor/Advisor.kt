@@ -128,6 +128,18 @@ object Advisor {
         )
     }
 
+    data class ZoneRank(val zoneLabel: String, val samples: Int, val forecast: Forecast)
+
+    /** Localities with enough history, ranked by the typical net value of the next 2 hours starting there now. */
+    fun rankZones(history: List<AfterDropoff>, band: String, day: String, season: String, opts: SimOptions = SimOptions(), minZoneSamples: Int = 15): List<ZoneRank> {
+        val counts = LinkedHashMap<String, Int>()
+        for (a in history) counts[a.zoneLabel] = (counts[a.zoneLabel] ?: 0) + 1
+        return counts.entries
+            .filter { it.value >= minZoneSamples }
+            .map { (label, n) -> ZoneRank(label, n, forecast(history, Situation("", label, band, day, season), opts = opts)) }
+            .sortedWith(compareByDescending<ZoneRank> { it.forecast.net50 }.thenBy { it.zoneLabel })
+    }
+
     /** Taking the offer (earn it, continue from its destination) vs declining (continue from here), on net values. */
     fun adviseOffer(history: List<AfterDropoff>, offer: Offer, current: Situation, opts: SimOptions = SimOptions()): Advice {
         val upfrontKm = (offer.pickupKm ?: 0.0) + (offer.tripKm ?: 0.0)

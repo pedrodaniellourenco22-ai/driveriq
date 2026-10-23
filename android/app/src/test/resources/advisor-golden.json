@@ -1162,6 +1162,71 @@
    }
   }
  ],
+ "ranking": {
+  "at": {
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar"
+  },
+  "opts": {
+   "costPerKmCents": 10,
+   "runs": 800
+  },
+  "minZoneSamples": 10,
+  "expected": [
+   {
+    "zoneLabel": "Lisboa",
+    "samples": 30,
+    "forecast": {
+     "runs": 800,
+     "p25": 2136,
+     "p50": 2811,
+     "p75": 3400,
+     "km50": 40.3,
+     "net50": 2323,
+     "pNextWithin10": 0.34625,
+     "evidence": {
+      "level": "localidade",
+      "samples": 30
+     }
+    }
+   },
+   {
+    "zoneLabel": "Amadora",
+    "samples": 15,
+    "forecast": {
+     "runs": 800,
+     "p25": 2127,
+     "p50": 2682,
+     "p75": 3297,
+     "km50": 36.6,
+     "net50": 2257,
+     "pNextWithin10": 0.23,
+     "evidence": {
+      "level": "localidade",
+      "samples": 15
+     }
+    }
+   },
+   {
+    "zoneLabel": "Sintra",
+    "samples": 15,
+    "forecast": {
+     "runs": 800,
+     "p25": 1971,
+     "p50": 2537,
+     "p75": 3258,
+     "km50": 42.9,
+     "net50": 2152,
+     "pNextWithin10": 0.25,
+     "evidence": {
+      "level": "localidade",
+      "samples": 15
+     }
+    }
+   }
+  ]
+ },
  "addresses": [
   {
    "address": "R. Xavier de Araújo, 1600-226 Lisboa, Portugal",
