@@ -35,6 +35,11 @@ export type AfterDropoff = {
   freguesia?: string | null;
   /** Minutes from this drop-off until the next trip started. */
   waitMin: number;
+  /**
+   * What really came in the hour after this drop-off: earnings of the trips started within 60 min and
+   * their loaded km; null when the driver stopped (break, lunch, end of day) inside that hour.
+   */
+  nextHour?: { cents: number; km: number; trips: number } | null;
   next: {
     earningsCents: number;
     durationMin: number;
@@ -119,6 +124,21 @@ export function afterDropoffs(
   const sorted = [...trips].sort((a, b) => a.start.getTime() - b.start.getTime());
   const lunches = lunch ? lunchGaps(sorted, lunch) : new Set<number>();
   const out: AfterDropoff[] = [];
+  const isBreak = (k: number) =>
+    k >= sorted.length - 1 || lunches.has(k) || (sorted[k + 1].start.getTime() - sorted[k].end.getTime()) / 60000 > maxGapMin;
+  const nextHour = (i: number) => {
+    const until = sorted[i].end.getTime() + 60 * 60000;
+    let cents = 0;
+    let km = 0;
+    let trips = 0;
+    for (let j = i + 1; j < sorted.length && sorted[j].start.getTime() < until; j++) {
+      cents += sorted[j].earningsCents;
+      km += sorted[j].distanceKm ?? 0;
+      trips++;
+      if (isBreak(j) && sorted[j].end.getTime() < until) return null; // stopped inside the hour
+    }
+    return { cents, km: Math.round(km * 10) / 10, trips };
+  };
   for (let i = 0; i < sorted.length - 1; i++) {
     const t = sorted[i];
     const n = sorted[i + 1];
@@ -139,6 +159,7 @@ export function afterDropoffs(
       month: p.month,
       ...located(t, places),
       waitMin: Math.round(waitMin * 10) / 10,
+      nextHour: nextHour(i),
       next: {
         earningsCents: n.earningsCents,
         durationMin: Math.round((n.end.getTime() - n.start.getTime()) / 60000),

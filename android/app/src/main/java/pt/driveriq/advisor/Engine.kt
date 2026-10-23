@@ -57,6 +57,10 @@ class Prefs(context: Context) {
     var cardLevel: String
         get() = p.getString("cardLevel", "resumido") ?: "resumido"
         set(v) = p.edit().putString("cardLevel", v).apply()
+    /** Where the dot sits at the top: "esquerda", "centro" (default) or "direita". */
+    var dotPosition: String
+        get() = p.getString("dotPosition", "centro") ?: "centro"
+        set(v) = p.edit().putString("dotPosition", v).apply()
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()

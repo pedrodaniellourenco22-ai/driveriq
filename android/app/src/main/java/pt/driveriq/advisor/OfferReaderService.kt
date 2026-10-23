@@ -92,12 +92,12 @@ class OfferReaderService : AccessibilityService() {
             val view = advised.copy(other = other)
             val verdict = view.verdict
             lastByPlatform[platform] = Triple(now, verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50), verdict?.light ?: view.advice.light)
-            card.show(view, prefs.cardLevel)
+            card.show(view, prefs.cardLevel, prefs.dotPosition)
             Feedback.signal(this, verdict?.light ?: view.advice.light, prefs.vibrate, prefs.sound)
             Engine.logTiming(this, System.currentTimeMillis() - seenAt)
             // Destination not known from the postal codes: ask the geocoder (network) and refresh the card.
             if (view.destination?.lat == null && parsed.destinationAddress != null) {
-                Engine.advise(this, parsed)?.takeIf { parsed.signature == lastSignature }?.let { card.show(it.copy(other = other), prefs.cardLevel) }
+                Engine.advise(this, parsed)?.takeIf { parsed.signature == lastSignature }?.let { card.show(it.copy(other = other), prefs.cardLevel, prefs.dotPosition) }
             }        }
     }
 

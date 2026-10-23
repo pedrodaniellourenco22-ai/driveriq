@@ -32,6 +32,10 @@ data class AfterDropoff(
     val lat: Double? = null,
     val lng: Double? = null,
     val freguesia: String? = null,
+    /** What really came in the hour after: earnings, loaded km and trips (null when the driver stopped). */
+    val nextHourCents: Int? = null,
+    val nextHourKm: Double? = null,
+    val nextHourTrips: Int? = null,
 )
 
 data class Situation(
@@ -168,6 +172,9 @@ class AdvisorModel(
             lat = if (r.length() > 14 && !r.isNull(14)) r.getDouble(14) else null,
             lng = if (r.length() > 15 && !r.isNull(15)) r.getDouble(15) else null,
             freguesia = if (r.length() > 16 && !r.isNull(16)) r.getString(16) else null,
+            nextHourCents = if (r.length() > 18 && !r.isNull(18)) r.getInt(18) else null,
+            nextHourKm = if (r.length() > 19 && !r.isNull(19)) r.getDouble(19) else null,
+            nextHourTrips = if (r.length() > 20 && !r.isNull(20)) r.getInt(20) else null,
         )
 
         private fun stringMap(o: JSONObject): Map<String, String> = o.keys().asSequence().associateWith { o.getString(it) }

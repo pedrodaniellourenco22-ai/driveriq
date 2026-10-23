@@ -18,8 +18,10 @@ import kotlin.math.roundToLong
 
 /**
  * The advice for the day as a short route: from hour to hour, the locality (and the parish in it)
- * where the next hour pays most net of km costs on this weekday and month, from the driver's history
- * — the same measure as "Onde rende mais agora". The day starts where the driver starts (Lisboa), and
+ * where the next hour pays most net of km costs. "Pays" is what really came in the hour after the
+ * driver's past drop-offs there, on the same weekday at the same hour (±1 h) — or the same kind of
+ * day when that weekday has too few cases — with the number of cases; the simulation is only a
+ * fallback when no place has enough history at that hour. The day starts where the driver starts (Lisboa), and
  * it only moves on when another place is clearly better: by 5%+ and enough, over the next two hours,
  * to pay the empty km of getting there — so the plan does not jump around. Between places it says whether trips usually take
  * you there (accept trips that way) or you have to go; outside Lisbon, how often the next trip
@@ -27,7 +29,19 @@ import kotlin.math.roundToLong
  */
 object DayPlan {
     /** One stretch of the day: [from]–[to] in minutes after midnight. */
-    data class Block(val from: Int, val to: Int, val zone: String, val parish: String?, val netPerHourCents: Long, val note: String?, val lunch: Boolean = false)
+    data class Block(
+        val from: Int,
+        val to: Int,
+        val zone: String,
+        val parish: String?,
+        val netPerHourCents: Long,
+        val note: String?,
+        val lunch: Boolean = false,
+        /** Typical earnings of the hour before km costs. */
+        val grossPerHourCents: Long = 0,
+        /** Past hours the figures come from (0 = simulated). */
+        val cases: Int = 0,
+    )
 
     data class Plan(val title: String, val blocks: List<Block>, val goalCents: Int = 0) {
         private fun hhmm(m: Int) = String.format("%02d:%02d", m / 60, m % 60)
@@ -46,7 +60,8 @@ object DayPlan {
                     continue
                 }
                 append(b.zone + (b.parish?.let { " ($it)" } ?: ""))
-                append(" · ~${(b.netPerHourCents / 100.0).roundToInt()} €/h líq.")
+                append(" · ~${(b.grossPerHourCents / 100.0).roundToInt()} €/h (${(b.netPerHourCents / 100.0).roundToInt()} € líq.)")
+                if (b.cases > 0) append(" · ${b.cases} vezes")
                 b.note?.let { append(" · $it") }
             }
         }
@@ -106,19 +121,24 @@ object DayPlan {
             val q = centre[b]
             if (p == null || q == null) 0.0 else Places.distanceKm(p.first, p.second, q.first, q.second) * Rules.ROAD_FACTOR * costPerKmCents
         }
-        data class Pick(val start: Int, val zone: String, val net: Long)
+        data class Pick(val start: Int, val zone: String, val net: Long, val gross: Long, val cases: Int)
         val picks = mutableListOf<Pick>()
         var current: String? = startZone
         for (s in starts) {
-            val ranked = Advisor.rankZones(after, at(s), opts, minZoneSamples = 30)
+            val weekday = date.dayOfWeek.value % 7
+            val real = after.map { it.zoneLabel }.distinct().mapNotNull { z -> realHour(after, { it.zoneLabel == z }, weekday, s / 60, costPerKmCents, emptyKmPerTrip)?.let { z to it } }
+            val ranked: List<Pick> = if (real.isNotEmpty()) {
+                real.map { (z, v) -> Pick(s, z, v.net, v.gross, v.cases) }
+            } else {
+                Advisor.rankZones(after, at(s), opts, minZoneSamples = 30).map { Pick(s, it.zoneLabel, it.forecast.net50, it.forecast.p50, 0) }
+            }.sortedByDescending { it.net }
             if (ranked.isEmpty()) continue
             val best = ranked.first()
-            val stay = current?.let { c -> ranked.firstOrNull { it.zoneLabel == c } }
-            val worthMoving = stay == null || (best.forecast.net50 >= stay.forecast.net50 * 1.05 &&
-                (best.forecast.net50 - stay.forecast.net50) * 2 >= moveCost(stay.zoneLabel, best.zoneLabel))
+            val stay = current?.let { c -> ranked.firstOrNull { it.zone == c } }
+            val worthMoving = stay == null || (best.net >= stay.net * 1.05 && (best.net - stay.net) * 2 >= moveCost(stay.zone, best.zone))
             val pick = if (worthMoving) best else stay!!
-            current = pick.zoneLabel
-            picks += Pick(s, pick.zoneLabel, pick.forecast.net50)
+            current = pick.zone
+            picks += pick
         }
 
         // Merge consecutive slots in the same place (lunch breaks a stretch).
@@ -130,8 +150,9 @@ object DayPlan {
             val from = picks[i].start
             val to = minOf(picks[j].start + 60, endMin, if (lunch != null && from < lunch.first) lunch.first else endMin)
             val zone = picks[i].zone
-            val parish = bestParish(after, at(from), zone, opts)
-            blocks += Block(from, to, zone, parish?.let { shortParish(it) }, picks.subList(i, j + 1).map { it.net }.average().roundToLong(), null)
+            val parish = bestParish(after, at(from), zone, opts, date.dayOfWeek.value % 7, from / 60, costPerKmCents, emptyKmPerTrip)
+            val stretch = picks.subList(i, j + 1)
+            blocks += Block(from, to, zone, parish?.let { shortParish(it) }, stretch.map { it.net }.average().roundToLong(), null, grossPerHourCents = stretch.map { it.gross }.average().roundToLong(), cases = stretch.sumOf { it.cases })
             i = j + 1
         }
 
@@ -165,10 +186,34 @@ object DayPlan {
         return if (xs.size < 8) null else xs.count(test).toDouble() / xs.size
     }
 
-    /** The parish in [zone] where the next hour pays most at [at], among those with enough history. */
-    private fun bestParish(after: List<AfterDropoff>, at: Situation, zone: String, opts: SimOptions): String? {
+    /** Real figures of the hour after past drop-offs: typical earnings, net of km costs, and how many cases. */
+    data class RealHour(val gross: Long, val net: Long, val cases: Int)
+
+    /** Fewest real past hours to trust a place at a given weekday and hour. */
+    const val MIN_REAL_CASES = 6
+
+    /**
+     * What really came in the hour after the driver's past drop-offs matching [where], on [weekday] at
+     * [hour] ±1 — or on the same kind of day (working day / weekend) when that weekday has too few.
+     * Net = earnings − (loaded km + empty km per trip) × cost per km. Null with too few cases.
+     */
+    fun realHour(after: List<AfterDropoff>, where: (AfterDropoff) -> Boolean, weekday: Int, hour: Int, costPerKmCents: Double, emptyKmPerTrip: Double): RealHour? {
+        val near = after.filter { it.nextHourCents != null && it.hour != null && kotlin.math.abs(it.hour - hour) <= 1 && where(it) }
+        val kind = Zones.dayType(weekday)
+        val sameDay = near.filter { it.weekday == weekday }
+        val cases = if (sameDay.size >= MIN_REAL_CASES) sameDay else near.filter { it.day == kind }
+        if (cases.size < MIN_REAL_CASES) return null
+        val gross = cases.map { it.nextHourCents!!.toDouble() }.average()
+        val km = cases.map { (it.nextHourKm ?: 0.0) + (it.nextHourTrips ?: 0) * emptyKmPerTrip }.average()
+        return RealHour(gross.roundToLong(), (gross - km * costPerKmCents).roundToLong(), cases.size)
+    }
+
+    /** The parish in [zone] whose real next hour pays most (net) at that weekday and hour; else by simulation. */
+    private fun bestParish(after: List<AfterDropoff>, at: Situation, zone: String, opts: SimOptions, weekday: Int, hour: Int, costPerKmCents: Double, emptyKmPerTrip: Double): String? {
         val parishes = after.filter { it.zoneLabel == zone && !it.freguesia.isNullOrEmpty() }.groupingBy { it.freguesia!! }.eachCount().filterValues { it >= MIN_PARISH }.keys
         if (parishes.size < 2) return null
+        val real = parishes.mapNotNull { p -> realHour(after, { it.zoneLabel == zone && it.freguesia == p }, weekday, hour, costPerKmCents, emptyKmPerTrip)?.let { p to it.net } }
+        if (real.size >= 2) return real.maxByOrNull { it.second }!!.first
         return parishes.maxByOrNull { p -> Advisor.forecast(after, at.copy(zone = "", zoneLabel = zone, freguesia = p), opts = opts).net50 }
     }
 

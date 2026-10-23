@@ -103,6 +103,20 @@ describe('afterDropoffs', () => {
     expect(afterDropoffs(day, 60, null)).toHaveLength(3);
   });
 
+  it('records what really came in the hour after each drop-off, or null when the driver stopped', () => {
+    const day = [
+      trip('uber', '2026-10-07T08:00:00Z', '2026-10-07T08:20:00Z', 700, 'Rua A, 2780-100 Oeiras, Portugal'),
+      trip('bolt', '2026-10-07T08:30:00Z', '2026-10-07T08:50:00Z', 900, 'Rua B, 1600-200 Lisboa, Portugal'),
+      trip('uber', '2026-10-07T09:00:00Z', '2026-10-07T09:30:00Z', 800, 'Rua C, 1600-300 Lisboa, Portugal'),
+      trip('uber', '2026-10-07T09:40:00Z', '2026-10-07T10:00:00Z', 500, 'Rua D, 1600-300 Lisboa, Portugal'),
+    ];
+    const after = afterDropoffs(day, 60, null);
+    // From 08:20: the trips started before 09:20 paid 9 € + 8 €.
+    expect(after[0].nextHour).toEqual({ cents: 1700, km: 0, trips: 2 });
+    // From 09:30 the day ends at 10:00, inside the hour: no full hour to measure.
+    expect(after[2].nextHour).toBeNull();
+  });
+
   it('keeps only days where every platform history is complete', () => {
     const kept = onCompleteDays(trips, [{ from: '2026-10-06', to: '2026-10-06' }]);
     expect(kept).toHaveLength(0);

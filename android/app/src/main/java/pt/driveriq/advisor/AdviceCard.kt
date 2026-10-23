@@ -366,41 +366,61 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         else -> C.muted
     }
 
+    /** A glowing dot: a soft halo of its colour, a light rim and the verdict symbol inside. */
+    private fun glowDot(light: String, sizeDp: Int): View {
+        val color = colorOf(light)
+        val glow = 18
+        val symbol = when (light) {
+            "verde" -> "✓"
+            "amarelo" -> "≈"
+            "vermelho" -> "✕"
+            else -> "?"
+        }
+        return android.widget.FrameLayout(context).apply {
+            // Halo: the dot's colour fading out around it
+            addView(View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    gradientType = GradientDrawable.RADIAL_GRADIENT
+                    gradientRadius = dp(sizeDp / 2 + glow).toFloat()
+                    colors = intArrayOf(Color.argb(150, Color.red(color), Color.green(color), Color.blue(color)), Color.argb(0, Color.red(color), Color.green(color), Color.blue(color)))
+                }
+            }, android.widget.FrameLayout.LayoutParams(dp(sizeDp + 2 * glow), dp(sizeDp + 2 * glow)))
+            addView(text(symbol, sizeDp * 0.45f, if (light == "vermelho") Color.WHITE else C.card, bold = true).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    setStroke(dp(2), Color.argb(150, 255, 255, 255))
+                }
+            }, android.widget.FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER))
+        }
+    }
+
     /**
-     * The smallest card: a coloured dot. With offers from both apps at once, one dot per app with its
-     * name, so the driver knows where to tap Aceitar.
+     * The smallest card: a glowing dot. With offers from both apps at once, a dark capsule with one dot
+     * per app and its name (Bolt first, then Uber), so the driver knows where to tap Aceitar.
      */
     fun buildDot(v: AdviceView, onTap: () -> Unit): View {
         val mine = v.offer.platform to (v.verdict?.light ?: v.advice.light)
-        val dots = listOfNotNull(mine, v.other?.let { it.platform to it.light })
+        val dots = listOfNotNull(mine, v.other?.let { it.platform to it.light }).sortedBy { it.first }
         val name = { p: String -> p.replaceFirstChar { it.uppercase() } }
-        val symbol = { light: String ->
-            when (light) {
-                "verde" -> "✓"
-                "amarelo" -> "≈"
-                "vermelho" -> "✕"
-                else -> "?"
-            }
-        }
+        if (dots.size == 1) return glowDot(dots[0].second, 64).apply { setOnClickListener { onTap() } }
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(8), dp(if (dots.size > 1) 16 else 8), dp(8))
-            background = rounded(C.card, 999, C.text, 1)
+            setPadding(dp(4), dp(2), dp(20), dp(2))
+            background = rounded(Color.argb(215, 42, 46, 54), 999, Color.argb(60, 255, 255, 255), 1)
             dots.forEachIndexed { i, (platform, light) ->
-                // A big dot with a light ring (stands out on any map) and the symbol inside (readable at a glance).
-                addView(text(symbol(light), 28f, C.card, bold = true).apply {
-                    gravity = Gravity.CENTER
-                    background = rounded(colorOf(light), 999, C.text, 3)
-                }, LinearLayout.LayoutParams(dp(56), dp(56)).apply { if (i > 0) leftMargin = dp(14) })
-                if (dots.size > 1) addView(text(name(platform), 19f, C.text, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+                addView(glowDot(light, 50), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (i > 0) leftMargin = dp(4) })
+                addView(text(name(platform), 20f, C.text, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = -dp(8) })
             }
             setOnClickListener { onTap() }
         }
     }
 
     /** Shows the card at the chosen [level]: "bola" opens the summary on tap, the summary the details. */
-    fun show(v: AdviceView, level: String = "resumido") {
+    fun show(v: AdviceView, level: String = "resumido", dotPosition: String = "centro") {
         handler.post {
             dismiss()
             val lp = WindowManager.LayoutParams(
@@ -423,7 +443,15 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     else -> build(v, true) { dismiss() }
                 }
                 lp.width = if (step == 0) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT
-                lp.gravity = if (step == 0) Gravity.TOP or Gravity.START else Gravity.TOP
+                lp.gravity = if (step == 0) {
+                    Gravity.TOP or when (dotPosition) {
+                        "esquerda" -> Gravity.START
+                        "direita" -> Gravity.END
+                        else -> Gravity.CENTER_HORIZONTAL
+                    }
+                } else {
+                    Gravity.TOP
+                }
                 try {
                     wm.addView(box, lp)
                     view = box

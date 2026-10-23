@@ -147,6 +147,18 @@ class MainActivity : Activity() {
                 })
             }
         })
+        col.addView(text("Posição da bola", 13f, Color.parseColor("#9CA3AF")))
+        col.addView(RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            listOf("esquerda" to "Esquerda", "centro" to "Centro", "direita" to "Direita").forEach { (pos, label) ->
+                addView(RadioButton(this@MainActivity).apply {
+                    text = label
+                    setTextColor(Color.WHITE)
+                    isChecked = prefs.dotPosition == pos
+                    setOnClickListener { prefs.dotPosition = pos }
+                })
+            }
+        })
         col.addView(Switch(this).apply {
             text = "Mostrar o cartão por cima da Uber/Bolt"
             setTextColor(Color.WHITE)
