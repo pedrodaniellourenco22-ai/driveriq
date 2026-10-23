@@ -39,7 +39,7 @@ class AdviceCardSnapshotTest {
         )
 
     /** The card on a dark "map" with a neutral offer sheet at the bottom, like on the phone. */
-    private fun screen(v: AdviceView, expanded: Boolean = false): View {
+    private fun screen(v: AdviceView, expanded: Boolean = false, dot: Boolean = false): View {
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
         return FrameLayout(ctx).apply {
@@ -62,7 +62,8 @@ class AdviceCardSnapshotTest {
                     textSize = 13f
                 })
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (190 * dp).toInt(), Gravity.BOTTOM))
-            addView(AdviceCard(ctx, 0).build(v, expanded) {}, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
+            val card = AdviceCard(ctx, 0)
+            addView(if (dot) card.buildDot(v) {} else card.build(v, expanded) {}, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.END else Gravity.TOP).apply {
                 setMargins((12 * dp).toInt(), (40 * dp).toInt(), (12 * dp).toInt(), 0)
             })
         }
@@ -101,5 +102,19 @@ class AdviceCardSnapshotTest {
                     other = OtherOffer("bolt", 120),
                 ),
         ),
+    )
+
+    private val venteira get() = view("amarelo", true, 700, 1.5, 9.0, 23.0, "15:23", "Venteira", "Amadora",
+        forecast(1172, 0.3705, 0.5095, 0.4615, 19.0, listOf("Lisboa" to 0.47, "Amadora" to 0.32, "Sintra" to 0.07), "rua", 28), 1151, diaNormal)
+
+    @Test
+    fun resumido_venteira() = paparazzi.snapshot(screen(venteira))
+
+    @Test
+    fun bola_umaProposta() = paparazzi.snapshot(screen(venteira, dot = true))
+
+    @Test
+    fun bola_duasPlataformas() = paparazzi.snapshot(
+        screen(venteira.copy(offer = venteira.offer.copy(platform = "bolt"), other = OtherOffer("uber", 380, "verde")), dot = true),
     )
 }

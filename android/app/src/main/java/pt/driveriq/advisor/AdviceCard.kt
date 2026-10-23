@@ -187,7 +187,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             belowMin -> "Abaixo do mínimo" to C.red
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
             v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
-            else -> "Viagem lá ${pct(a.accept.pNextWithin10)}" to C.muted
+            else -> "Chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}" to C.muted
         }
 
         val box = LinearLayout(context).apply {
@@ -246,6 +246,22 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 addView(text("⌖", 20f, C.green, bold = true))
                 addView(text(dest ?: "Destino desconhecido", 16f, C.text).apply { maxLines = 2 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
                 addView(text(if (expanded) "⌄" else "›", 20f, C.muted))
+            })
+            rule()
+
+            // Chance of a trip at the destination (the main thing after the value)
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                addView(spread(
+                    text("Viagem lá em 10 min", 14f, C.muted),
+                    text(pct(a.accept.pNextWithin10), 20f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true),
+                ))
+                below(mobilityBar(a.accept), 6, dp(8))
+                below(spread(
+                    text("em 20 min ${pct(a.accept.pNextWithin20)}", 12f, C.muted),
+                    text("+30 min parado ${pct(a.accept.pWaitOver30)}", 12f, if (a.stuckRisk) C.red else C.muted),
+                ), 4)
             })
             rule()
 
@@ -343,7 +359,36 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     }
 
     /** Shows the compact card over the driver app; a first tap expands it, a second one hides it. */
-    fun show(v: AdviceView) {
+    private fun colorOf(light: String) = when (light) {
+        "verde" -> C.green
+        "amarelo" -> C.yellow
+        "vermelho" -> C.red
+        else -> C.muted
+    }
+
+    /**
+     * The smallest card: a coloured dot. With offers from both apps at once, one dot per app with its
+     * name, so the driver knows where to tap Aceitar.
+     */
+    fun buildDot(v: AdviceView, onTap: () -> Unit): View {
+        val mine = v.offer.platform to (v.verdict?.light ?: v.advice.light)
+        val dots = listOfNotNull(mine, v.other?.let { it.platform to it.light })
+        val name = { p: String -> p.replaceFirstChar { it.uppercase() } }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(12), dp(6))
+            background = rounded(C.card, 999)
+            dots.forEachIndexed { i, (platform, light) ->
+                addView(View(context).apply { background = rounded(colorOf(light), 999) }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { if (i > 0) leftMargin = dp(12) })
+                if (dots.size > 1) addView(text(name(platform), 15f, C.text, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+            }
+            setOnClickListener { onTap() }
+        }
+    }
+
+    /** Shows the card at the chosen [level]: "bola" opens the summary on tap, the summary the details. */
+    fun show(v: AdviceView, level: String = "resumido") {
         handler.post {
             dismiss()
             val lp = WindowManager.LayoutParams(
@@ -357,16 +402,29 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 y = dp(44)
                 horizontalMargin = 0.03f
             }
-            fun place(expanded: Boolean) {
+            fun place(step: Int) {
                 view?.let { runCatching { wm.removeView(it) } }
-                val box = build(v, expanded) { if (expanded) dismiss() else place(true) }
+                // step 0 = dot, 1 = summary, 2 = complete
+                val box = when (step) {
+                    0 -> buildDot(v) { place(1) }
+                    1 -> build(v, false) { place(2) }
+                    else -> build(v, true) { dismiss() }
+                }
+                lp.width = if (step == 0) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT
+                lp.gravity = if (step == 0) Gravity.TOP or Gravity.END else Gravity.TOP
                 try {
                     wm.addView(box, lp)
                     view = box
                 } catch (_: Exception) {
                 }
             }
-            place(false)
+            place(
+                when (level) {
+                    "bola" -> 0
+                    "completo" -> 2
+                    else -> 1
+                },
+            )
             handler.postDelayed(hide, 25_000)
         }
     }

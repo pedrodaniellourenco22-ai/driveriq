@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var preview: LinearLayout
     private lateinit var dayBox: TextView
     private lateinit var dayButton: Button
+    private lateinit var pauseButton: Button
     private lateinit var historyBox: TextView
     private lateinit var prefs: Prefs
 
@@ -65,6 +66,30 @@ class MainActivity : Activity() {
         col.addView(text("DriverIQ — conselheiro de propostas", 22f, Color.WHITE))
         col.addView(text("Lê a proposta da Uber/Bolt e mostra se compensa nas próximas 2 horas, com base no teu histórico. Só lê o ecrã: nunca aceita nem recusa nada.", 13f, Color.parseColor("#9CA3AF")))
 
+        col.addView(Switch(this).apply {
+            text = "DriverIQ ligado hoje"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            isChecked = prefs.enabled
+            setOnCheckedChangeListener { _, on ->
+                prefs.enabled = on
+                if (!on) OfferReaderService.instance?.hideCard()
+            }
+        })
+        col.addView(text("Desligado: não lê propostas nem mostra cartões. O conselho do dia chega na mesma. Também podes ligar/desligar nos atalhos rápidos do Android (botão DriverIQ).", 12f, Color.parseColor("#9CA3AF")))
+
+        col.addView(text("Conselho do dia", 18f, Color.WHITE))
+        val planBox = text("A preparar…", 14f)
+        col.addView(planBox)
+        val planTime = input("Hora do conselho diário, ex. 06:00", false, prefs.planTime)
+        col.addView(planTime)
+        col.addView(button("Guardar hora do conselho") {
+            prefs.planTime = planTime.text.toString().trim()
+            DayPlan.schedule(this)
+        })
+        bg.execute { DayPlan.today(this)?.let { p -> runOnUiThread { planBox.text = p.title + "\n" + p.text() } } }
+        DayPlan.schedule(this)
+
         status = text("")
         col.addView(status)
         // The working day: km by GPS, gross from the apps, charging and net.
@@ -78,6 +103,7 @@ class MainActivity : Activity() {
                 WorkdayService.stop(this, kmByHand.text.toString().replace(',', '.').toDoubleOrNull())
                 kmByHand.setText("")
             } else {
+                bg.execute { DayPlan.notify(this) }
                 val need = listOf(Manifest.permission.ACCESS_FINE_LOCATION) + if (android.os.Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
                 val missing = need.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
                 if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 2) else WorkdayService.start(this)
@@ -85,6 +111,11 @@ class MainActivity : Activity() {
             refresh()
         }
         col.addView(dayButton)
+        pauseButton = button("") {
+            if (Workday.isPaused(this)) Workday.resume(this) else Workday.pause(this)
+            refresh()
+        }
+        col.addView(pauseButton)
         col.addView(text("As portagens das pontes 25 de Abril e Vasco da Gama (entrada em Lisboa) somam-se sozinhas pelo GPS. Aqui só outras.", 13f, Color.parseColor("#9CA3AF")))
         val extraToll = input("Outra portagem paga agora (€)", true)
         col.addView(extraToll)
@@ -104,6 +135,18 @@ class MainActivity : Activity() {
         })
         col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
 
+        col.addView(text("Tamanho do cartão", 13f, Color.parseColor("#9CA3AF")))
+        col.addView(RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            listOf("completo" to "Completo", "resumido" to "Resumido", "bola" to "Só a bola").forEach { (level, label) ->
+                addView(RadioButton(this@MainActivity).apply {
+                    text = label
+                    setTextColor(Color.WHITE)
+                    isChecked = prefs.cardLevel == level
+                    setOnClickListener { prefs.cardLevel = level }
+                })
+            }
+        })
         col.addView(Switch(this).apply {
             text = "Mostrar o cartão por cima da Uber/Bolt"
             setTextColor(Color.WHITE)
@@ -248,7 +291,7 @@ class MainActivity : Activity() {
                     preview.removeAllViews()
                     result.text = if (v == null) Engine.loadError ?: "Sem modelo." else ""
                     // The same card the driver sees over Uber/Bolt.
-                    v?.let { showPreview(it, expanded = false) }
+                    v?.let { showPreview(it, step = mapOf("bola" to 0, "completo" to 2).getOrElse(prefs.cardLevel) { 1 }) }
                 }
             }
         })
@@ -269,10 +312,17 @@ class MainActivity : Activity() {
         refresh()
     }
 
-    /** The card as the driver sees it; a tap shows the details, a second tap closes it. */
-    private fun showPreview(v: AdviceView, expanded: Boolean) {
+    /** The card as the driver sees it (0 = dot, 1 = summary, 2 = complete); a tap goes one step further. */
+    private fun showPreview(v: AdviceView, step: Int) {
         preview.removeAllViews()
-        preview.addView(AdviceCard(this, 0).build(v, expanded) { if (expanded) preview.removeAllViews() else showPreview(v, expanded = true) })
+        val card = AdviceCard(this, 0)
+        preview.addView(
+            when (step) {
+                0 -> card.buildDot(v) { showPreview(v, 1) }
+                1 -> card.build(v, false) { showPreview(v, 2) }
+                else -> card.build(v, true) { preview.removeAllViews() }
+            },
+        )
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -286,7 +336,7 @@ class MainActivity : Activity() {
     private fun eur(c: Int) = Engine.eur(c.toLong())
 
     private fun dayText(d: DaySummary): String = listOf(
-        "Bruto ${eur(d.grossCents)}  ·  ${String.format("%.0f km", d.km)}  ·  ${String.format("%.1f h", d.hours).replace('.', ',')}",
+        "Bruto ${eur(d.grossCents)}  ·  ${String.format("%.0f km", d.km)}  ·  ${String.format("%.1f h", d.hours).replace('.', ',')} a trabalhar" + if (d.pausedMs > 0) " (pausas ${d.pausedMs / 60000} min)" else "",
         "− Carregamentos ${eur(d.chargingCents)}  − Portagens ${eur(d.tollsCents)}",
         "= Líquido ${eur(d.netCents)}",
         "Líquido real (também sem pneus e desvalorização) ${eur(d.realNetCents)}",
@@ -297,6 +347,8 @@ class MainActivity : Activity() {
     private fun refreshDay() {
         val running = Workday.isRunning(this)
         dayButton.text = if (running) "Terminar o dia" else "Começar o dia"
+        pauseButton.visibility = if (running) android.view.View.VISIBLE else android.view.View.GONE
+        pauseButton.text = if (Workday.isPaused(this)) "Retomar o trabalho" else "Pausa (almoço, descanso)"
         dayBox.text = Workday.current(this)?.let { dayText(it) } ?: "Carrega em Começar o dia para contar os km (GPS) e ver o líquido."
         val days = Workday.history(this)
         historyBox.text = if (days.isEmpty()) "Ainda sem dias terminados." else buildString {
@@ -318,7 +370,8 @@ class MainActivity : Activity() {
                 appendLine(if (OfferReaderService.instance != null) "✅ Leitura das propostas ativa" else "❌ Leitura das propostas desligada (passo 1)")
                 appendLine(if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) "✅ Localização permitida" else "⚠️ Sem localização (usa a morada de recolha)")
                 appendLine(m?.let { "✅ Modelo: ${it.after.size} fins de viagem de ${it.trips} viagens (gerado ${it.generatedAt.take(10)})" } ?: "❌ ${Engine.loadError}")
-                append("Capturas guardadas: $captures")
+                appendLine("Capturas guardadas: $captures")
+                append(Engine.timings(this@MainActivity)?.let { (med, p90) -> "Tempo até ao cartão: $med ms (9 em 10 até $p90 ms)" } ?: "Tempo até ao cartão: ainda sem propostas")
             }
             runOnUiThread { status.text = s }
         }

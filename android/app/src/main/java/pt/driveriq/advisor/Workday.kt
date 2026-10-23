@@ -32,8 +32,10 @@ data class DaySummary(
     val realNetCents: Int,
     /** Tolls paid by the driver (the daily commute plus extra ones; trip tolls are reimbursed). */
     val tollsCents: Int = 0,
+    /** Time on pause (lunch, rest), left out of the hours worked. */
+    val pausedMs: Long = 0,
 ) {
-    val hours: Double get() = ((endedAt ?: System.currentTimeMillis()) - startedAt) / 3_600_000.0
+    val hours: Double get() = ((endedAt ?: System.currentTimeMillis()) - startedAt - pausedMs) / 3_600_000.0
 
     companion object {
         fun of(date: LocalDate, startedAt: Long, endedAt: Long?, km: Double, grossCents: Int, car: CarCosts, tollsCents: Int = 0): DaySummary {
@@ -46,7 +48,7 @@ data class DaySummary(
 
     fun toJson(): JSONObject = JSONObject()
         .put("date", date.toString()).put("start", startedAt).put("end", endedAt).put("km", km)
-        .put("gross", grossCents).put("charging", chargingCents).put("net", netCents).put("realNet", realNetCents).put("tolls", tollsCents)
+        .put("gross", grossCents).put("charging", chargingCents).put("net", netCents).put("realNet", realNetCents).put("tolls", tollsCents).put("paused", pausedMs)
 }
 
 /** Totals over several days (a week, a month). */
@@ -65,7 +67,7 @@ object Workday {
     fun isRunning(context: Context) = p(context).getLong("start", 0L) > 0
 
     fun start(context: Context, now: Long = System.currentTimeMillis()) {
-        p(context).edit().putLong("start", now).putFloat("km", 0f).putInt("extraTolls", 0).putString("date", LocalDate.now(Zones.LISBON).toString()).apply()
+        p(context).edit().putLong("start", now).putFloat("km", 0f).putInt("extraTolls", 0).putLong("paused", 0L).putLong("pauseStart", 0L).putString("date", LocalDate.now(Zones.LISBON).toString()).apply()
     }
 
     fun addKm(context: Context, km: Double) {
@@ -89,7 +91,21 @@ object Workday {
         val date = LocalDate.parse(pr.getString("date", LocalDate.now(Zones.LISBON).toString()))
         val daily = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE).getInt("dailyToll", 0)
         val tolls = daily + pr.getInt("extraTolls", 0)
-        return DaySummary.of(date, start, null, pr.getFloat("km", 0f).toDouble(), TodayEarnings.today(context, date) ?: 0, car(context), tolls)
+        val paused = pr.getLong("paused", 0L) + pr.getLong("pauseStart", 0L).let { if (it > 0) System.currentTimeMillis() - it else 0L }
+        return DaySummary.of(date, start, null, pr.getFloat("km", 0f).toDouble(), TodayEarnings.today(context, date) ?: 0, car(context), tolls).copy(pausedMs = paused)
+    }
+
+    fun isPaused(context: Context) = p(context).getLong("pauseStart", 0L) > 0
+
+    /** Stops the clock (lunch, rest); km keep counting while driving. */
+    fun pause(context: Context, now: Long = System.currentTimeMillis()) {
+        if (isRunning(context) && !isPaused(context)) p(context).edit().putLong("pauseStart", now).apply()
+    }
+
+    fun resume(context: Context, now: Long = System.currentTimeMillis()) {
+        val pr = p(context)
+        val since = pr.getLong("pauseStart", 0L)
+        if (since > 0) pr.edit().putLong("paused", pr.getLong("paused", 0L) + (now - since)).putLong("pauseStart", 0L).apply()
     }
 
     /** Adds a toll paid today besides the daily commute one. */
@@ -101,9 +117,9 @@ object Workday {
     /** Ends the day and keeps its summary; [kmByHand] (from the odometer) replaces the GPS km when given. */
     fun end(context: Context, now: Long = System.currentTimeMillis(), kmByHand: Double? = null): DaySummary? {
         val running = current(context) ?: return null
-        val day = (if (kmByHand != null && kmByHand > 0) DaySummary.of(running.date, running.startedAt, now, kmByHand, running.grossCents, car(context), running.tollsCents) else running.copy(endedAt = now))
+        val day = (if (kmByHand != null && kmByHand > 0) DaySummary.of(running.date, running.startedAt, now, kmByHand, running.grossCents, car(context), running.tollsCents).copy(pausedMs = running.pausedMs) else running.copy(endedAt = now))
         runCatching { File(context.filesDir, HISTORY).appendText(day.toJson().toString() + "\n") }
-        p(context).edit().remove("start").remove("km").remove("date").remove("extraTolls").apply()
+        p(context).edit().remove("start").remove("km").remove("date").remove("extraTolls").remove("paused").remove("pauseStart").apply()
         return day
     }
 
@@ -115,7 +131,7 @@ object Workday {
                 val o = JSONObject(l)
                 DaySummary(
                     LocalDate.parse(o.getString("date")), o.getLong("start"), if (o.isNull("end")) null else o.getLong("end"),
-                    o.getDouble("km"), o.getInt("gross"), o.getInt("charging"), o.getInt("net"), o.getInt("realNet"), o.optInt("tolls", 0),
+                    o.getDouble("km"), o.getInt("gross"), o.getInt("charging"), o.getInt("net"), o.getInt("realNet"), o.optInt("tolls", 0), o.optLong("paused", 0L),
                 )
             }.getOrNull()
         }

@@ -19,10 +19,12 @@ class OfferReaderService : AccessibilityService() {
     private var lastSignature: String? = null
     private var lastCaptureKey: String? = null
     private var pendingPackage: String? = null
+    /** When the first event of the current burst arrived (to time the card). */
+    @Volatile private var burstStart = 0L
     private val scan = Runnable { scanNow() }
     private val dismissIfGone = Runnable { if (lastSignature == null) card.dismiss() }
     /** Last offer per platform: when it was seen and its gain over staying (to compare Uber and Bolt). */
-    private val lastByPlatform = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Long>>()
+    private val lastByPlatform = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, Long, String>>()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -35,14 +37,20 @@ class OfferReaderService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
         if (pkg !in PLATFORMS) return
+        // Switched off: nothing is read, shown or recorded.
+        if (!Prefs(this).enabled) return
         pendingPackage = pkg
-        // Screens change in bursts: read once things settle.
+        if (burstStart == 0L) burstStart = System.currentTimeMillis()
+        // A new window (the offer popping up) is read at once; content changes come in bursts, so
+        // those wait a moment for the screen to settle.
         main.removeCallbacks(scan)
-        main.postDelayed(scan, 300)
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) main.post(scan) else main.postDelayed(scan, 100)
     }
 
     private fun scanNow() {
         val pkg = pendingPackage ?: return
+        val seenAt = burstStart.takeIf { it > 0 } ?: System.currentTimeMillis()
+        burstStart = 0L
         val platform = PLATFORMS[pkg] ?: return
         val texts = mutableListOf<String>()
         try {
@@ -77,16 +85,20 @@ class OfferReaderService : AccessibilityService() {
         worker.post { DayMeter.record(this, parsed) }
         if (!prefs.overlayEnabled) return
         worker.post {
-            val advised = Engine.advise(this, parsed) ?: return@post
+            val advised = Engine.advise(this, parsed, fast = true) ?: return@post
             // An offer from the other app seen in the last 30 s: say which one is better.
             val now = System.currentTimeMillis()
-            val other = lastByPlatform.entries.firstOrNull { it.key != platform && now - it.value.first < 30_000 }?.let { OtherOffer(it.key, it.value.second) }
+            val other = lastByPlatform.entries.firstOrNull { it.key != platform && now - it.value.first < 30_000 }?.let { OtherOffer(it.key, it.value.second, it.value.third) }
             val view = advised.copy(other = other)
             val verdict = view.verdict
-            lastByPlatform[platform] = now to (verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50))
-            card.show(view)
+            lastByPlatform[platform] = Triple(now, verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50), verdict?.light ?: view.advice.light)
+            card.show(view, prefs.cardLevel)
             Feedback.signal(this, verdict?.light ?: view.advice.light, prefs.vibrate, prefs.sound)
-        }
+            Engine.logTiming(this, System.currentTimeMillis() - seenAt)
+            // Destination not known from the postal codes: ask the geocoder (network) and refresh the card.
+            if (view.destination?.lat == null && parsed.destinationAddress != null) {
+                Engine.advise(this, parsed)?.takeIf { parsed.signature == lastSignature }?.let { card.show(it.copy(other = other), prefs.cardLevel) }
+            }        }
     }
 
     private fun collect(node: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {
@@ -95,6 +107,8 @@ class OfferReaderService : AccessibilityService() {
         node.contentDescription?.toString()?.takeIf { it.isNotBlank() && it != node.text?.toString() }?.let { out += it }
         for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, out, depth + 1) }
     }
+
+    fun hideCard() = main.post { card.dismiss() }
 
     /** Shows a card for a test offer (from the app's test screen). */
     fun showTest(view: AdviceView) = card.show(view)

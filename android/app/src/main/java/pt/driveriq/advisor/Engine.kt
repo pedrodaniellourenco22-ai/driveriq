@@ -45,6 +45,18 @@ class Prefs(context: Context) {
     var sound: Boolean
         get() = p.getBoolean("sound", true)
         set(v) = p.edit().putBoolean("sound", v).apply()
+    /** Master switch: off = no reading, no card, no sound (the daily advice still comes). */
+    var enabled: Boolean
+        get() = p.getBoolean("enabled", true)
+        set(v) = p.edit().putBoolean("enabled", v).apply()
+    /** Time of the daily advice notification ("06:00"). */
+    var planTime: String
+        get() = p.getString("planTime", "06:00") ?: "06:00"
+        set(v) = p.edit().putString("planTime", v).apply()
+    /** How much the card shows: "completo", "resumido" (default) or "bola" (just the coloured dot). */
+    var cardLevel: String
+        get() = p.getString("cardLevel", "resumido") ?: "resumido"
+        set(v) = p.edit().putString("cardLevel", v).apply()
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()
@@ -71,7 +83,7 @@ data class AdviceView(
 )
 
 /** An offer from the other platform seen a moment ago: its platform and gain over staying. */
-data class OtherOffer(val platform: String, val gainCents: Long)
+data class OtherOffer(val platform: String, val gainCents: Long, val light: String = "amarelo")
 
 /** Loads the model copied from the PC and turns a parsed offer into advice. */
 object Engine {
@@ -128,14 +140,14 @@ object Engine {
 
     /**
      * Where an address is: its full postal code in the trip history first (centroid and parish),
-     * then the phone geocoder (point), then the text rules (area only).
+     * then the phone geocoder (point; network, so only when [allowNetwork]), then the text rules (area only).
      */
-    fun locate(context: Context, address: String?): Located? {
+    fun locate(context: Context, address: String?, allowNetwork: Boolean = true): Located? {
         val m = model(context) ?: return null
         val z = zones(context) ?: return null
         val known = m.places.fromAddress(address)
         if (known != null) return located(z, m.places, z.fromAddress(address), known.lat, known.lng, known)
-        if (!address.isNullOrBlank() && Geocoder.isPresent()) {
+        if (allowNetwork && !address.isNullOrBlank() && Geocoder.isPresent()) {
             try {
                 @Suppress("DEPRECATION")
                 val a = Geocoder(context, Locale("pt", "PT")).getFromLocationName("$address, Portugal", 1)?.firstOrNull()
@@ -148,7 +160,7 @@ object Engine {
 
     /** Where the driver is now, from the last known location (needs the location permission). */
     @SuppressLint("MissingPermission")
-    fun currentPlace(context: Context): Located? {
+    fun currentPlace(context: Context, allowNetwork: Boolean = true): Located? {
         val m = model(context) ?: return null
         val z = zones(context) ?: return null
         return try {
@@ -158,7 +170,7 @@ object Engine {
                 .maxByOrNull { it.time } ?: return null
             if (System.currentTimeMillis() - loc.time > 15 * 60_000) return null
             val near = m.places.nearest(loc.latitude, loc.longitude)
-            val zone = near?.let { z.fromAddress("x, ${it.cp7} ${it.concelho ?: ""}") } ?: run {
+            val zone = near?.let { z.fromAddress("x, ${it.cp7} ${it.concelho ?: ""}") } ?: if (!allowNetwork) return null else run {
                 @Suppress("DEPRECATION")
                 val a = Geocoder(context, Locale("pt", "PT")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
                 a?.let { z.fromPostalCode(it.postalCode, it.locality) }
@@ -172,18 +184,23 @@ object Engine {
     private fun situation(l: Located?): Situation =
         Zones.situation(l?.zone ?: Zone("?", "?", "?")).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia)
 
-    /** Full advice for an offer read on screen. Runs the simulation: call off the main thread. */
-    fun advise(context: Context, offer: ParsedOffer): AdviceView? {
+    /**
+     * Full advice for an offer read on screen. Runs the simulation: call off the main thread.
+     * [fast]: no network (places come from the model's postal codes and the text) and 1000 runs, so the
+     * card shows in a fraction of a second; a slower pass can refine an unknown destination.
+     */
+    fun advise(context: Context, offer: ParsedOffer, fast: Boolean = false): AdviceView? {
         val m = model(context) ?: return null
         val prefs = Prefs(context)
         val cost = prefs.costPerKmCents.takeIf { it >= 0 } ?: m.defaultCostPerKmCents
-        val dest = locate(context, offer.destinationAddress)
+        val net = !fast
+        val dest = locate(context, offer.destinationAddress, net)
         // Where the driver is: the GPS first; else the pickup (it is close by); else central Lisbon.
         // A test offer typed in the app uses the place typed there.
-        val typed = if (offer.platform == "teste") locate(context, offer.pickupAddress) else null
-        val here = typed ?: currentPlace(context) ?: locate(context, offer.pickupAddress) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
+        val typed = if (offer.platform == "teste") locate(context, offer.pickupAddress, net) else null
+        val here = typed ?: currentPlace(context, net) ?: locate(context, offer.pickupAddress, net) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val day = DayMeter.today(context, prefs.dayMode)
-        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor)
+        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000)
         val pickupMin = offer.pickupMin ?: 5.0
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val advice = Advisor.adviseOffer(
@@ -231,6 +248,19 @@ object Engine {
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */
     private fun estimateTripMin(km: Double?): Double = if (km == null) 20.0 else maxOf(8.0, km * 2.2)
+
+    /** Milliseconds from the offer appearing to the card, kept on the phone to check the speed. */
+    fun logTiming(context: Context, ms: Long) {
+        runCatching { File(context.filesDir, "timings.txt").appendText("$ms\n") }
+    }
+
+    /** Median and 90th percentile of the last 200 timings, or null when there are none yet. */
+    fun timings(context: Context): Pair<Long, Long>? {
+        val f = File(context.filesDir, "timings.txt")
+        if (!f.exists()) return null
+        val xs = f.readLines().mapNotNull { it.trim().toLongOrNull() }.takeLast(200).sorted()
+        return if (xs.isEmpty()) null else xs[xs.size / 2] to xs[(xs.size * 9) / 10]
+    }
 
     fun eur(cents: Long): String = String.format(Locale("pt", "PT"), "%.2f €", cents / 100.0)
 
