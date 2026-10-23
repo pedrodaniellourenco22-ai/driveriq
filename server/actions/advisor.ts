@@ -1,0 +1,36 @@
+'use server';
+
+import { requireUserId } from '@/server/auth/session';
+import { loadHistory, situationAt } from '@/server/advisor/advisor-service';
+import { adviseOffer, type Advice } from '@/domain/advisor/simulate';
+import { parseEurosToCents } from '@/domain/input/parse';
+import { text, toFailure } from './result';
+
+export type SimulateResult = { ok: true; advice: Advice } | { ok: false; error: string };
+
+export async function simulateOffer(fd: FormData): Promise<SimulateResult> {
+  try {
+    const userId = await requireUserId();
+    const destination = text(fd, 'destination');
+    const current = text(fd, 'current');
+    const value = parseEurosToCents(text(fd, 'value'));
+    const pickupMin = Number(text(fd, 'pickupMin') ?? '');
+    const tripMin = Number(text(fd, 'tripMin') ?? '');
+    if (!destination || !current) return { ok: false, error: 'Escolha o destino e onde está agora.' };
+    if (!value.ok || value.value == null || value.value <= 0) return { ok: false, error: 'Indique o valor da proposta (o que vai receber).' };
+    if (!Number.isFinite(pickupMin) || pickupMin < 0 || pickupMin > 60) return { ok: false, error: 'Minutos até à recolha inválidos.' };
+    if (!Number.isFinite(tripMin) || tripMin <= 0 || tripMin > 180) return { ok: false, error: 'Duração da viagem inválida.' };
+
+    const { after } = await loadHistory(userId);
+    const now = new Date();
+    const advice = adviseOffer(
+      after,
+      { earningsCents: value.value, pickupMin, tripMin, destination: situationAt(destination, now) },
+      situationAt(current, now),
+    );
+    return { ok: true, advice };
+  } catch (e) {
+    const f = toFailure(e);
+    return { ok: false, error: f.ok ? 'Erro' : f.error };
+  }
+}
