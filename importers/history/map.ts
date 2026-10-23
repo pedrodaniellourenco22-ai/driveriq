@@ -21,6 +21,10 @@ export type ImportedTrip = {
   tollsCents: number | null;
   originLabel: string | null;
   destLabel: string | null;
+  originLat?: number | null;
+  originLng?: number | null;
+  destLat?: number | null;
+  destLng?: number | null;
   externalRef: string;
   fieldSources: Record<string, 'imported' | 'calculated'>;
   originalValues: Record<string, unknown>;
@@ -38,6 +42,11 @@ export type UberRow = {
   pickup: string | null;
   dropoff: string | null;
   product?: string;
+  /** Coordinates from the Uber trip detail map, when collected. */
+  pickupLat?: number | null;
+  pickupLng?: number | null;
+  dropoffLat?: number | null;
+  dropoffLng?: number | null;
 };
 
 /** Collected Bolt row (from the trip detail screen). */
@@ -100,9 +109,13 @@ export function mapUber(r: UberRow): ImportedTrip {
     tollsCents: r.tollCents,
     originLabel: r.pickup,
     destLabel: r.dropoff,
+    originLat: r.pickupLat ?? null,
+    originLng: r.pickupLng ?? null,
+    destLat: r.dropoffLat ?? null,
+    destLng: r.dropoffLng ?? null,
     externalRef: ref('uber', r.date, r.startTime, r.receivedCents, r.distanceKm),
     fieldSources: { netReceived: 'calculated', distance: 'imported', startedAt: 'imported', endedAt: 'calculated' },
-    originalValues: { ...r },
+    originalValues: { ...r, detailTexts: undefined },
   };
 }
 

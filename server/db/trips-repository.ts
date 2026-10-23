@@ -24,6 +24,10 @@ export type TripInput = {
   netReceivedCents?: number | null;
   originLabel?: string | null;
   destLabel?: string | null;
+  originLat?: number | null;
+  originLng?: number | null;
+  destLat?: number | null;
+  destLng?: number | null;
   fieldSources?: Prisma.InputJsonValue;
 };
 

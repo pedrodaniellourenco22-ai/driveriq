@@ -82,6 +82,12 @@ describe('mapUber', () => {
     expect(t.platformFeeCents).toBeNull();
   });
 
+  it('keeps pickup and drop-off coordinates when collected', () => {
+    const c = mapUber({ ...row, pickupLat: 38.64, pickupLng: -9.18, dropoffLat: 38.77, dropoffLng: -9.13 });
+    expect([c.originLat, c.originLng, c.destLat, c.destLng]).toEqual([38.64, -9.18, 38.77, -9.13]);
+    expect(t.destLat).toBeNull();
+  });
+
   it('keeps the original screen values', () => {
     expect(t.originalValues).toMatchObject({ receivedCents: 1284, tollCents: 225 });
   });
