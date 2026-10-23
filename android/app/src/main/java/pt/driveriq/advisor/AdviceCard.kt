@@ -184,11 +184,19 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             v.other?.let { other ->
                 val diff = gain - other.gainCents
                 val name = other.platform.replaceFirstChar { it.uppercase() }
-                below(
-                    if (diff >= 0) text("Melhor do que a proposta $name (+${Engine.eur(diff)})", 13f, C.green, bold = true)
-                    else text("A proposta $name era melhor (+${Engine.eur(-diff)})", 13f, C.amber, bold = true),
-                    6,
-                )
+                if (diff >= 0) {
+                    below(text("Melhor do que a proposta $name (+${Engine.eur(diff)})", 13f, C.green, bold = true), 6)
+                } else {
+                    // The other app's offer is better: one tap brings that app to the front (the driver accepts there).
+                    below(spread(
+                        text("A proposta $name é melhor (+${Engine.eur(-diff)})", 13f, C.amber, bold = true),
+                        text("Abrir $name", 13f, C.text, bold = true).apply {
+                            setPadding(dp(12), dp(5), dp(12), dp(5))
+                            background = rounded(C.grayBg, 999, C.amber, 1)
+                            setOnClickListener { openApp(other.platform) }
+                        },
+                    ), 6)
+                }
             }
 
             // The offer: value, €/km and €/h in big numbers, then time, distance, destination
@@ -256,6 +264,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             setOnClickListener { onTap() }
         }
         return box
+    }
+
+    /** Brings the Uber or Bolt driver app to the front. It never accepts anything: the driver does. */
+    private fun openApp(platform: String) {
+        val pkg = OfferReaderService.PLATFORMS.entries.firstOrNull { it.value == platform }?.key ?: return
+        val intent = context.packageManager.getLaunchIntentForPackage(pkg) ?: return
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        runCatching { context.startActivity(intent) }
     }
 
     /** Shows the compact card over the driver app; a first tap expands it, a second one hides it. */

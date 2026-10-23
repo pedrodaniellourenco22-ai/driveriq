@@ -27,6 +27,9 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var result: TextView
     private lateinit var preview: LinearLayout
+    private lateinit var dayBox: TextView
+    private lateinit var dayButton: Button
+    private lateinit var historyBox: TextView
     private lateinit var prefs: Prefs
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
@@ -64,6 +67,25 @@ class MainActivity : Activity() {
 
         status = text("")
         col.addView(status)
+        // The working day: km by GPS, gross from the apps, charging and net.
+        col.addView(text("O teu dia", 18f, Color.WHITE))
+        dayBox = text("", 15f, Color.WHITE)
+        col.addView(dayBox)
+        dayButton = button("") {
+            if (Workday.isRunning(this)) {
+                WorkdayService.stop(this)
+            } else {
+                val need = listOf(Manifest.permission.ACCESS_FINE_LOCATION) + if (android.os.Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+                val missing = need.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+                if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 2) else WorkdayService.start(this)
+            }
+            refresh()
+        }
+        col.addView(dayButton)
+        col.addView(text("Histórico de ganhos", 18f, Color.WHITE))
+        historyBox = text("", 13f)
+        col.addView(historyBox)
+
         col.addView(button("1. Ativar a leitura das propostas (Acessibilidade)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         col.addView(button("2. Permitir localização (para saber onde estás)") {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
@@ -102,18 +124,29 @@ class MainActivity : Activity() {
         col.addView(minHour)
         col.addView(text("Regresso a casa: a partir desta hora, contam os km que a proposta te poupa (ou acrescenta) até casa.", 13f, Color.parseColor("#9CA3AF")))
         val home = input("Casa (morada ou código postal), ex. 2840 Seixal", false, prefs.homeAddress)
-        val homeFrom = input("A partir das (vazio = desligado), ex. 18:30", false, prefs.homeFrom)
+        val homeFrom = input("Hora de regresso a casa (vazio = desligado), ex. 15:00", false, prefs.homeFrom)
         col.addView(home)
         col.addView(homeFrom)
         col.addView(text("Objetivo do dia: perto dele (90%), as zonas sem retorno descem um nível.", 13f, Color.parseColor("#9CA3AF")))
         val goal = input("Objetivo do dia em € (vazio = desligado), ex. 150", true, euros(prefs.dailyGoalCents))
         col.addView(goal)
+        col.addView(text("Carro: consumo e preço do carregamento (para o líquido do dia).", 13f, Color.parseColor("#9CA3AF")))
+        val car = Workday.car(this)
+        val kwh = input("Consumo kWh/100 km, ex. 14", true, String.format("%.1f", car.kwhPer100).replace('.', ','))
+        val price = input("Preço €/kWh, ex. 0,41", true, String.format("%.2f", car.centsPerKwh / 100).replace('.', ','))
+        col.addView(kwh)
+        col.addView(price)
         col.addView(button("Guardar regras") {
             prefs.minPerKmCents = cents(minKm)
             prefs.minPerHourCents = cents(minHour)
             prefs.homeAddress = home.text.toString().trim()
             prefs.homeFrom = homeFrom.text.toString().trim()
             prefs.dailyGoalCents = cents(goal)
+            val num = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull() }
+            getSharedPreferences("driveriq", MODE_PRIVATE).edit().apply {
+                num(kwh)?.takeIf { it in 5.0..40.0 }?.let { putFloat("kwhPer100", it.toFloat()) }
+                num(price)?.takeIf { it in 0.0..2.0 }?.let { putFloat("centsPerKwh", (it * 100).toFloat()) }
+            }.apply()
             refresh()
         })
         col.addView(Switch(this).apply {
@@ -220,7 +253,41 @@ class MainActivity : Activity() {
         preview.addView(AdviceCard(this, 0).build(v, expanded) { if (expanded) preview.removeAllViews() else showPreview(v, expanded = true) })
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            WorkdayService.start(this)
+            refresh()
+        }
+    }
+
+    private fun eur(c: Int) = Engine.eur(c.toLong())
+
+    private fun dayText(d: DaySummary): String = listOf(
+        "Bruto ${eur(d.grossCents)}  ·  ${String.format("%.0f km", d.km)}  ·  ${String.format("%.1f h", d.hours).replace('.', ',')}",
+        "Carregamentos ${eur(d.chargingCents)}  →  líquido ${eur(d.netCents)}",
+        "Líquido real (com pneus e desvalorização) ${eur(d.realNetCents)}",
+    ).joinToString("\n")
+
+    private fun totalsText(t: Totals) = "bruto " + eur(t.grossCents) + " · " + String.format("%.0f km", t.km) + " · líquido " + eur(t.netCents) + " · real " + eur(t.realNetCents)
+
+    private fun refreshDay() {
+        val running = Workday.isRunning(this)
+        dayButton.text = if (running) "Terminar o dia" else "Começar o dia"
+        dayBox.text = Workday.current(this)?.let { dayText(it) } ?: "Carrega em Começar o dia para contar os km (GPS) e ver o líquido."
+        val days = Workday.history(this)
+        historyBox.text = if (days.isEmpty()) "Ainda sem dias terminados." else buildString {
+            appendLine("Últimos dias")
+            for (d in days.takeLast(7).reversed()) appendLine("• " + d.date + ": " + totalsText(Workday.totals(listOf(d))))
+            appendLine("Semanas")
+            for ((k, t) in Workday.byWeek(days).take(4)) appendLine("• " + k + " (" + t.days + " dias): " + totalsText(t))
+            appendLine("Meses")
+            for ((k, t) in Workday.byMonth(days).take(6)) appendLine("• " + k + " (" + t.days + " dias): " + totalsText(t))
+        }
+    }
+
     private fun refresh() {
+        refreshDay()
         bg.execute {
             val m = Engine.model(this)
             val captures = File(getExternalFilesDir(null), "captures").listFiles()?.sumOf { f -> f.readLines().size } ?: 0

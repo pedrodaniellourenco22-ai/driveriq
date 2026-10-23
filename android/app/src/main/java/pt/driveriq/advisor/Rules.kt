@@ -35,7 +35,8 @@ data class Verdict(
  * Applies the driver's rules on top of the advisor's comparison:
  * - minimums of the day: the base €/km and €/h minimums follow what the apps pay today (offers of
  *   the last 2 hours against the usual) and how busy the day is (+10% busy, −10% slow), within
- *   85%–130% of the base. Below them the offer turns red (amber on a slow day);
+ *   85%–130% of the base. Below them the offer turns red — except on a slow day, when the advisor's
+ *   own verdict stands (it already counts the longer waits) and the card says why;
  * - way home: after the chosen time, the empty km saved (or added) on the way home count, at the cost per km;
  * - daily goal: once 90% of it is made, a destination where one often gets stuck drops one level;
  * - dynamic pricing: noted when the offer shows it.
@@ -106,8 +107,12 @@ object Rules {
                 if (belowHour) "${eur(perHour!!)}/h (mín. ${eur(minHour)})" else null,
             ).joinToString(" e ")
             if (v.day?.level == DayLevel.FRACO) {
-                if (light == "verde") light = "amarelo"
-                notes += Note("Abaixo do teu mínimo: $what — mas o dia está fraco", true)
+                // Little work: a cheap trip beats waiting for one that does not come. The advisor already
+                // counts the longer waits, so its colour stands.
+                notes += Note(
+                    if (light == "vermelho") "Abaixo do teu mínimo: $what" else "Paga pouco ($what), mas hoje há pouco trabalho: compensa fazer",
+                    light == "vermelho",
+                )
             } else {
                 light = "vermelho"
                 notes += Note("Abaixo do teu mínimo: $what", true)

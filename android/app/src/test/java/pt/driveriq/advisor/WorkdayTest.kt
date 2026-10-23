@@ -1,0 +1,26 @@
+package pt.driveriq.advisor
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+
+class WorkdayTest {
+    @Test
+    fun turnsTheDaysKmIntoChargingAndNet() {
+        // 300 km: 300 × 14/100 kWh × 1,10 × 0,41 €/kWh = 18,94 €; other costs 300 × 6,4 c = 19,20 €
+        val d = DaySummary.of(LocalDate.of(2026, 10, 21), 0L, 3_600_000L * 13, 300.0, 15000, CarCosts())
+        assertEquals(1894, d.chargingCents)
+        assertEquals(15000 - 1894, d.netCents)
+        assertEquals(15000 - 1894 - 1920, d.realNetCents)
+        assertEquals(13.0, d.hours, 1e-9)
+    }
+
+    @Test
+    fun groupsByWeekAndMonth() {
+        val day = { date: String, gross: Int -> DaySummary.of(LocalDate.parse(date), 0L, 3_600_000L, 100.0, gross, CarCosts()) }
+        val days = listOf(day("2026-09-28", 10000), day("2026-10-01", 12000), day("2026-10-06", 9000))
+        assertEquals(listOf("2026-S41", "2026-S40"), Workday.byWeek(days).map { it.first })
+        assertEquals(22000, Workday.byWeek(days)[1].second.grossCents)
+        assertEquals(listOf("2026-10" to 21000, "2026-09" to 10000), Workday.byMonth(days).map { it.first to it.second.grossCents })
+    }
+}

@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- A short buzz with the verdict (green / amber / red). -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The working day counts km from GPS in a foreground service with a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Only the two driver apps are read. -->
     <queries>
@@ -28,6 +32,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".WorkdayService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <service
             android:name=".OfferReaderService"
