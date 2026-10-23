@@ -134,7 +134,7 @@ class MainActivity : Activity() {
                     preview.removeAllViews()
                     result.text = if (v == null) Engine.loadError ?: "Sem modelo." else ""
                     // The same card the driver sees over Uber/Bolt.
-                    v?.let { preview.addView(AdviceCard(this, 0).build(it) { preview.removeAllViews() }) }
+                    v?.let { showPreview(it, expanded = false) }
                 }
             }
         })
@@ -153,6 +153,12 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refresh()
+    }
+
+    /** The card as the driver sees it; a tap shows the details, a second tap closes it. */
+    private fun showPreview(v: AdviceView, expanded: Boolean) {
+        preview.removeAllViews()
+        preview.addView(AdviceCard(this, 0).build(v, expanded) { if (expanded) preview.removeAllViews() else showPreview(v, expanded = true) })
     }
 
     private fun refresh() {

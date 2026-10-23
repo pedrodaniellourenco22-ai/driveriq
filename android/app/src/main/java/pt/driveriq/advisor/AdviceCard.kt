@@ -127,8 +127,11 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         }
     }
 
-    /** The card itself (also shown inside the app as a preview). [onTap] runs when it is tapped. */
-    fun build(v: AdviceView, onTap: () -> Unit): View {
+    /**
+     * The card itself (also shown inside the app as a preview): compact, or with the details when
+     * [expanded]. [onTap] runs when it is tapped.
+     */
+    fun build(v: AdviceView, expanded: Boolean, onTap: () -> Unit): View {
         val a = v.advice
         val o = v.offer
         val (label, accent, accentBg) = when (a.light) {
@@ -151,50 +154,52 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
 
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(13), dp(11), dp(13), dp(11))
+            setPadding(dp(14), dp(11), dp(14), dp(12))
             background = rounded(C.card, 16, accent, 2)
 
-            // 1. Verdict and gain versus staying
+            // Compact: verdict, offer and destination, mobility bar and one sentence.
             addView(spread(
-                text(label, 14f, accent, bold = true).apply {
+                text(label, 15f, accent, bold = true).apply {
                     setPadding(dp(10), dp(3), dp(10), dp(3))
                     background = rounded(accentBg, 999)
                 },
-                text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 15f, accent, bold = true),
+                text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 16f, accent, bold = true),
             ))
-            // 2. The offer
-            below(text(Engine.eur(o.earningsCents.toLong()) + perKm, 17f, C.text, bold = true), 8)
-            below(text("⌖ ${dest ?: "destino desconhecido"}  ·  chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 12f, C.muted), 2)
-            // 3. No-return warning
-            if (a.stuckRisk) {
-                below(text("⚠ Zona sem retorno: ${pct(a.accept.pWaitOver30)} das vezes ficaste mais de 30 min parado", 12f, C.red).apply {
-                    setPadding(dp(8), dp(6), dp(8), dp(6))
-                    background = rounded(C.redBg, 8)
-                }, 8)
+            below(text("${Engine.eur(o.earningsCents.toLong())}  →  ${dest ?: "destino desconhecido"}  ·  ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 15f, C.text, bold = true), 9)
+            below(mobilityBar(a.accept), 9, dp(8))
+            below(
+                if (a.stuckRisk) {
+                    text("⚠ Sem retorno: ${pct(a.accept.pWaitOver30)} das vezes ficas +30 min parado", 13f, C.red)
+                } else {
+                    text("Viagem lá em 10 min: ${pct(a.accept.pNextWithin10)}", 13f, C.muted)
+                },
+                6,
+            )
+            if (v.destination == null) below(text("Não percebi o destino: conselho geral.", 12f, C.amber), 4)
+
+            // Details, after a tap.
+            if (expanded) {
+                below(View(context).apply { setBackgroundColor(C.line) }, 10, max(1, dp(1) / 2))
+                below(text("Espera típica ${a.accept.firstWait50.roundToInt()} min$perKm", 12f, C.muted), 8)
+                below(mobilityLabels(a.accept), 4)
+                if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 8)
+                below(spread(
+                    text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 12f, C.text),
+                    text("ficar ${Engine.eur(a.decline.net50)}", 12f, C.muted),
+                ), 8)
+                below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 3)
+            } else {
+                below(text("Toca para ver detalhes", 11f, C.faint), 4)
             }
-            // 4. Mobility at the destination
-            below(text("Apanhar viagem lá  ·  espera típica ${a.accept.firstWait50.roundToInt()} min", 12f, C.muted), 9)
-            below(mobilityBar(a.accept), 5, dp(8))
-            below(mobilityLabels(a.accept), 3)
-            // 5. Where the next trips go
-            if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 7)
-            // 6. The numbers behind the verdict
-            below(View(context).apply { setBackgroundColor(C.line) }, 9, max(1, dp(1) / 2))
-            below(spread(
-                text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 12f, C.text),
-                text("ficar ${Engine.eur(a.decline.net50)}", 12f, C.muted),
-            ), 6)
-            below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 2)
-            if (v.destination == null) below(text("Não percebi o destino: conselho geral.", 11f, C.amber), 2)
             setOnClickListener { onTap() }
         }
         return box
     }
 
+    /** Shows the compact card over the driver app; a first tap expands it, a second one hides it. */
     fun show(v: AdviceView) {
         handler.post {
             dismiss()
-            val box = build(v) { dismiss() }
             val lp = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -206,12 +211,17 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 y = dp(44)
                 horizontalMargin = 0.03f
             }
-            try {
-                wm.addView(box, lp)
-                view = box
-                handler.postDelayed(hide, 25_000)
-            } catch (_: Exception) {
+            fun place(expanded: Boolean) {
+                view?.let { runCatching { wm.removeView(it) } }
+                val box = build(v, expanded) { if (expanded) dismiss() else place(true) }
+                try {
+                    wm.addView(box, lp)
+                    view = box
+                } catch (_: Exception) {
+                }
             }
+            place(false)
+            handler.postDelayed(hide, 25_000)
         }
     }
 

@@ -38,7 +38,7 @@ class AdviceCardSnapshotTest {
         )
 
     /** The card on a dark "map" with a neutral offer sheet at the bottom, like on the phone. */
-    private fun screen(v: AdviceView): View {
+    private fun screen(v: AdviceView, expanded: Boolean = false): View {
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
         return FrameLayout(ctx).apply {
@@ -61,7 +61,7 @@ class AdviceCardSnapshotTest {
                     textSize = 13f
                 })
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (190 * dp).toInt(), Gravity.BOTTOM))
-            addView(AdviceCard(ctx, 0).build(v) {}, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
+            addView(AdviceCard(ctx, 0).build(v, expanded) {}, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
                 setMargins((12 * dp).toInt(), (40 * dp).toInt(), (12 * dp).toInt(), 0)
             })
         }
@@ -73,11 +73,14 @@ class AdviceCardSnapshotTest {
             forecast(1309, 0.4705, 0.7545, 0.1285, 11.0, listOf("Lisboa" to 0.60, "Amadora" to 0.11, "Loures" to 0.10), "rua", 65), 939)),
     )
 
+    private val venteira get() = view("amarelo", true, 700, 1.5, 9.0, 23.0, "15:23", "Venteira", "Amadora",
+            forecast(1172, 0.3705, 0.5095, 0.4615, 19.0, listOf("Lisboa" to 0.47, "Amadora" to 0.32, "Sintra" to 0.07), "rua", 28), 1151)
+
     @Test
-    fun venteira_noLimite_semRetorno() = paparazzi.snapshot(
-        screen(view("amarelo", true, 700, 1.5, 9.0, 23.0, "15:23", "Venteira", "Amadora",
-            forecast(1172, 0.3705, 0.5095, 0.4615, 19.0, listOf("Lisboa" to 0.47, "Amadora" to 0.32, "Sintra" to 0.07), "rua", 28), 1151)),
-    )
+    fun venteira_noLimite_semRetorno() = paparazzi.snapshot(screen(venteira))
+
+    @Test
+    fun venteira_detalhes() = paparazzi.snapshot(screen(venteira, expanded = true))
 
     @Test
     fun cascais_compensa_semRetorno() = paparazzi.snapshot(
