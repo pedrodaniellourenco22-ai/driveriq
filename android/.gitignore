@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+# Personal data never goes in the repository
+advisor-model.json
+captures/
+build-log.txt

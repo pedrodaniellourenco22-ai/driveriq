@@ -9,7 +9,8 @@ export type Zone = { cp4: string; label: string; locality: string };
 
 const CP_FULL = /\b(\d{4})-\d{3}\b/;
 const CP_SHORT = /\b(\d{4})\s+([A-Za-zÀ-ÿ][^,]*)/; // "1350 Lisbon"
-const COUNTRY = /^(PT|PRT|Portugal)$/i;
+// "Portugal" as some Bolt addresses write it, in the passenger's language.
+const COUNTRY = /^(PT|PRT|Portugal|Portugália|Portugalia|Portogallo|Португалија|Португалия|Портуґалія|Португалія|פורטוגל|葡萄牙|ポルトガル)$/i;
 
 function normaliseLocality(s: string): string {
   return s.replace(/^(Lisbonne|Lisbon|Lissabon)$/i, 'Lisboa').trim();

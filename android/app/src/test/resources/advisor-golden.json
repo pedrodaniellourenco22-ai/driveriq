@@ -1,0 +1,1227 @@
+{
+ "history": [
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "fim-de-semana",
+   "season": "verao",
+   "waitMin": 0,
+   "next": {
+    "earningsCents": 400,
+    "durationMin": 8,
+    "distanceKm": null,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 13,
+   "next": {
+    "earningsCents": 497,
+    "durationMin": 19,
+    "distanceKm": 5.7,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 26,
+   "next": {
+    "earningsCents": 594,
+    "durationMin": 30,
+    "distanceKm": 9.4,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 2,
+   "next": {
+    "earningsCents": 691,
+    "durationMin": 41,
+    "distanceKm": 13.100000000000001,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 15,
+   "next": {
+    "earningsCents": 788,
+    "durationMin": 12,
+    "distanceKm": 16.8,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 28,
+   "next": {
+    "earningsCents": 885,
+    "durationMin": 23,
+    "distanceKm": 20.5,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 4,
+   "next": {
+    "earningsCents": 982,
+    "durationMin": 34,
+    "distanceKm": null,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 17,
+   "next": {
+    "earningsCents": 1079,
+    "durationMin": 45,
+    "distanceKm": 2.900000000000002,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 30,
+   "next": {
+    "earningsCents": 1176,
+    "durationMin": 16,
+    "distanceKm": 6.600000000000001,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 6,
+   "next": {
+    "earningsCents": 1273,
+    "durationMin": 27,
+    "distanceKm": 10.300000000000004,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 19,
+   "next": {
+    "earningsCents": 1370,
+    "durationMin": 38,
+    "distanceKm": 14,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 32,
+   "next": {
+    "earningsCents": 1467,
+    "durationMin": 9,
+    "distanceKm": 17.700000000000003,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 8,
+   "next": {
+    "earningsCents": 1564,
+    "durationMin": 20,
+    "distanceKm": null,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 21,
+   "next": {
+    "earningsCents": 1661,
+    "durationMin": 31,
+    "distanceKm": 25.1,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 34,
+   "next": {
+    "earningsCents": 1758,
+    "durationMin": 42,
+    "distanceKm": 3.8000000000000043,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "fim-de-semana",
+   "season": "verao",
+   "waitMin": 10,
+   "next": {
+    "earningsCents": 1855,
+    "durationMin": 13,
+    "distanceKm": 7.5,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 23,
+   "next": {
+    "earningsCents": 452,
+    "durationMin": 24,
+    "distanceKm": 11.200000000000003,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 36,
+   "next": {
+    "earningsCents": 549,
+    "durationMin": 35,
+    "distanceKm": 14.900000000000006,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 12,
+   "next": {
+    "earningsCents": 646,
+    "durationMin": 46,
+    "distanceKm": null,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 25,
+   "next": {
+    "earningsCents": 743,
+    "durationMin": 17,
+    "distanceKm": 22.299999999999997,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 1,
+   "next": {
+    "earningsCents": 840,
+    "durationMin": 28,
+    "distanceKm": 26,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 14,
+   "next": {
+    "earningsCents": 937,
+    "durationMin": 39,
+    "distanceKm": 4.700000000000003,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 27,
+   "next": {
+    "earningsCents": 1034,
+    "durationMin": 10,
+    "distanceKm": 8.400000000000006,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 3,
+   "next": {
+    "earningsCents": 1131,
+    "durationMin": 21,
+    "distanceKm": 12.100000000000009,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 16,
+   "next": {
+    "earningsCents": 1228,
+    "durationMin": 32,
+    "distanceKm": null,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 29,
+   "next": {
+    "earningsCents": 1325,
+    "durationMin": 43,
+    "distanceKm": 19.5,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 5,
+   "next": {
+    "earningsCents": 1422,
+    "durationMin": 14,
+    "distanceKm": 23.200000000000003,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 18,
+   "next": {
+    "earningsCents": 1519,
+    "durationMin": 25,
+    "distanceKm": 26.900000000000006,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 31,
+   "next": {
+    "earningsCents": 1616,
+    "durationMin": 36,
+    "distanceKm": 5.6000000000000085,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 7,
+   "next": {
+    "earningsCents": 1713,
+    "durationMin": 47,
+    "distanceKm": 9.300000000000011,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "fim-de-semana",
+   "season": "verao",
+   "waitMin": 20,
+   "next": {
+    "earningsCents": 1810,
+    "durationMin": 18,
+    "distanceKm": null,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 33,
+   "next": {
+    "earningsCents": 407,
+    "durationMin": 29,
+    "distanceKm": 16.700000000000003,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 9,
+   "next": {
+    "earningsCents": 504,
+    "durationMin": 40,
+    "distanceKm": 20.400000000000006,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 22,
+   "next": {
+    "earningsCents": 601,
+    "durationMin": 11,
+    "distanceKm": 24.10000000000001,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 35,
+   "next": {
+    "earningsCents": 698,
+    "durationMin": 22,
+    "distanceKm": 2.8000000000000114,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 11,
+   "next": {
+    "earningsCents": 795,
+    "durationMin": 33,
+    "distanceKm": 6.5,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 24,
+   "next": {
+    "earningsCents": 892,
+    "durationMin": 44,
+    "distanceKm": null,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 0,
+   "next": {
+    "earningsCents": 989,
+    "durationMin": 15,
+    "distanceKm": 13.900000000000006,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 13,
+   "next": {
+    "earningsCents": 1086,
+    "durationMin": 26,
+    "distanceKm": 17.599999999999994,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 26,
+   "next": {
+    "earningsCents": 1183,
+    "durationMin": 37,
+    "distanceKm": 21.30000000000001,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 2,
+   "next": {
+    "earningsCents": 1280,
+    "durationMin": 8,
+    "distanceKm": 25,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 15,
+   "next": {
+    "earningsCents": 1377,
+    "durationMin": 19,
+    "distanceKm": 3.700000000000017,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 28,
+   "next": {
+    "earningsCents": 1474,
+    "durationMin": 30,
+    "distanceKm": null,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 4,
+   "next": {
+    "earningsCents": 1571,
+    "durationMin": 41,
+    "distanceKm": 11.099999999999994,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 17,
+   "next": {
+    "earningsCents": 1668,
+    "durationMin": 12,
+    "distanceKm": 14.800000000000011,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "fim-de-semana",
+   "season": "verao",
+   "waitMin": 30,
+   "next": {
+    "earningsCents": 1765,
+    "durationMin": 23,
+    "distanceKm": 18.5,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 6,
+   "next": {
+    "earningsCents": 1862,
+    "durationMin": 34,
+    "distanceKm": 22.200000000000017,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 19,
+   "next": {
+    "earningsCents": 459,
+    "durationMin": 45,
+    "distanceKm": 25.900000000000006,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 32,
+   "next": {
+    "earningsCents": 556,
+    "durationMin": 16,
+    "distanceKm": null,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 8,
+   "next": {
+    "earningsCents": 653,
+    "durationMin": 27,
+    "distanceKm": 8.300000000000011,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 21,
+   "next": {
+    "earningsCents": 750,
+    "durationMin": 38,
+    "distanceKm": 12,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 34,
+   "next": {
+    "earningsCents": 847,
+    "durationMin": 9,
+    "distanceKm": 15.700000000000017,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 10,
+   "next": {
+    "earningsCents": 944,
+    "durationMin": 20,
+    "distanceKm": 19.400000000000006,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 23,
+   "next": {
+    "earningsCents": 1041,
+    "durationMin": 31,
+    "distanceKm": 23.100000000000023,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 36,
+   "next": {
+    "earningsCents": 1138,
+    "durationMin": 42,
+    "distanceKm": null,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "verao",
+   "waitMin": 12,
+   "next": {
+    "earningsCents": 1235,
+    "durationMin": 13,
+    "distanceKm": 5.5,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "1000",
+   "zoneLabel": "Lisboa",
+   "band": "manha",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 25,
+   "next": {
+    "earningsCents": 1332,
+    "durationMin": 24,
+    "distanceKm": 9.200000000000017,
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "1600",
+   "zoneLabel": "Lisboa",
+   "band": "almoco",
+   "day": "fim-de-semana",
+   "season": "escolar",
+   "waitMin": 1,
+   "next": {
+    "earningsCents": 1429,
+    "durationMin": 35,
+    "distanceKm": 12.900000000000006,
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "platform": "uber"
+   }
+  },
+  {
+   "zone": "2700",
+   "zoneLabel": "Amadora",
+   "band": "tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 14,
+   "next": {
+    "earningsCents": 1526,
+    "durationMin": 46,
+    "distanceKm": 16.600000000000023,
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "platform": "bolt"
+   }
+  },
+  {
+   "zone": "2710",
+   "zoneLabel": "Sintra",
+   "band": "final-tarde",
+   "day": "util",
+   "season": "escolar",
+   "waitMin": 27,
+   "next": {
+    "earningsCents": 1623,
+    "durationMin": 17,
+    "distanceKm": 20.30000000000001,
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "platform": "uber"
+   }
+  }
+ ],
+ "forecasts": [
+  {
+   "start": {
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar"
+   },
+   "upfront": {
+    "cents": 0,
+    "minutes": 0
+   },
+   "opts": {},
+   "expected": {
+    "runs": 2000,
+    "p25": 2087,
+    "p50": 2811,
+    "p75": 3517,
+    "km50": 45.5,
+    "net50": 2811,
+    "pNextWithin10": 0.339,
+    "evidence": {
+     "level": "zona",
+     "samples": 15
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "2710",
+    "zoneLabel": "Sintra",
+    "band": "tarde",
+    "day": "fim-de-semana",
+    "season": "verao"
+   },
+   "upfront": {
+    "cents": 1200,
+    "minutes": 35,
+    "km": 22
+   },
+   "opts": {
+    "costPerKmCents": 10
+   },
+   "expected": {
+    "runs": 2000,
+    "p25": 2773,
+    "p50": 3172,
+    "p75": 3987,
+    "km50": 56.4,
+    "net50": 2666,
+    "pNextWithin10": 0.315,
+    "evidence": {
+     "level": "zona",
+     "samples": 15
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "9999",
+    "zoneLabel": "Faro",
+    "band": "almoco",
+    "day": "util",
+    "season": "escolar"
+   },
+   "upfront": {
+    "cents": 500,
+    "minutes": 10
+   },
+   "opts": {
+    "runs": 500,
+    "seed": 7,
+    "horizonMin": 90
+   },
+   "expected": {
+    "runs": 500,
+    "p25": 1638,
+    "p50": 2190,
+    "p75": 2831,
+    "km50": 25.1,
+    "net50": 2190,
+    "pNextWithin10": 0.312,
+    "evidence": {
+     "level": "geral",
+     "samples": 60
+    }
+   }
+  }
+ ],
+ "advices": [
+  {
+   "offer": {
+    "earningsCents": 900,
+    "pickupMin": 4,
+    "tripMin": 18,
+    "pickupKm": 1.2,
+    "tripKm": 9,
+    "destination": {
+     "zone": "2700",
+     "zoneLabel": "Amadora",
+     "band": "tarde",
+     "day": "util",
+     "season": "escolar"
+    }
+   },
+   "current": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "tarde",
+    "day": "util",
+    "season": "escolar"
+   },
+   "opts": {
+    "costPerKmCents": 10
+   },
+   "expected": {
+    "light": "verde",
+    "accept": {
+     "runs": 2000,
+     "p25": 2614,
+     "p50": 2997,
+     "p75": 3647,
+     "km50": 39.1,
+     "net50": 2651,
+     "pNextWithin10": 0.2285,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 2214,
+     "p50": 2583,
+     "p75": 3199,
+     "km50": 36.3,
+     "net50": 2273,
+     "pNextWithin10": 0.3555,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    }
+   }
+  },
+  {
+   "offer": {
+    "earningsCents": 1600,
+    "pickupMin": 6,
+    "tripMin": 40,
+    "tripKm": 30,
+    "destination": {
+     "zone": "2710",
+     "zoneLabel": "Sintra",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar"
+    }
+   },
+   "current": {
+    "zone": "1000",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar"
+   },
+   "opts": {
+    "costPerKmCents": 25
+   },
+   "expected": {
+    "light": "amarelo",
+    "accept": {
+     "runs": 2000,
+     "p25": 2598,
+     "p50": 3183,
+     "p75": 3855,
+     "km50": 57.4,
+     "net50": 1809,
+     "pNextWithin10": 0.2545,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 2087,
+     "p50": 2811,
+     "p75": 3517,
+     "km50": 45.5,
+     "net50": 1621,
+     "pNextWithin10": 0.339,
+     "evidence": {
+      "level": "zona",
+      "samples": 15
+     }
+    }
+   }
+  }
+ ],
+ "addresses": [
+  {
+   "address": "R. Xavier de Araújo, 1600-226 Lisboa, Portugal",
+   "expected": {
+    "cp4": "1600",
+    "label": "Lisboa",
+    "locality": "Lisboa"
+   }
+  },
+  {
+   "address": "Av Sintra, Casal de Cambra 2605-871, Portugal",
+   "expected": {
+    "cp4": "2605",
+    "label": "Sintra",
+    "locality": "Casal de Cambra"
+   }
+  },
+  {
+   "address": "Avenida de Brasília, 1350 Lisbon, PRT",
+   "expected": {
+    "cp4": "1350",
+    "label": "Lisboa",
+    "locality": "Lisboa"
+   }
+  },
+  {
+   "address": "Rua Romulo de Carvalho, Queluz, Portugal",
+   "expected": {
+    "cp4": "nome:Queluz",
+    "label": "Sintra",
+    "locality": "Queluz"
+   }
+  },
+  {
+   "address": "Rua Z, 2775-001 Carcavelos, PT",
+   "expected": {
+    "cp4": "2775",
+    "label": "Cascais",
+    "locality": "Carcavelos"
+   }
+  },
+  {
+   "address": "Terminal 1, Aeroporto de Lisboa (LIS), 1700-111 Lisboa, PT",
+   "expected": {
+    "cp4": "1700",
+    "label": "Lisboa",
+    "locality": "Lisboa"
+   }
+  },
+  {
+   "address": "Lisbon, Portugal",
+   "expected": null
+  },
+  {
+   "address": "Rua Romulo de Carvalho, Queluz, Португалија",
+   "expected": {
+    "cp4": "nome:Queluz",
+    "label": "Sintra",
+    "locality": "Queluz"
+   }
+  }
+ ]
+}

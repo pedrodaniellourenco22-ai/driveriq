@@ -1,0 +1,101 @@
+package pt.driveriq.advisor
+
+import android.accessibilityservice.AccessibilityService
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+
+/**
+ * Reads (never touches) the Uber Driver and Bolt Driver screens. When an offer appears it
+ * computes the advice and shows the card. It performs no actions: no taps, no gestures.
+ */
+class OfferReaderService : AccessibilityService() {
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var worker: Handler
+    private lateinit var card: AdviceCard
+    private var lastSignature: String? = null
+    private var lastCaptureKey: String? = null
+    private var pendingPackage: String? = null
+    private val scan = Runnable { scanNow() }
+    private val dismissIfGone = Runnable { if (lastSignature == null) card.dismiss() }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+        worker = Handler(HandlerThread("driveriq-advisor").apply { start() }.looper)
+        card = AdviceCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        worker.post { Engine.model(this) } // load the model early
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg !in PLATFORMS) return
+        pendingPackage = pkg
+        // Screens change in bursts: read once things settle.
+        main.removeCallbacks(scan)
+        main.postDelayed(scan, 300)
+    }
+
+    private fun scanNow() {
+        val pkg = pendingPackage ?: return
+        val platform = PLATFORMS[pkg] ?: return
+        val texts = mutableListOf<String>()
+        try {
+            val roots = windows.mapNotNull { it.root }.filter { it.packageName?.toString() == pkg }.ifEmpty { listOfNotNull(rootInActiveWindow) }
+            for (r in roots) collect(r, texts, 0)
+        } catch (_: Exception) {
+            return
+        }
+        val parsed = OfferParser.parse(platform, texts)
+        val prefs = Prefs(this)
+        if (prefs.captureMode) {
+            // Save screens that look like offers (an amount and a time/distance), once each.
+            val key = texts.joinToString("|")
+            val interesting = parsed != null || texts.any { it.contains('€') } && texts.any { Regex("""\d\s?min""").containsMatchIn(it) }
+            if (interesting && key != lastCaptureKey) {
+                lastCaptureKey = key
+                worker.post { Engine.saveCapture(this, platform, texts, parsed) }
+            }
+        }
+        if (parsed == null) {
+            // The offer left the screen (accepted, declined or expired): hide the card soon after.
+            if (lastSignature != null) main.postDelayed(dismissIfGone, 2000)
+            lastSignature = null
+            return
+        }
+        main.removeCallbacks(dismissIfGone)
+        if (parsed.signature == lastSignature) return
+        lastSignature = parsed.signature
+        if (!prefs.overlayEnabled) return
+        worker.post {
+            val view = Engine.advise(this, parsed) ?: return@post
+            card.show(view)
+        }
+    }
+
+    private fun collect(node: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {
+        if (depth > 40) return
+        node.text?.toString()?.takeIf { it.isNotBlank() }?.let { out += it }
+        node.contentDescription?.toString()?.takeIf { it.isNotBlank() && it != node.text?.toString() }?.let { out += it }
+        for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, out, depth + 1) }
+    }
+
+    /** Shows a card for a test offer (from the app's test screen). */
+    fun showTest(view: AdviceView) = card.show(view)
+
+    override fun onInterrupt() {}
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        if (::card.isInitialized) card.dismiss()
+        super.onDestroy()
+    }
+
+    companion object {
+        val PLATFORMS = mapOf("com.ubercab.driver" to "uber", "ee.mtakso.driver" to "bolt")
+        @Volatile var instance: OfferReaderService? = null
+    }
+}

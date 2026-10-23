@@ -1,0 +1,58 @@
+// Writes reference results of the TypeScript advisor on a fictional history, so the
+// Android (Kotlin) copy can be checked to give exactly the same numbers.
+// Usage: npx tsx scripts/advisor-golden.ts android/app/src/test/resources/advisor-golden.json
+
+import { writeFileSync } from 'node:fs';
+import { adviseOffer, forecast, type Situation } from '@/domain/advisor/simulate';
+import type { AfterDropoff } from '@/domain/advisor/history';
+import { zoneFromAddress } from '@/domain/advisor/zones';
+
+const out = process.argv[2] ?? 'android/app/src/test/resources/advisor-golden.json';
+
+function drop(i: number): AfterDropoff {
+  const zones = [
+    ['1000', 'Lisboa'],
+    ['1600', 'Lisboa'],
+    ['2700', 'Amadora'],
+    ['2710', 'Sintra'],
+  ] as const;
+  const [zone, zoneLabel] = zones[i % 4];
+  const [nz, nl] = zones[(i * 7 + 3) % 4];
+  return {
+    zone,
+    zoneLabel,
+    band: (['manha', 'almoco', 'tarde', 'final-tarde'] as const)[i % 4],
+    day: i % 3 ? 'util' : 'fim-de-semana',
+    season: i % 5 ? 'escolar' : 'verao',
+    waitMin: (i * 13) % 37,
+    next: { earningsCents: 400 + ((i * 97) % 1500), durationMin: 8 + ((i * 11) % 40), distanceKm: i % 6 ? 2 + ((i * 3.7) % 25) : null, zone: nz, zoneLabel: nl, platform: i % 2 ? 'uber' : 'bolt' },
+  };
+}
+const history = Array.from({ length: 60 }, (_, i) => drop(i));
+
+const sit = (zone: string, zoneLabel: string, band: Situation['band'], day: Situation['day'] = 'util', season: Situation['season'] = 'escolar'): Situation => ({ zone, zoneLabel, band, day, season });
+
+const forecasts = [
+  { start: sit('1000', 'Lisboa', 'manha'), upfront: { cents: 0, minutes: 0 }, opts: {} },
+  { start: sit('2710', 'Sintra', 'tarde', 'fim-de-semana', 'verao'), upfront: { cents: 1200, minutes: 35, km: 22 }, opts: { costPerKmCents: 10 } },
+  { start: sit('9999', 'Faro', 'almoco'), upfront: { cents: 500, minutes: 10 }, opts: { runs: 500, seed: 7, horizonMin: 90 } },
+].map((c) => ({ ...c, expected: forecast(history, c.start, c.upfront, c.opts) }));
+
+const advices = [
+  { offer: { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: sit('2700', 'Amadora', 'tarde') }, current: sit('1600', 'Lisboa', 'tarde'), opts: { costPerKmCents: 10 } },
+  { offer: { earningsCents: 1600, pickupMin: 6, tripMin: 40, tripKm: 30, destination: sit('2710', 'Sintra', 'manha') }, current: sit('1000', 'Lisboa', 'manha'), opts: { costPerKmCents: 25 } },
+].map((c) => ({ ...c, expected: adviseOffer(history, c.offer, c.current, c.opts) }));
+
+const addresses = [
+  'R. Xavier de Araújo, 1600-226 Lisboa, Portugal',
+  'Av Sintra, Casal de Cambra 2605-871, Portugal',
+  'Avenida de Brasília, 1350 Lisbon, PRT',
+  'Rua Romulo de Carvalho, Queluz, Portugal',
+  'Rua Z, 2775-001 Carcavelos, PT',
+  'Terminal 1, Aeroporto de Lisboa (LIS), 1700-111 Lisboa, PT',
+  'Lisbon, Portugal',
+  'Rua Romulo de Carvalho, Queluz, Португалија',
+].map((a) => ({ address: a, expected: zoneFromAddress(a) }));
+
+writeFileSync(out, JSON.stringify({ history, forecasts, advices, addresses }, null, 1));
+console.log(`golden → ${out}`);

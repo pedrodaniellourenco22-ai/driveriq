@@ -1,0 +1,94 @@
+package pt.driveriq.advisor
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The Kotlin advisor must give exactly the numbers of the TypeScript one (app/scripts/advisor-golden.ts). */
+class AdvisorGoldenTest {
+    private val golden = JSONObject(javaClass.classLoader!!.getResource("advisor-golden.json")!!.readText())
+    private val history = golden.getJSONArray("history").let { a -> (0 until a.length()).map { AdvisorModel.afterFromObject(a.getJSONObject(it)) } }
+
+    private fun sit(o: JSONObject) = Situation(o.getString("zone"), o.getString("zoneLabel"), o.getString("band"), o.getString("day"), o.getString("season"))
+
+    private fun opts(o: JSONObject) = SimOptions(
+        horizonMin = o.optDouble("horizonMin", 120.0),
+        runs = o.optInt("runs", 2000),
+        seed = o.optInt("seed", 1),
+        minSamples = o.optInt("minSamples", 5),
+        costPerKmCents = o.optDouble("costPerKmCents", 0.0),
+        emptyKmPerTrip = o.optDouble("emptyKmPerTrip", 1.9),
+    )
+
+    private fun check(expected: JSONObject, actual: Forecast, what: String) {
+        assertEquals("$what runs", expected.getInt("runs"), actual.runs)
+        assertEquals("$what p25", expected.getLong("p25"), actual.p25)
+        assertEquals("$what p50", expected.getLong("p50"), actual.p50)
+        assertEquals("$what p75", expected.getLong("p75"), actual.p75)
+        assertEquals("$what km50", expected.getDouble("km50"), actual.km50, 1e-9)
+        assertEquals("$what net50", expected.getLong("net50"), actual.net50)
+        assertEquals("$what pNextWithin10", expected.getDouble("pNextWithin10"), actual.pNextWithin10, 1e-12)
+        val ev = expected.getJSONObject("evidence")
+        assertEquals("$what level", ev.getString("level"), actual.evidence.level)
+        assertEquals("$what samples", ev.getInt("samples"), actual.evidence.samples)
+    }
+
+    @Test
+    fun forecastsMatchTypeScript() {
+        val cases = golden.getJSONArray("forecasts")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val up = c.getJSONObject("upfront")
+            val f = Advisor.forecast(history, sit(c.getJSONObject("start")), up.getDouble("cents"), up.getDouble("minutes"), up.optDouble("km", 0.0), opts(c.getJSONObject("opts")))
+            check(c.getJSONObject("expected"), f, "forecast $i")
+        }
+    }
+
+    @Test
+    fun adviceMatchesTypeScript() {
+        val cases = golden.getJSONArray("advices")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val o = c.getJSONObject("offer")
+            val offer = Offer(
+                earningsCents = o.getInt("earningsCents"),
+                pickupMin = o.getDouble("pickupMin"),
+                tripMin = o.getDouble("tripMin"),
+                destination = sit(o.getJSONObject("destination")),
+                pickupKm = if (o.has("pickupKm")) o.getDouble("pickupKm") else null,
+                tripKm = if (o.has("tripKm")) o.getDouble("tripKm") else null,
+            )
+            val a = Advisor.adviseOffer(history, offer, sit(c.getJSONObject("current")), opts(c.getJSONObject("opts")))
+            val e = c.getJSONObject("expected")
+            assertEquals("advice $i light", e.getString("light"), a.light)
+            check(e.getJSONObject("accept"), a.accept, "advice $i accept")
+            check(e.getJSONObject("decline"), a.decline, "advice $i decline")
+        }
+    }
+
+    @Test
+    fun zonesMatchTypeScript() {
+        val zones = Zones(
+            ZoneTables(
+                cp4Ranges = listOf(
+                    Triple(1495, 1499, "Oeiras"), Triple(1675, 1689, "Odivelas"), Triple(1885, 1886, "Loures"), Triple(1000, 1999, "Lisboa"),
+                    Triple(2605, 2605, "Sintra"), Triple(2750, 2759, "Cascais"), Triple(2770, 2779, "Oeiras"),
+                ),
+                overrides = mapOf("2775" to "Cascais"),
+                nameAliases = mapOf("queluz" to "Sintra", "lisboa" to "Lisboa"),
+            ),
+        )
+        val cases = golden.getJSONArray("addresses")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val z = zones.fromAddress(c.getString("address"))
+            if (c.isNull("expected")) {
+                assertNull(c.getString("address"), z)
+                continue
+            }
+            val e = c.getJSONObject("expected")
+            assertEquals(c.getString("address"), Zone(e.getString("cp4"), e.getString("label"), e.getString("locality")), z)
+        }
+    }
+}

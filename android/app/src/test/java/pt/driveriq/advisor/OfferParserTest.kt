@@ -1,0 +1,51 @@
+package pt.driveriq.advisor
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+// Offer screens below are plausible examples, not captured ones: replace them with real
+// captures (capture mode) as soon as they exist.
+class OfferParserTest {
+    @Test
+    fun readsAnUberStyleOffer() {
+        val o = OfferParser.parse(
+            "uber",
+            listOf("Comfort", "7,85 €", "★ 4,92", "4 min (1.3 km) de distância", "Rua do Ouro, 1100-060 Lisboa", "Viagem de 15 min (8.2 km)", "Rua Alfredo Keil, 2620-001 Odivelas", "Aceitar"),
+        )!!
+        assertEquals(785, o.earningsCents)
+        assertEquals(4.0, o.pickupMin!!, 0.0)
+        assertEquals(1.3, o.pickupKm!!, 0.0)
+        assertEquals(15.0, o.tripMin!!, 0.0)
+        assertEquals(8.2, o.tripKm!!, 0.0)
+        assertEquals("Rua do Ouro, 1100-060 Lisboa", o.pickupAddress)
+        assertEquals("Rua Alfredo Keil, 2620-001 Odivelas", o.destinationAddress)
+    }
+
+    @Test
+    fun readsABoltStyleOfferWithKmBeforeMinutes() {
+        val o = OfferParser.parse(
+            "bolt",
+            listOf("€9.80", "1,2 km · 4 min", "Av. da República, Lisboa", "12 km · 22 min", "Rua das Flores, 2710-100 Sintra", "Aceitar pedido"),
+        )!!
+        assertEquals(980, o.earningsCents)
+        assertEquals(4.0, o.pickupMin!!, 0.0)
+        assertEquals(12.0, o.tripKm!!, 0.0)
+        assertEquals(22.0, o.tripMin!!, 0.0)
+        assertEquals("Rua das Flores, 2710-100 Sintra", o.destinationAddress)
+    }
+
+    @Test
+    fun readsHoursInLongTrips() {
+        val o = OfferParser.parse("uber", listOf("23,40 €", "6 min (2.0 km)", "1 h 5 min (41.5 km)", "Aceitar"))!!
+        assertEquals(65.0, o.tripMin!!, 0.0)
+        assertEquals(41.5, o.tripKm!!, 0.0)
+    }
+
+    @Test
+    fun ignoresRatesTipsAndScreensWithoutAnOffer() {
+        assertNull(OfferParser.parse("uber", listOf("Ganhos de hoje", "54,20 €", "Ficar online")))
+        val o = OfferParser.parse("uber", listOf("1,05 €/km", "Gratificação 2,00 €", "6,10 €", "5 min (2 km)", "Viagem 12 min (6 km)"))!!
+        assertEquals(610, o.earningsCents)
+    }
+}

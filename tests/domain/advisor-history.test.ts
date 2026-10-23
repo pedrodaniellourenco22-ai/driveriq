@@ -34,6 +34,8 @@ describe('zoneFromAddress', () => {
   it('normalises foreign spellings of Lisboa and returns null without enough information', () => {
     expect(zoneFromAddress('Rua Actor Taborda, 1000-007 Lisbonne, PRT')?.label).toBe('Lisboa');
     expect(zoneFromAddress('Lisbon, Portugal')).toBeNull();
+    expect(zoneFromAddress('Rua Romulo de Carvalho, Queluz, Португалија')?.label).toBe('Sintra');
+    expect(zoneFromAddress('Av. da Liberdade, Lisboa, Portogallo')?.label).toBe('Lisboa');
     expect(zoneFromAddress(null)).toBeNull();
   });
 });

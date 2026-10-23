@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DriverIQ</string>
+    <string name="service_name">DriverIQ — leitura das propostas</string>
+    <string name="service_description">Lê o texto das propostas da Uber Driver e da Bolt Driver para mostrar se a viagem compensa. Só lê o ecrã: não toca em nada, não aceita nem recusa viagens. Os dados ficam no telemóvel.</string>
+</resources>
