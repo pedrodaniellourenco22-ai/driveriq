@@ -25,7 +25,8 @@ import kotlin.math.roundToInt
  * at the bottom); a tap hides it.
  */
 class AdviceCard(private val context: Context, private val windowType: Int) {
-    private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    // Only needed to show the card over other apps (not to build it, e.g. for the in-app preview).
+    private val wm by lazy { context.getSystemService(Context.WINDOW_SERVICE) as WindowManager }
     private val handler = Handler(Looper.getMainLooper())
     private var view: View? = null
     private val hide = Runnable { dismiss() }

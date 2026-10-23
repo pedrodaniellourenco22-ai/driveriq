@@ -7,3 +7,4 @@ local.properties
 advisor-model.json
 captures/
 build-log.txt
+app/src/test/snapshots/
