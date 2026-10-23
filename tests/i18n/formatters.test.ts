@@ -10,6 +10,11 @@ describe('pt-PT formatters', () => {
     expect(plain(formatMoney(5))).toBe('0,05 €');
   });
 
+  it('groups thousands from four digits (1 234,56 €), unlike the pt-PT default', () => {
+    expect(plain(formatMoney(158124))).toBe('1 581,24 €');
+    expect(plain(formatDistance(1_459_600))).toBe('1 459,6 km');
+  });
+
   it('shows an em dash for unknown values, never €0', () => {
     expect(formatMoney(null)).toBe('—');
     expect(formatMoney(undefined)).toBe('—');

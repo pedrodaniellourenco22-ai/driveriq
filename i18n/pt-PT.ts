@@ -115,6 +115,8 @@ export function formatMoney(cents: number | null | undefined): string {
     currency: 'EUR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
+    // pt-PT only groups from 5 digits by default; the product shows 1 234,56 € consistently.
+    useGrouping: 'always',
   });
 }
 
@@ -122,7 +124,7 @@ export function formatDistance(metres: number | null | undefined): string {
   if (metres == null) return '—';
   if (metres < 1000) return `${metres} m`;
   const km = metres / 1000;
-  return `${km.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  return `${km.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' })} km`;
 }
 
 export function formatDate(date: Date | string | null | undefined): string {
@@ -152,5 +154,5 @@ export function formatDuration(seconds: number | null | undefined): string {
 
 export function formatNumber(n: number | null | undefined, decimals = 1): string {
   if (n == null) return '—';
-  return n.toLocaleString('pt-PT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return n.toLocaleString('pt-PT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' });
 }
