@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { adviseOffer, forecast, type Situation } from '@/domain/advisor/simulate';
+import type { AfterDropoff } from '@/domain/advisor/history';
+
+// Fictional history: "Centro" is busy (short waits, good trips), "Periferia" is slow.
+function drop(zone: 'centro' | 'periferia', waitMin: number, nextCents: number, nextZone: 'centro' | 'periferia'): AfterDropoff {
+  const meta = { centro: ['1000', 'Lisboa'], periferia: ['2700', 'Amadora'] } as const;
+  return {
+    zone: meta[zone][0],
+    zoneLabel: meta[zone][1],
+    band: 'tarde',
+    day: 'util',
+    season: 'escolar',
+    waitMin,
+    next: { earningsCents: nextCents, durationMin: 20, zone: meta[nextZone][0], zoneLabel: meta[nextZone][1], platform: 'uber' },
+  };
+}
+
+const history: AfterDropoff[] = [
+  ...Array.from({ length: 10 }, (_, i) => drop('centro', 3 + (i % 4), 1000, 'centro')),
+  ...Array.from({ length: 10 }, (_, i) => drop('periferia', 30 + (i % 5) * 5, 600, i % 2 ? 'centro' : 'periferia')),
+];
+
+const at = (zone: 'centro' | 'periferia'): Situation => ({
+  zone: zone === 'centro' ? '1000' : '2700',
+  zoneLabel: zone === 'centro' ? 'Lisboa' : 'Amadora',
+  band: 'tarde',
+  day: 'util',
+  season: 'escolar',
+});
+
+describe('forecast', () => {
+  it('is reproducible with the same seed', () => {
+    expect(forecast(history, at('centro'))).toEqual(forecast(history, at('centro')));
+  });
+
+  it('expects more over 2 hours from a busy zone than from a slow one', () => {
+    const busy = forecast(history, at('centro'));
+    const slow = forecast(history, at('periferia'));
+    expect(busy.p50).toBeGreaterThan(slow.p50);
+    expect(busy.pNextWithin10).toBe(1);
+    expect(slow.pNextWithin10).toBe(0);
+    expect(busy.p25).toBeLessThanOrEqual(busy.p50);
+    expect(busy.p50).toBeLessThanOrEqual(busy.p75);
+  });
+
+  it('reports the evidence used and falls back from zone to locality to general', () => {
+    expect(forecast(history, at('centro')).evidence).toEqual({ level: 'zona', samples: 10 });
+    const unknownZoneSameCity = { ...at('centro'), zone: '1100' };
+    expect(forecast(history, unknownZoneSameCity).evidence.level).toBe('localidade');
+    const nowhere = { ...at('centro'), zone: '9999', zoneLabel: 'Faro' };
+    expect(forecast(history, nowhere).evidence.level).toBe('geral');
+  });
+
+  it('says "sem dados" when there is not enough history at all', () => {
+    expect(forecast(history.slice(0, 3), at('centro')).evidence.level).toBe('sem-dados');
+  });
+
+  it('counts the offered trip as upfront earnings and time', () => {
+    const f = forecast(history, at('centro'), { cents: 5000, minutes: 115 }, { horizonMin: 120 });
+    // Only 5 minutes left after the trip: at most a short wait and part of one more trip.
+    expect(f.p50).toBeGreaterThanOrEqual(5000);
+    expect(f.p50).toBeLessThan(5000 + 1000);
+  });
+});
+
+describe('adviseOffer', () => {
+  it('is green for a trip into the busy zone and red for a cheap trip into the slow zone', () => {
+    const intoBusy = adviseOffer(history, { earningsCents: 800, pickupMin: 5, tripMin: 15, destination: at('centro') }, at('periferia'));
+    expect(intoBusy.light).toBe('verde');
+    const intoSlow = adviseOffer(history, { earningsCents: 400, pickupMin: 5, tripMin: 25, destination: at('periferia') }, at('centro'));
+    expect(intoSlow.light).toBe('vermelho');
+  });
+
+  it('refuses to advise without data', () => {
+    const r = adviseOffer([], { earningsCents: 800, pickupMin: 5, tripMin: 15, destination: at('centro') }, at('centro'));
+    expect(r.light).toBe('sem-dados');
+  });
+});

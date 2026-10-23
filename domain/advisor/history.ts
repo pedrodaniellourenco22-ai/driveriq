@@ -24,7 +24,13 @@ export type AfterDropoff = {
   season: Season;
   /** Minutes from this drop-off until the next trip started. */
   waitMin: number;
-  next: { earningsCents: number; durationMin: number; zone: string | null; platform: HistoryTrip['platform'] };
+  next: {
+    earningsCents: number;
+    durationMin: number;
+    zone: string | null;
+    zoneLabel: string | null;
+    platform: HistoryTrip['platform'];
+  };
 };
 
 const LISBON = 'Europe/Lisbon';
@@ -60,6 +66,7 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60): AfterDropof
     const waitMin = Math.max(0, (n.start.getTime() - t.end.getTime()) / 60000);
     if (waitMin > maxGapMin) continue;
     const p = lisbonParts(t.end);
+    const nextZone = zoneFromAddress(n.dropoff);
     out.push({
       zone: zone.cp4,
       zoneLabel: zone.label,
@@ -70,7 +77,8 @@ export function afterDropoffs(trips: HistoryTrip[], maxGapMin = 60): AfterDropof
       next: {
         earningsCents: n.earningsCents,
         durationMin: Math.round((n.end.getTime() - n.start.getTime()) / 60000),
-        zone: zoneFromAddress(n.dropoff)?.cp4 ?? null,
+        zone: nextZone?.cp4 ?? null,
+        zoneLabel: nextZone?.label ?? null,
         platform: n.platform,
       },
     });
@@ -94,18 +102,26 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Aggregates drop-offs by zone (optionally filtered), most frequent first. */
-export function statsByZone(items: AfterDropoff[], filter: (a: AfterDropoff) => boolean = () => true): ZoneStats[] {
+/**
+ * Aggregates drop-offs by zone, most frequent first. `level` picks the grouping:
+ * 'cp4' (postal-code area) or 'locality' (Lisboa, Amadora…), which pools more samples.
+ */
+export function statsByZone(
+  items: AfterDropoff[],
+  filter: (a: AfterDropoff) => boolean = () => true,
+  level: 'cp4' | 'locality' = 'cp4',
+): ZoneStats[] {
+  const key = (a: AfterDropoff) => (level === 'cp4' ? a.zone : a.zoneLabel);
   const groups = new Map<string, AfterDropoff[]>();
-  for (const a of items.filter(filter)) groups.set(a.zone, [...(groups.get(a.zone) ?? []), a]);
+  for (const a of items.filter(filter)) groups.set(key(a), [...(groups.get(key(a)) ?? []), a]);
   return [...groups.entries()]
     .map(([zone, list]) => ({
       zone,
       zoneLabel: list[0].zoneLabel,
       samples: list.length,
-      medianWaitMin: median(list.map((a) => a.waitMin)),
+      medianWaitMin: Math.round(median(list.map((a) => a.waitMin)) * 10) / 10,
       shareWithin10Min: list.filter((a) => a.waitMin <= 10).length / list.length,
-      medianNextEarningsCents: median(list.map((a) => a.next.earningsCents)),
+      medianNextEarningsCents: Math.round(median(list.map((a) => a.next.earningsCents))),
     }))
     .sort((a, b) => b.samples - a.samples);
 }
