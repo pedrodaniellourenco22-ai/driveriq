@@ -1,31 +1,52 @@
-// Zones from Portuguese addresses. A zone is the 4-digit postal-code prefix
-// (CP4), which is stable and fine enough for waiting-time statistics, plus a
-// readable locality label. Pure functions, no network.
+// Zones from Portuguese addresses. `cp4` is the fine zone (4-digit postal-code
+// prefix, or the locality name when there is no code); `label` is the coarse
+// zone (municipality when it can be derived) used to pool samples; `locality`
+// is the place name as written. Pure functions, no network.
 
-export type Zone = { cp4: string; label: string };
+import { concelhoFromCp4, concelhoFromName } from './concelhos';
 
-const CP_RE = /\b(\d{4})-\d{3}\b/;
+export type Zone = { cp4: string; label: string; locality: string };
+
+const CP_FULL = /\b(\d{4})-\d{3}\b/;
+const CP_SHORT = /\b(\d{4})\s+([A-Za-zÀ-ÿ][^,]*)/; // "1350 Lisbon"
+const COUNTRY = /^(PT|PRT|Portugal)$/i;
+
+function normaliseLocality(s: string): string {
+  return s.replace(/^(Lisbonne|Lisbon|Lissabon)$/i, 'Lisboa').trim();
+}
 
 /**
  * Extracts the zone from addresses such as
- * "R. Xavier de Araújo, 1600-226 Lisboa, Portugal" or "Av Sintra, Casal de Cambra 2605-871, Portugal".
- * Returns null when there is no postal code.
+ * "R. Xavier de Araújo, 1600-226 Lisboa, Portugal", "Av Sintra, Casal de Cambra 2605-871, Portugal",
+ * "Avenida de Brasília, 1350 Lisbon, PRT" or "Rua Romulo de Carvalho, Queluz, Portugal".
  */
 export function zoneFromAddress(address: string | null | undefined): Zone | null {
   if (!address) return null;
-  const m = CP_RE.exec(address);
-  if (!m) return null;
-  const cp4 = m[1];
-  // Locality: the words right after the postal code, or right before it.
-  const after = address.slice(m.index + m[0].length).split(',')[0].trim();
-  const beforeParts = address.slice(0, m.index).split(',');
-  const before = beforeParts[beforeParts.length - 1].trim();
-  const label = (after && !/^(PT|PRT|Portugal)$/i.test(after) ? after : before) || cp4;
-  return { cp4, label: normaliseLocality(label) };
-}
+  const parts = address.split(',').map((p) => p.trim()).filter((p) => p && !COUNTRY.test(p));
 
-function normaliseLocality(s: string): string {
-  return s.replace(/^Lisbonne$/i, 'Lisboa').replace(/^Lisbon$/i, 'Lisboa');
+  let cp4: string | null = null;
+  let locality: string | null = null;
+  const full = CP_FULL.exec(address);
+  if (full) {
+    cp4 = full[1];
+    const after = address.slice(full.index + full[0].length).split(',')[0].trim();
+    const beforeParts = address.slice(0, full.index).split(',');
+    const before = beforeParts[beforeParts.length - 1].trim();
+    locality = after && !COUNTRY.test(after) ? after : before;
+  } else {
+    const short = parts.map((p) => CP_SHORT.exec(p)).find(Boolean);
+    if (short) {
+      cp4 = short[1];
+      locality = short[2];
+    } else if (parts.length >= 2) {
+      locality = parts[parts.length - 1]; // "…, Queluz, Portugal"
+    }
+  }
+  if (!locality && !cp4) return null;
+
+  const loc = normaliseLocality(locality || cp4 || '');
+  const concelho = (cp4 && concelhoFromCp4(cp4)) || concelhoFromName(loc);
+  return { cp4: cp4 ?? `nome:${loc}`, label: concelho ?? loc, locality: loc };
 }
 
 export type TimeBand = 'madrugada' | 'manha' | 'almoco' | 'tarde' | 'final-tarde' | 'noite';

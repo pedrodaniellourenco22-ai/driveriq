@@ -3,16 +3,28 @@ import { dayType, season, timeBand, zoneFromAddress } from '@/domain/advisor/zon
 import { afterDropoffs, statsByZone, type HistoryTrip } from '@/domain/advisor/history';
 
 describe('zoneFromAddress', () => {
-  it('reads the CP4 and the locality after the postal code (Uber style)', () => {
-    expect(zoneFromAddress('R. Xavier de Araújo, 1600-226 Lisboa, Portugal')).toEqual({ cp4: '1600', label: 'Lisboa' });
-    expect(zoneFromAddress('Rua do Bocage, 2815-686 Almada, PRT')).toEqual({ cp4: '2815', label: 'Almada' });
+  it('reads the CP4 and groups by municipality (Uber style)', () => {
+    expect(zoneFromAddress('R. Xavier de Araújo, 1600-226 Lisboa, Portugal')).toEqual({ cp4: '1600', label: 'Lisboa', locality: 'Lisboa' });
+    expect(zoneFromAddress('Rua do Bocage, 2815-686 Almada, PRT')).toEqual({ cp4: '2815', label: 'Almada', locality: 'Almada' });
   });
 
-  it('reads the locality before the postal code (Bolt style)', () => {
-    expect(zoneFromAddress('Av Sintra, Casal de Cambra 2605-871, Portugal')).toEqual({ cp4: '2605', label: 'Casal de Cambra' });
+  it('reads the locality before the postal code (Bolt style) and maps it to its municipality', () => {
+    expect(zoneFromAddress('Av Sintra, Casal de Cambra 2605-871, Portugal')).toEqual({ cp4: '2605', label: 'Sintra', locality: 'Casal de Cambra' });
   });
 
-  it('normalises foreign spellings of Lisboa and returns null without a postal code', () => {
+  it('groups small places by municipality using the postal code', () => {
+    expect(zoneFromAddress('Rua X, 2620-001 Olival Basto, PT')?.label).toBe('Odivelas');
+    expect(zoneFromAddress('Rua Y, 1495-001 Algés, PT')?.label).toBe('Oeiras');
+    expect(zoneFromAddress('Rua Z, 2775-001 Carcavelos, PT')?.label).toBe('Cascais');
+    expect(zoneFromAddress('Rua W, 2650-186 Amadora, PT')?.label).toBe('Amadora');
+  });
+
+  it('handles short codes and addresses without a code', () => {
+    expect(zoneFromAddress('Avenida de Brasília, 1350 Lisbon, PRT')).toEqual({ cp4: '1350', label: 'Lisboa', locality: 'Lisboa' });
+    expect(zoneFromAddress('Rua Romulo de Carvalho, Queluz, Portugal')).toEqual({ cp4: 'nome:Queluz', label: 'Sintra', locality: 'Queluz' });
+  });
+
+  it('normalises foreign spellings of Lisboa and returns null without enough information', () => {
     expect(zoneFromAddress('Rua Actor Taborda, 1000-007 Lisbonne, PRT')?.label).toBe('Lisboa');
     expect(zoneFromAddress('Lisbon, Portugal')).toBeNull();
     expect(zoneFromAddress(null)).toBeNull();
