@@ -49,6 +49,26 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val grayBg = Color.parseColor("#2A2E36")
         val purple = Color.parseColor("#A78BFA")
         val purpleBg = Color.parseColor("#2E2150")
+        // The flow of recent offers has its own colours, apart from the verdict: wait = blue, go = cyan.
+        val blue = Color.parseColor("#3B82F6")
+        val cyan = Color.parseColor("#22D3EE")
+    }
+
+    private fun flowColor(hint: String?) = if (hint == "esperar") C.blue else C.cyan
+
+    /** "⏸ Esperar" (blue) or "▶ Avançar" (cyan) next to the verdict, when the flow of offers suggests one. */
+    private fun flowPill(v: AdviceView, sp: Float): View? {
+        val hint = v.flow?.hint ?: return null
+        return text(if (hint == "esperar") "⏸ Esperar" else "▶ Avançar", sp, Color.WHITE.takeIf { hint == "esperar" } ?: Color.parseColor("#06222B"), bold = true).apply {
+            setPadding(dp(10), dp(2), dp(10), dp(2))
+            background = rounded(flowColor(hint), 999)
+        }
+    }
+
+    /** A small round badge on the dot: ⏸ blue or ▶ cyan. */
+    private fun flowBadge(hint: String, sizeDp: Int): View = text(if (hint == "esperar") "⏸" else "▶", sizeDp * 0.55f, if (hint == "esperar") Color.WHITE else Color.parseColor("#06222B"), bold = true).apply {
+        gravity = Gravity.CENTER
+        background = rounded(flowColor(hint), 999, Color.WHITE, 2)
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).roundToInt()
@@ -181,8 +201,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
             belowMin -> "Abaixo do mínimo" to C.red
-            v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.amber
-            v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.green
+            v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.blue
+            v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.cyan
             (v.flow?.traffic ?: 0.0) >= FlowMeter.SLOW_TRAFFIC -> FlowMeter.remark(v.flow)!! to C.amber
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
             v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
@@ -211,6 +231,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     setPadding(dp(10), dp(2), dp(10), dp(2))
                     background = rounded(accent, 999)
                 }, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
+                flowPill(v, 12f)?.let { addView(it, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(6) }) }
                 // A big trip is purple whatever the verdict: the verdict stays as words next to it.
                 if (v.big) addView(text(verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
                 addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
@@ -327,9 +348,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     addView(text("⚡ $title", 16f, C.text, bold = true))
-                    addView(text(label, 14f, C.card, bold = true).apply {
-                        setPadding(dp(12), dp(4), dp(12), dp(4))
-                        background = rounded(accent, 999)
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(text(label, 14f, C.card, bold = true).apply {
+                            setPadding(dp(12), dp(4), dp(12), dp(4))
+                            background = rounded(accent, 999)
+                        })
+                        flowPill(v, 14f)?.let { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) }) }
                     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
                     if (v.big) addView(text("Conselho: " + verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -526,7 +552,13 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val mine = v.offer.platform to (if (v.big) "roxo" else (v.verdict?.light ?: v.advice.light))
         val dots = listOfNotNull(mine, v.other?.let { it.platform to it.light }).sortedBy { it.first }
         val name = { p: String -> p.replaceFirstChar { it.uppercase() } }
-        if (dots.size == 1) return glowDot(dots[0].second, 64).apply { setOnClickListener { onTap() } }
+        val hint = v.flow?.hint
+        if (dots.size == 1) return android.widget.FrameLayout(context).apply {
+            addView(glowDot(dots[0].second, 64))
+            // The flow of offers as a second, smaller dot at the corner of the verdict dot.
+            if (hint != null) addView(flowBadge(hint, 40), android.widget.FrameLayout.LayoutParams(dp(40), dp(40), Gravity.BOTTOM or Gravity.END))
+            setOnClickListener { onTap() }
+        }
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -536,6 +568,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 addView(glowDot(light, 50), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (i > 0) leftMargin = dp(4) })
                 addView(text(name(platform), 20f, C.text, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = -dp(8) })
             }
+            if (hint != null) addView(flowBadge(hint, 34), LinearLayout.LayoutParams(dp(34), dp(34)).apply { leftMargin = dp(8) })
             setOnClickListener { onTap() }
         }
     }

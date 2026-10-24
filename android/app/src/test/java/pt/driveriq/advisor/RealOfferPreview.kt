@@ -201,9 +201,9 @@ class RealOfferPreview {
         })
     }
 
-    private fun screen(c: Case, expanded: Boolean, dot: Boolean): View {
+    private fun screen(c: Case, expanded: Boolean, dot: Boolean, flow: Flow? = null, compact: Boolean = false): View {
         val m = load()!!
-        val v = advise(m, OfferParser.parse(c.platform, c.texts)!!, c.at)
+        val v = advise(m, OfferParser.parse(c.platform, c.texts)!!, c.at).copy(flow = flow)
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
         return FrameLayout(ctx).apply {
@@ -216,11 +216,21 @@ class RealOfferPreview {
                 addView(TextView(ctx).apply { text = "(ecrã da ${c.platform.replaceFirstChar { it.uppercase() }} — botão Aceitar)"; setTextColor(Color.parseColor("#6B7280")); textSize = 13f })
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (190 * dp).toInt(), Gravity.BOTTOM))
             val card = AdviceCard(ctx, 0)
-            addView(if (dot) card.buildDot(v) {} else card.build(v, expanded) {}, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.TOP).apply {
+            addView(if (dot) card.buildDot(v) {} else if (compact) card.buildCompact(v) {} else card.build(v, expanded) {}, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.TOP).apply {
                 setMargins((12 * dp).toInt(), (40 * dp).toInt(), (12 * dp).toInt(), 0)
             })
         }
     }
+
+    // The flow of recent offers on the card (Tuesday 09:00, Rua Correia Teles): wait, go, slow traffic; as the dot and as the compact card.
+    private val waitFlow = Flow(n = 6, perHour = 120.0, windowMin = 3, thisEurH = 18.9, medianEurH = 31.0, better = 6, traffic = null, hint = "esperar")
+    private val goFlow = Flow(n = 6, perHour = 120.0, windowMin = 3, thisEurH = 24.0, medianEurH = 18.0, better = 0, traffic = null, hint = "avancar")
+    private val trafficFlow = Flow(n = 2, perHour = 12.0, windowMin = 20, thisEurH = 18.9, medianEurH = null, better = 0, traffic = 1.56, hint = null)
+    @Test fun flowEsperarBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, false, true, waitFlow)) }
+    @Test fun flowEsperarMedio() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, false, false, waitFlow, compact = true)) }
+    @Test fun flowAvancarBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, false, true, goFlow)) }
+    @Test fun flowAvancarMedio() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, false, false, goFlow, compact = true)) }
+    @Test fun flowTransitoMedio() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, false, false, trafficFlow, compact = true)) }
 
     @Test fun saturdayReport() = report(saturday)
     @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
