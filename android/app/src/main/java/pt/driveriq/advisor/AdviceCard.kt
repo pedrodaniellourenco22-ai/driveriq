@@ -160,7 +160,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(text("A seguir vai para:", 11f, C.muted))
-        for (n in f.nextTop) {
+        // A past trip whose destination was not placed ("?") says nothing about where the next ones go.
+        for (n in f.nextTop.filter { it.zoneLabel != "?" }) {
             addView(
                 text("${n.zoneLabel} ${pct(n.share)}", 11f, C.muted).apply {
                     setPadding(dp(7), dp(2), dp(7), dp(2))
