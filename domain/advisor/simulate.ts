@@ -171,7 +171,9 @@ function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, ra
     levels.push(['rua', () => history.filter((a) => a.lat != null && a.lng != null && distanceKm(here, { lat: a.lat, lng: a.lng }) <= radiusKm), Math.max(minSamples, MIN_STREET_SAMPLES)]);
   }
   if (s.freguesia) levels.push(['freguesia', () => history.filter((a) => a.freguesia === s.freguesia), Math.max(minSamples, MIN_PARISH_SAMPLES)]);
-  levels.push(['zona', () => history.filter((a) => a.zone === s.zone), minSamples]);
+  // "nome:Lisboa" is not a postal area: it only says the address had no postal code. Those drop-offs are a mixed bag, not
+  // the destination, so this level is skipped for them and the whole locality is used instead.
+  levels.push(['zona', () => (s.zone.startsWith('nome:') ? [] : history.filter((a) => a.zone === s.zone)), minSamples]);
   levels.push(['localidade', () => history.filter((a) => a.zoneLabel === s.zoneLabel), minSamples]);
   levels.push(['geral', () => history, minSamples]);
   let level: EvidenceLevel = 'sem-dados';

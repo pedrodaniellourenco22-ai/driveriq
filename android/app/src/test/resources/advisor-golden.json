@@ -2410,6 +2410,54 @@
   },
   {
    "start": {
+    "zone": "nome:Lisboa",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 555,
+    "weekday": 4,
+    "month": 10
+   },
+   "upfront": {
+    "cents": 1500,
+    "minutes": 30,
+    "km": 14
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "runs": 2000,
+    "p25": 1500,
+    "p50": 1735,
+    "p75": 2340,
+    "km50": 21.9,
+    "net50": 1365,
+    "pNextWithin10": 0.2475,
+    "pNextWithin20": 0.4185,
+    "nextTop": [
+     {
+      "zoneLabel": "Sintra",
+      "share": 0.617
+     },
+     {
+      "zoneLabel": "Amadora",
+      "share": 0.383
+     }
+    ],
+    "pWaitOver30": 0.35,
+    "firstWait50": 24,
+    "pReturn": null,
+    "evidence": {
+     "level": "localidade",
+     "samples": 30,
+     "far": false
+    }
+   }
+  },
+  {
+   "start": {
     "zone": "2900",
     "zoneLabel": "Setúbal",
     "band": "manha",

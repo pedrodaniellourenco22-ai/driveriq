@@ -85,7 +85,8 @@ private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int
         levels += Triple("rua", { history.filter { it.lat != null && it.lng != null && Places.distanceKm(s.lat, s.lng, it.lat, it.lng) <= radiusKm } }, max(minSamples, MIN_STREET_SAMPLES))
     }
     if (!s.freguesia.isNullOrEmpty()) levels += Triple("freguesia", { history.filter { it.freguesia == s.freguesia } }, max(minSamples, MIN_PARISH_SAMPLES))
-    levels += Triple("zona", { history.filter { it.zone == s.zone } }, minSamples)
+    // "nome:Lisboa" is not a postal area (the address had no postal code): skipped, the whole locality is used instead.
+    levels += Triple("zona", { if (s.zone.startsWith("nome:")) emptyList() else history.filter { it.zone == s.zone } }, minSamples)
     levels += Triple("localidade", { history.filter { it.zoneLabel == s.zoneLabel } }, minSamples)
     levels += Triple("geral", { history }, minSamples)
     var level = "sem-dados"

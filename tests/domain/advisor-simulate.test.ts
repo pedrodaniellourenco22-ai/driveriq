@@ -325,3 +325,15 @@ describe('green at a destination with no return', () => {
     expect(a.light).toBe('verde');
   });
 });
+
+describe('destinations written without postal code', () => {
+  it('do not use the pseudo-zone "nome:…" (which only says there was no code): the whole locality is used', () => {
+    const noCode = (waitMin: number): AfterDropoff => ({ ...drop('centro', waitMin, 1000, 'centro'), zone: 'nome:Lisboa' });
+    const rows = [...history, ...Array.from({ length: 6 }, () => noCode(60))];
+    const f = forecast(rows, { zone: 'nome:Lisboa', zoneLabel: 'Lisboa', band: 'tarde', day: 'util', season: 'escolar' });
+    expect(f.evidence.level).toBe('localidade');
+    expect(f.evidence.samples).toBe(16); // the 10 real Lisbon rows and the 6 without code
+    // a real postal area still works as before
+    expect(forecast(rows, at('centro')).evidence).toEqual({ level: 'zona', samples: 10, far: false });
+  });
+});

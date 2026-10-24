@@ -71,6 +71,8 @@ const forecasts = [
   // Street level (point within 1 km) and parish level.
   { start: { ...clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 2, 3), lat: 38.73, lng: -9.2, freguesia: 'Benfica' }, upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, radiusKm: 2 } },
   { start: { ...sit('2700', 'Amadora', 'tarde'), freguesia: 'Venteira' }, upfront: { cents: 600, minutes: 15 }, opts: {} },
+  // A destination without postal code (zone "nome:Lisboa"): that pseudo-zone is skipped and the locality is used.
+  { start: clock(sit('nome:Lisboa', 'Lisboa', 'manha'), 9 * 60 + 15, 4, 10), upfront: { cents: 1500, minutes: 30, km: 14 }, opts: { costPerKmCents: 13 } },
   // Far places: Setúbal borrows the other far places (own ones count 3x), Sesimbra has enough of its own.
   { start: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60 + 40, 1, 10), upfront: { cents: 2300, minutes: 46, km: 55 }, opts: { costPerKmCents: 13, returnToLabel: 'Amadora' } },
   { start: clock(sit('2970', 'Sesimbra', 'tarde'), 15 * 60, 4, 10), upfront: { cents: 1500, minutes: 40, km: 40 }, opts: { costPerKmCents: 13, horizonMin: 120 } },
