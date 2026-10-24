@@ -117,6 +117,7 @@ class SettingsActivity : Activity() {
             refresh()
         })
 
+        col.addView(button("📖 Cábula: como a app funciona") { startActivity(Intent(this, HelpActivity::class.java)) })
         col.addView(text("Permissões", 18f, Color.WHITE))
         col.addView(button("1. Ativar a leitura das propostas (Acessibilidade)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         col.addView(button("2. Permitir localização (para saber onde estás)") {

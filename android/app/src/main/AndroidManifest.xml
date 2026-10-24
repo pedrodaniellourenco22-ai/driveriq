@@ -41,6 +41,10 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".HelpActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".PlanReceiver"
             android:exported="false">
