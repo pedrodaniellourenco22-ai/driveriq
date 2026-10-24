@@ -64,13 +64,14 @@ class RulesTest {
 
     @Test
     fun hourMinimumBarelyMovesWithTheDay() {
-        // the minimum per hour is the same on a busy, normal or weak day; only a very weak one (waits twice as long) lets it down 10%
-        assertEquals(1.0, Rules.hourFactor(DayView(DayLevel.FORTE, "", "", 0.7, payKm = 1.3, payHour = 1.3)), 1e-9)
+        // 15,00 €/h on a normal or weak day, 16,00 on a busy one; only a very weak day (waits twice as long) lets it down 10%
+        assertEquals(16.0 / 15.0, Rules.hourFactor(DayView(DayLevel.FORTE, "", "", 0.7, payKm = 1.3, payHour = 1.3)), 1e-9)
         assertEquals(1.0, Rules.hourFactor(DayView(DayLevel.NORMAL, "", "", 1.0)), 1e-9)
         assertEquals(1.0, Rules.hourFactor(DayView(DayLevel.FRACO, "", "", 1.5)), 1e-9)
         assertEquals(0.9, Rules.hourFactor(DayView(DayLevel.FRACO, "", "", 2.0)), 1e-9)
         assertEquals(1.0, Rules.hourFactor(null), 1e-9)
-        assertEquals(1600, DriverRules().minPerHourCents)
+        assertEquals(1500, DriverRules().minPerHourCents)
+        assertEquals(1600, (DriverRules().minPerHourCents * Rules.hourFactor(DayView(DayLevel.FORTE, "", "", 0.7))).toInt())
     }
 
     @Test

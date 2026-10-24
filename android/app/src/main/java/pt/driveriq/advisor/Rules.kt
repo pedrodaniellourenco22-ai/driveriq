@@ -5,9 +5,9 @@ import kotlin.math.roundToInt
 
 /** The driver's own rules, set in the app. Amounts in cents. */
 data class DriverRules(
-    /** Minimums; 0 turns a minimum off. Defaults: the driver's 10% worst trips (0,43 €/km) and the 16,00 €/h the driver wants. */
+    /** Minimums; 0 turns a minimum off. Defaults: the driver's 10% worst trips (0,43 €/km) and the 15,00 €/h the driver wants on a normal day. */
     val minPerKmCents: Int = 43,
-    val minPerHourCents: Int = 1600,
+    val minPerHourCents: Int = 1500,
     /** Home and the time from which offers are judged as the way home ("18:30"); null = off. */
     val home: Engine.Located? = null,
     val homeFromMinute: Int? = null,
@@ -52,11 +52,20 @@ object Rules {
 
     /**
      * The minimum per hour hardly moves with the day: the bad trips are the long ones whatever the day, and a lower hourly minimum
-     * means more waiting. Only a very weak day (no trips at all) lets it down a little.
+     * means more waiting. 15,00 €/h on a normal or weak day, 16,00 on a busy one, and only a very weak day (no trips at all) lets it
+     * down a little.
      */
-    fun hourFactor(day: DayView?): Double = if (day != null && day.level == DayLevel.FRACO && day.waitFactor >= VERY_WEAK_WAIT_FACTOR) VERY_WEAK_HOUR_FACTOR else 1.0
+    fun hourFactor(day: DayView?): Double = when {
+        day == null -> 1.0
+        day.level == DayLevel.FORTE -> BUSY_HOUR_FACTOR
+        day.level == DayLevel.FRACO && day.waitFactor >= VERY_WEAK_WAIT_FACTOR -> VERY_WEAK_HOUR_FACTOR
+        else -> 1.0
+    }
 
-    /** The hourly minimum on a very weak day: −10% (16,00 → 14,40 €/h). */
+    /** The hourly minimum on a busy day: 15,00 → 16,00 €/h. */
+    const val BUSY_HOUR_FACTOR = 16.0 / 15.0
+
+    /** The hourly minimum on a very weak day: −10% (15,00 → 13,50 €/h). */
     const val VERY_WEAK_HOUR_FACTOR = 0.9
 
     /** A busy day raises the minimums by this much (with the usual pay: 0,54 €/km for the default; the minimum per hour does not follow, see [hourFactor])... */

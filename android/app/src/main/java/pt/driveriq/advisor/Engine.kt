@@ -26,7 +26,7 @@ class Prefs(context: Context) {
         get() = p.getInt("minPerKm", 43)
         set(v) = p.edit().putInt("minPerKm", v).apply()
     var minPerHourCents: Int
-        get() = p.getInt("minPerHour", 1600)
+        get() = p.getInt("minPerHour", 1500)
         set(v) = p.edit().putInt("minPerHour", v).apply()
     /** Home (address or postal code) and the time the way home starts ("18:30"; empty = off). */
     var homeAddress: String
