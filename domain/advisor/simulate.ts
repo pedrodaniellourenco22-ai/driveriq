@@ -272,6 +272,7 @@ export function forecast(
       firstStep = false;
       t += wait;
       if (t >= horizon) break;
+      km += a.returnKm ?? 0; // the long empty drive back that this past wait included
       const dur = Math.max(1, a.next.durationMin);
       // A trip that runs past the horizon counts in proportion to the time inside it.
       const share = Math.min(1, (horizon - t) / dur);

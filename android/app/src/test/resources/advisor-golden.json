@@ -98,7 +98,8 @@
    "hour": 11,
    "weekday": 5,
    "month": 9,
-   "waitMin": 15,
+   "waitMin": 110,
+   "returnKm": 29.5,
    "next": {
     "earningsCents": 788,
     "durationMin": 12,
@@ -299,7 +300,8 @@
    "lat": 38.732000000000006,
    "lng": -9.218000000000002,
    "freguesia": "Benfica",
-   "waitMin": 21,
+   "waitMin": 100,
+   "returnKm": 38.5,
    "next": {
     "earningsCents": 1661,
     "durationMin": 31,
@@ -494,7 +496,8 @@
    "lat": 38.76800000000001,
    "lng": -9.262,
    "freguesia": "Venteira",
-   "waitMin": 27,
+   "waitMin": 90,
+   "returnKm": 47.5,
    "next": {
     "earningsCents": 1034,
     "durationMin": 10,
@@ -692,7 +695,8 @@
    "lat": 38.80400000000001,
    "lng": -9.306000000000001,
    "freguesia": "Algueirão",
-   "waitMin": 33,
+   "waitMin": 80,
+   "returnKm": 56.5,
    "next": {
     "earningsCents": 407,
     "durationMin": 29,
@@ -890,7 +894,8 @@
    "lat": 38.7,
    "lng": -9.15,
    "freguesia": "Arroios",
-   "waitMin": 2,
+   "waitMin": 70,
+   "returnKm": 65.5,
    "next": {
     "earningsCents": 1280,
     "durationMin": 8,
@@ -1085,7 +1090,8 @@
    "band": "almoco",
    "day": "util",
    "season": "escolar",
-   "waitMin": 8,
+   "waitMin": 110,
+   "returnKm": 74.5,
    "next": {
     "earningsCents": 653,
     "durationMin": 27,
@@ -1286,7 +1292,8 @@
    "lat": 38.772000000000006,
    "lng": -9.258,
    "freguesia": "Venteira",
-   "waitMin": 14,
+   "waitMin": 100,
+   "returnKm": 83.5,
    "next": {
     "earningsCents": 1526,
     "durationMin": 46,
@@ -1334,21 +1341,21 @@
    "opts": {},
    "expected": {
     "runs": 2000,
-    "p25": 840,
-    "p50": 1302,
-    "p75": 1673,
-    "km50": 25.6,
-    "net50": 1302,
-    "pNextWithin10": 0.333,
-    "pNextWithin20": 0.555,
+    "p25": 504,
+    "p50": 1176,
+    "p75": 1484,
+    "km50": 20.8,
+    "net50": 1176,
+    "pNextWithin10": 0.2915,
+    "pNextWithin20": 0.4135,
     "nextTop": [
      {
       "zoneLabel": "Sintra",
       "share": 1
      }
     ],
-    "pWaitOver30": 0.1325,
-    "firstWait50": 17,
+    "pWaitOver30": 0.283,
+    "firstWait50": 23,
     "pReturn": null,
     "evidence": {
      "level": "zona",
@@ -1415,29 +1422,29 @@
    },
    "expected": {
     "runs": 500,
-    "p25": 1689,
-    "p50": 2239,
-    "p75": 2854,
-    "km50": 34.2,
-    "net50": 2239,
-    "pNextWithin10": 0.32,
-    "pNextWithin20": 0.562,
+    "p25": 1385,
+    "p50": 2031,
+    "p75": 2463,
+    "km50": 28.5,
+    "net50": 2031,
+    "pNextWithin10": 0.294,
+    "pNextWithin20": 0.518,
     "nextTop": [
      {
       "zoneLabel": "Amadora",
-      "share": 0.484
+      "share": 0.458
      },
      {
       "zoneLabel": "Lisboa",
-      "share": 0.334
+      "share": 0.342
      },
      {
       "zoneLabel": "Sintra",
-      "share": 0.182
+      "share": 0.2
      }
     ],
-    "pWaitOver30": 0.152,
-    "firstWait50": 16,
+    "pWaitOver30": 0.258,
+    "firstWait50": 19,
     "pReturn": null,
     "evidence": {
      "level": "geral",
@@ -1466,20 +1473,20 @@
    },
    "expected": {
     "runs": 2000,
-    "p25": 955,
-    "p50": 1429,
-    "p75": 1713,
-    "km50": 24.3,
-    "net50": 1183,
-    "pNextWithin10": 0.3285,
-    "pNextWithin20": 0.6735,
+    "p25": 497,
+    "p50": 955,
+    "p75": 1561,
+    "km50": 18.3,
+    "net50": 694,
+    "pNextWithin10": 0.296,
+    "pNextWithin20": 0.639,
     "nextTop": [
      {
       "zoneLabel": "Amadora",
       "share": 1
      }
     ],
-    "pWaitOver30": 0.0335,
+    "pWaitOver30": 0.208,
     "firstWait50": 13,
     "pReturn": 1,
     "evidence": {
@@ -1509,20 +1516,20 @@
    },
    "expected": {
     "runs": 2000,
-    "p25": 1063,
+    "p25": 1188,
     "p50": 1389,
     "p75": 2031,
     "km50": 26.4,
     "net50": 1083,
-    "pNextWithin10": 0.29,
-    "pNextWithin20": 0.5625,
+    "pNextWithin10": 0.2895,
+    "pNextWithin20": 0.561,
     "nextTop": [
      {
       "zoneLabel": "Lisboa",
       "share": 1
      }
     ],
-    "pWaitOver30": 0.2535,
+    "pWaitOver30": 0.254,
     "firstWait50": 18,
     "pReturn": null,
     "evidence": {
@@ -1555,21 +1562,21 @@
    },
    "expected": {
     "runs": 2000,
-    "p25": 937,
-    "p50": 1099,
-    "p75": 1661,
-    "km50": 26.5,
-    "net50": 766,
+    "p25": 537,
+    "p50": 955,
+    "p75": 1377,
+    "km50": 21,
+    "net50": 663,
     "pNextWithin10": 0,
-    "pNextWithin20": 0.4285,
+    "pNextWithin20": 0.4275,
     "nextTop": [
      {
       "zoneLabel": "Amadora",
       "share": 1
      }
     ],
-    "pWaitOver30": 0,
-    "firstWait50": 21,
+    "pWaitOver30": 0.184,
+    "firstWait50": 23,
     "pReturn": null,
     "evidence": {
      "level": "rua",
@@ -1593,21 +1600,21 @@
    "opts": {},
    "expected": {
     "runs": 2000,
-    "p25": 1435,
-    "p50": 1634,
-    "p75": 2082,
-    "km50": 17.2,
-    "net50": 1634,
-    "pNextWithin10": 0.2925,
-    "pNextWithin20": 0.6395,
+    "p25": 976,
+    "p50": 1435,
+    "p75": 2022,
+    "km50": 15.6,
+    "net50": 1435,
+    "pNextWithin10": 0.2915,
+    "pNextWithin20": 0.5415,
     "nextTop": [
      {
       "zoneLabel": "Lisboa",
       "share": 1
      }
     ],
-    "pWaitOver30": 0,
-    "firstWait50": 14,
+    "pWaitOver30": 0.231,
+    "firstWait50": 19,
     "pReturn": null,
     "evidence": {
      "level": "freguesia",
@@ -1646,21 +1653,21 @@
     "light": "verde",
     "accept": {
      "runs": 2000,
-     "p25": 1650,
-     "p50": 1989,
-     "p75": 2468,
-     "km50": 31,
-     "net50": 1803,
-     "pNextWithin10": 0.2155,
-     "pNextWithin20": 0.512,
+     "p25": 1494,
+     "p50": 1882,
+     "p75": 2374,
+     "km50": 28.2,
+     "net50": 1572,
+     "pNextWithin10": 0.2285,
+     "pNextWithin20": 0.431,
      "nextTop": [
       {
        "zoneLabel": "Lisboa",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.2065,
-     "firstWait50": 20,
+     "pWaitOver30": 0.3825,
+     "firstWait50": 26,
      "pReturn": 1,
      "evidence": {
       "level": "zona",
@@ -1669,28 +1676,28 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 1325,
-     "p50": 1816,
-     "p75": 2411,
-     "km50": 35.3,
-     "net50": 1533,
-     "pNextWithin10": 0.361,
-     "pNextWithin20": 0.5805,
+     "p25": 549,
+     "p50": 1325,
+     "p75": 1991,
+     "km50": 26.5,
+     "net50": 1094,
+     "pNextWithin10": 0.2755,
+     "pNextWithin20": 0.4925,
      "nextTop": [
       {
        "zoneLabel": "Amadora",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.09,
-     "firstWait50": 15,
+     "pWaitOver30": 0.2625,
+     "firstWait50": 22,
      "pReturn": null,
      "evidence": {
       "level": "zona",
       "samples": 15
      }
     },
-    "stuckRisk": false
+    "stuckRisk": true
    }
   },
   {
@@ -1722,19 +1729,19 @@
     "accept": {
      "runs": 2000,
      "p25": 2343,
-     "p50": 2743,
-     "p75": 3193,
-     "km50": 56.3,
+     "p50": 2721,
+     "p75": 3171,
+     "km50": 55.6,
      "net50": 1546,
-     "pNextWithin10": 0.255,
-     "pNextWithin20": 0.56,
+     "pNextWithin10": 0.2595,
+     "pNextWithin20": 0.5585,
      "nextTop": [
       {
        "zoneLabel": "Lisboa",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.226,
+     "pWaitOver30": 0.2295,
      "firstWait50": 19,
      "pReturn": 1,
      "evidence": {
@@ -1744,21 +1751,21 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 1741,
-     "p50": 2291,
-     "p75": 2941,
-     "km50": 48.1,
-     "net50": 1164,
-     "pNextWithin10": 0.324,
-     "pNextWithin20": 0.5495,
+     "p25": 1351,
+     "p50": 2059,
+     "p75": 2747,
+     "km50": 41.6,
+     "net50": 952,
+     "pNextWithin10": 0.2725,
+     "pNextWithin20": 0.403,
      "nextTop": [
       {
        "zoneLabel": "Sintra",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.127,
-     "firstWait50": 17,
+     "pWaitOver30": 0.271,
+     "firstWait50": 24,
      "pReturn": null,
      "evidence": {
       "level": "zona",
@@ -1800,24 +1807,24 @@
     "costPerKmCents": 13
    },
    "expected": {
-    "light": "amarelo",
+    "light": "verde",
     "accept": {
      "runs": 2000,
-     "p25": 2484,
-     "p50": 2746,
-     "p75": 3312,
-     "km50": 49.1,
-     "net50": 2097,
-     "pNextWithin10": 0.188,
-     "pNextWithin20": 0.45,
+     "p25": 1450,
+     "p50": 2148,
+     "p75": 2820,
+     "km50": 35.3,
+     "net50": 1683,
+     "pNextWithin10": 0.207,
+     "pNextWithin20": 0.3375,
      "nextTop": [
       {
        "zoneLabel": "Lisboa",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.1895,
-     "firstWait50": 26,
+     "pWaitOver30": 0.5745,
+     "firstWait50": 35,
      "pReturn": 1,
      "evidence": {
       "level": "zona",
@@ -1826,20 +1833,20 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 2002,
-     "p50": 2586,
-     "p75": 2829,
-     "km50": 43.6,
-     "net50": 1934,
-     "pNextWithin10": 0.3465,
-     "pNextWithin20": 0.692,
+     "p25": 497,
+     "p50": 1325,
+     "p75": 2359,
+     "km50": 25.5,
+     "net50": 994,
+     "pNextWithin10": 0.3095,
+     "pNextWithin20": 0.645,
      "nextTop": [
       {
        "zoneLabel": "Amadora",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.0345,
+     "pWaitOver30": 0.1955,
      "firstWait50": 13,
      "pReturn": null,
      "evidence": {
@@ -1847,7 +1854,7 @@
       "samples": 15
      }
     },
-    "stuckRisk": false
+    "stuckRisk": true
    }
   },
   {
@@ -1885,21 +1892,21 @@
     "light": "verde",
     "accept": {
      "runs": 2000,
-     "p25": 2400,
-     "p50": 2944,
-     "p75": 3564,
-     "km50": 46.8,
-     "net50": 2276,
-     "pNextWithin10": 0.1345,
-     "pNextWithin20": 0.4025,
+     "p25": 2328,
+     "p50": 2662,
+     "p75": 3228,
+     "km50": 41.8,
+     "net50": 2086,
+     "pNextWithin10": 0.071,
+     "pNextWithin20": 0.337,
      "nextTop": [
       {
        "zoneLabel": "Sintra",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.411,
-     "firstWait50": 27.2,
+     "pWaitOver30": 0.56,
+     "firstWait50": 39.1,
      "pReturn": 0,
      "evidence": {
       "level": "zona",
@@ -1908,29 +1915,29 @@
     },
     "decline": {
      "runs": 2000,
-     "p25": 1583,
-     "p50": 2127,
-     "p75": 2882,
-     "km50": 44.5,
-     "net50": 1577,
-     "pNextWithin10": 0.1555,
-     "pNextWithin20": 0.3255,
+     "p25": 1183,
+     "p50": 1791,
+     "p75": 2645,
+     "km50": 38.8,
+     "net50": 1338,
+     "pNextWithin10": 0.132,
+     "pNextWithin20": 0.28,
      "nextTop": [
       {
        "zoneLabel": "Lisboa",
-       "share": 0.4155
+       "share": 0.418
       },
       {
        "zoneLabel": "Sintra",
-       "share": 0.369
+       "share": 0.3655
       },
       {
        "zoneLabel": "Amadora",
-       "share": 0.2155
+       "share": 0.2165
       }
      ],
-     "pWaitOver30": 0.517,
-     "firstWait50": 32.3,
+     "pWaitOver30": 0.598,
+     "firstWait50": 37.4,
      "pReturn": null,
      "evidence": {
       "level": "geral",
@@ -1966,15 +1973,15 @@
      "p75": 1711,
      "km50": 29.6,
      "net50": 1230,
-     "pNextWithin10": 0.22875,
-     "pNextWithin20": 0.49,
+     "pNextWithin10": 0.23375,
+     "pNextWithin20": 0.495,
      "nextTop": [
       {
        "zoneLabel": "Lisboa",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.2375,
+     "pWaitOver30": 0.235,
      "firstWait50": 25,
      "pReturn": null,
      "evidence": {
@@ -1988,25 +1995,25 @@
     "samples": 30,
     "forecast": {
      "runs": 800,
-     "p25": 840,
+     "p25": 556,
      "p50": 1176,
      "p75": 1713,
-     "km50": 25.4,
-     "net50": 1020,
-     "pNextWithin10": 0.4075,
-     "pNextWithin20": 0.605,
+     "km50": 24.5,
+     "net50": 856,
+     "pNextWithin10": 0.3925,
+     "pNextWithin20": 0.57125,
      "nextTop": [
       {
-       "zoneLabel": "Amadora",
-       "share": 0.505
+       "zoneLabel": "Sintra",
+       "share": 0.5025
       },
       {
-       "zoneLabel": "Sintra",
-       "share": 0.495
+       "zoneLabel": "Amadora",
+       "share": 0.4975
       }
      ],
-     "pWaitOver30": 0.145,
-     "firstWait50": 15,
+     "pWaitOver30": 0.19125,
+     "firstWait50": 17,
      "pReturn": null,
      "evidence": {
       "level": "localidade",
@@ -2019,21 +2026,21 @@
     "samples": 15,
     "forecast": {
      "runs": 800,
-     "p25": 750,
+     "p25": 594,
      "p50": 1086,
-     "p75": 1521,
-     "km50": 22,
+     "p75": 1422,
+     "km50": 20.8,
      "net50": 850,
-     "pNextWithin10": 0.1625,
-     "pNextWithin20": 0.5825,
+     "pNextWithin10": 0.1575,
+     "pNextWithin20": 0.5275,
      "nextTop": [
       {
        "zoneLabel": "Lisboa",
        "share": 1
       }
      ],
-     "pWaitOver30": 0.1275,
-     "firstWait50": 14,
+     "pWaitOver30": 0.245,
+     "firstWait50": 19,
      "pReturn": null,
      "evidence": {
       "level": "localidade",

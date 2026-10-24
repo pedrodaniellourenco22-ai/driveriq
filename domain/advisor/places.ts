@@ -18,6 +18,28 @@ export function distanceKm(a: Point, b: Point): number {
   return 111.2 * Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Central Lisbon (Marquês de Pombal): where "far" is measured from. */
+export const LISBON_CENTRE: Point = { lat: 38.7253, lng: -9.15 };
+/** A drop-off farther than this from central Lisbon (Setúbal, Sesimbra…) is "far": coming back is a long empty drive. */
+export const FAR_KM = 30;
+/** Road distance from a straight line (the same factor as Rules.ROAD_FACTOR in the app). */
+export const ROAD_FACTOR = 1.3;
+
+export function isFar(p: Point): boolean {
+  return distanceKm(p, LISBON_CENTRE) > FAR_KM;
+}
+
+/**
+ * Empty km driven back after a long wait at a far place when the next pickup is not known: the driver
+ * does not go straight home, he goes where work is, typically 10–15 km (history: 9 and 23 km).
+ */
+export const DEFAULT_RETURN_KM = 15;
+
+/** Empty km to drive back by road from [from] to the next pickup [to]; [DEFAULT_RETURN_KM] when it is not known. */
+export function driveBackKm(from: Point, to: Point | null): number {
+  return to ? Math.round(distanceKm(from, to) * ROAD_FACTOR * 10) / 10 : DEFAULT_RETURN_KM;
+}
+
 /** Lookup of places by postal code and by proximity. */
 export class PlaceIndex {
   private byCode = new Map<string, PostalPlace>();

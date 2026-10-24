@@ -160,6 +160,7 @@ object Advisor {
                 firstStep = false
                 t += wait
                 if (t >= horizon) break
+                km += a.returnKm ?: 0.0 // the long empty drive back that this past wait included
                 val dur = max(1, a.next.durationMin).toDouble()
                 // A trip that runs past the horizon counts in proportion to the time inside it.
                 val share = min(1.0, (horizon - t) / dur)

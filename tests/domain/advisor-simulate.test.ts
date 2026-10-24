@@ -181,3 +181,23 @@ describe('adviseOffer', () => {
     expect(r.light).toBe('sem-dados');
   });
 });
+
+describe('the empty drive back after a far place', () => {
+  const far = (waitMin: number, returnKm?: number): AfterDropoff => ({ ...drop('periferia', waitMin, 2000, 'centro'), zone: '2900', zoneLabel: 'Setúbal', ...(returnKm != null ? { returnKm } : {}) });
+  const rows = (returnKm?: number) => [...Array.from({ length: 8 }, () => far(80, returnKm)), ...history];
+  const start: Situation = { zone: '2900', zoneLabel: 'Setúbal', band: 'tarde', day: 'util', season: 'escolar' };
+
+  it('adds the km driven back to the run, at the cost per km', () => {
+    const opts = { costPerKmCents: 13, horizonMin: 150 };
+    const without = forecast(rows(), start, { cents: 0, minutes: 0 }, opts);
+    const withBack = forecast(rows(40), start, { cents: 0, minutes: 0 }, opts);
+    expect(withBack.km50).toBeCloseTo(without.km50 + 40, 5);
+    expect(without.net50 - withBack.net50).toBe(40 * 13);
+  });
+
+  it('is only counted when the wait ends inside the horizon', () => {
+    // A wait of 80 min against a 60-min horizon: the driver has not come back yet.
+    const f = forecast(rows(40), start, { cents: 0, minutes: 0 }, { costPerKmCents: 13, horizonMin: 60 });
+    expect(f.km50).toBe(0);
+  });
+});

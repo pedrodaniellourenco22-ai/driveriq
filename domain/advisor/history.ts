@@ -2,7 +2,7 @@
 // after each drop-off": how long until the next trip started, how much that
 // next trip paid and where it went. This is the raw material of the advisor.
 
-import type { PlaceIndex } from './places';
+import { driveBackKm, isFar, type PlaceIndex } from './places';
 import { dayType, season, timeBand, zoneFromAddress, type DayType, type Season, type TimeBand } from './zones';
 
 export type HistoryTrip = {
@@ -33,6 +33,11 @@ export type AfterDropoff = {
   lat?: number;
   lng?: number;
   freguesia?: string | null;
+  /**
+   * Only on a long wait after a far drop-off (see afterDropoffs): the empty km driven back by road
+   * before the next trip, which the simulation adds to the km of the run.
+   */
+  returnKm?: number;
   /** Minutes from this drop-off until the next trip started. */
   waitMin: number;
   /**
@@ -54,6 +59,9 @@ export type AfterDropoff = {
 };
 
 const LISBON = 'Europe/Lisbon';
+
+/** Longest gap after a far drop-off still taken as the drive back (minutes). */
+export const MAX_FAR_GAP_MIN = 180;
 
 function lisbonParts(d: Date) {
   const p = new Intl.DateTimeFormat('en-GB', {
@@ -114,6 +122,10 @@ function lunchGaps(sorted: HistoryTrip[], rule: LunchRule): Set<number> {
  * A gap longer than `maxGapMin` is treated as a break or going offline (we cannot tell which),
  * and so is each day's lunch break (see `DEFAULT_LUNCH`); neither is counted as waiting.
  * Overlapping trips (two platforms at once) give a 0-minute wait.
+ * One exception to the first rule: after a FAR drop-off (more than 30 km from central Lisbon: Setúbal,
+ * Sesimbra…) a long gap on the same day, up to [MAX_FAR_GAP_MIN], is the drive back empty and the wait
+ * for work there, not a break; it counts as a wait, with the empty km driven back (returnKm). Without it,
+ * only the lucky cases of a far place would remain and it would look easier than it is.
  */
 export function afterDropoffs(
   trips: HistoryTrip[],
@@ -145,8 +157,16 @@ export function afterDropoffs(
     const zone = zoneFromAddress(t.dropoff);
     if (!zone) continue;
     const waitMin = Math.max(0, (n.start.getTime() - t.end.getTime()) / 60000);
-    if (waitMin > maxGapMin || lunches.has(i)) continue;
+    if (lunches.has(i)) continue;
     const p = lisbonParts(t.end);
+    const where = located(t, places);
+    let returnKm: number | undefined;
+    if (waitMin > maxGapMin) {
+      const far = where.lat != null && where.lng != null && isFar({ lat: where.lat, lng: where.lng });
+      if (!far || waitMin > MAX_FAR_GAP_MIN || lisbonParts(n.start).ymd !== p.ymd) continue;
+      const back = places?.locate(n.pickup, null);
+      returnKm = driveBackKm({ lat: where.lat!, lng: where.lng! }, back ? { lat: back.lat, lng: back.lng } : null);
+    }
     const nextZone = zoneFromAddress(n.dropoff);
     out.push({
       zone: zone.cp4,
@@ -157,7 +177,8 @@ export function afterDropoffs(
       hour: p.hour,
       weekday: p.weekday,
       month: p.month,
-      ...located(t, places),
+      ...where,
+      ...(returnKm != null ? { returnKm } : {}),
       waitMin: Math.round(waitMin * 10) / 10,
       nextHour: nextHour(i),
       next: {

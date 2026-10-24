@@ -98,7 +98,7 @@ async function main() {
     defaults: { costPerKmCents: costPerKmCents(), emptyKmPerTrip: 6, horizonMin: 120, runs: 2000 },
     zones: { cp4Ranges: CP4_RANGES, overrides: OVERRIDES, nameAliases: NAME_ALIASES },
     // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label, hour, weekday,
-    // month, lat, lng, parish, next parish, next hour (earnings, km, trips; null when the driver stopped).
+    // month, lat, lng, parish, next parish, next hour (earnings, km, trips; null when the driver stopped), empty km driven back after a long wait at a far place.
     after: after.map((a) => [
       a.zone,
       a.zoneLabel,
@@ -121,6 +121,7 @@ async function main() {
       a.nextHour?.cents ?? null,
       a.nextHour?.km ?? null,
       a.nextHour?.trips ?? null,
+      a.returnKm ?? null,
     ]),
     // Postal codes seen in the trips: cp7, lat, lng, parish, concelho (to place offers on the phone).
     outlines: outlines(arg('outlines') ?? '../data/freguesias.json'),

@@ -36,6 +36,8 @@ data class AfterDropoff(
     val nextHourCents: Int? = null,
     val nextHourKm: Double? = null,
     val nextHourTrips: Int? = null,
+    /** Empty km driven back after a long wait at a far place (see afterDropoffs in history.ts). */
+    val returnKm: Double? = null,
 )
 
 data class Situation(
@@ -189,6 +191,7 @@ class AdvisorModel(
             nextHourCents = if (r.length() > 18 && !r.isNull(18)) r.getInt(18) else null,
             nextHourKm = if (r.length() > 19 && !r.isNull(19)) r.getDouble(19) else null,
             nextHourTrips = if (r.length() > 20 && !r.isNull(20)) r.getInt(20) else null,
+            returnKm = if (r.length() > 21 && !r.isNull(21)) r.getDouble(21) else null,
         )
 
         private fun stringMap(o: JSONObject): Map<String, String> = o.keys().asSequence().associateWith { o.getString(it) }
@@ -217,6 +220,7 @@ class AdvisorModel(
                 lat = if (a.has("lat")) a.getDouble("lat") else null,
                 lng = if (a.has("lng")) a.getDouble("lng") else null,
                 freguesia = if (a.has("freguesia") && !a.isNull("freguesia")) a.getString("freguesia") else null,
+                returnKm = if (a.has("returnKm") && !a.isNull("returnKm")) a.getDouble("returnKm") else null,
             )
         }
     }

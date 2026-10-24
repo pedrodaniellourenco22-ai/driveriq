@@ -28,7 +28,9 @@ function drop(i: number): AfterDropoff {
     ...(i % 7 ? { hour: 6 + ((i * 5) % 15), weekday: (i * 3) % 7, month: 1 + ((i * 2) % 9) } : {}),
     // Street-level point and parish on most drop-offs: four parishes, points spread ~2 km around each zone.
     ...(i % 5 !== 4 ? { lat: 38.7 + (i % 4) * 0.03 + ((i * 7) % 10) * 0.002, lng: -9.15 - (i % 4) * 0.05 - ((i * 3) % 10) * 0.002, freguesia: ['Arroios', 'Benfica', 'Venteira', 'Algueirão'][i % 4] } : {}),
-    waitMin: (i * 13) % 37,
+    // Every ninth drop-off is a long wait at a far place, with the empty km driven back.
+    waitMin: i % 9 === 4 ? 70 + (i % 5) * 10 : (i * 13) % 37,
+    ...(i % 9 === 4 ? { returnKm: 25.5 + i } : {}),
     next: {
       earningsCents: 400 + ((i * 97) % 1500),
       durationMin: 8 + ((i * 11) % 40),

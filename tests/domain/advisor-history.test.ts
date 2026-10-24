@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayType, season, timeBand, zoneFromAddress } from '@/domain/advisor/zones';
-import { afterDropoffs, onCompleteDays, statsByZone, type HistoryTrip } from '@/domain/advisor/history';
+import { DEFAULT_LUNCH, afterDropoffs, onCompleteDays, statsByZone, type HistoryTrip } from '@/domain/advisor/history';
+import { PlaceIndex } from '@/domain/advisor/places';
 
 describe('zoneFromAddress', () => {
   it('reads the CP4 and groups by municipality (Uber style)', () => {
@@ -132,5 +133,55 @@ describe('afterDropoffs', () => {
       ['2780', 1, 6, 1],
       ['1600', 1, 0, 1],
     ]);
+  });
+});
+
+describe('long waits after a far drop-off', () => {
+  const trip = (start: string, end: string, dropoff: string, pickup: string | null = null): HistoryTrip => ({
+    platform: 'bolt', start: new Date(start), end: new Date(end), earningsCents: 2000, distanceKm: 20, pickup, dropoff,
+  });
+  const places = new PlaceIndex([
+    { cp7: '2900-100', lat: 38.5244, lng: -8.8882, freguesia: 'Setúbal', concelho: 'Setúbal' }, // ~32 km from central Lisbon
+    { cp7: '2840-100', lat: 38.64, lng: -9.1, freguesia: 'Seixal', concelho: 'Seixal' },
+    { cp7: '1600-100', lat: 38.75, lng: -9.16, freguesia: 'Lumiar', concelho: 'Lisboa' },
+    { cp7: '1700-100', lat: 38.7, lng: -9.15, freguesia: 'Alvalade', concelho: 'Lisboa' },
+  ]);
+  const far = 'Rua A, 2900-100 Setúbal, Portugal';
+  const seixal = 'Rua B, 2840-100 Seixal, Portugal';
+
+  it('counts a 100-minute gap after a far drop-off as a wait, with the km driven back to the next pickup', () => {
+    // Wednesday 16:00 (UTC+1 → 15:00 UTC): drop-off in Setúbal at 16:20 local, next trip starts 18:00 in Seixal.
+    const day = [
+      trip('2026-10-07T14:30:00Z', '2026-10-07T15:20:00Z', far),
+      trip('2026-10-07T17:00:00Z', '2026-10-07T17:30:00Z', 'Rua C, 1600-100 Lisboa, Portugal', seixal),
+      trip('2026-10-07T17:40:00Z', '2026-10-07T18:00:00Z', 'Rua D, 1600-100 Lisboa, Portugal'),
+    ];
+    const rows = afterDropoffs(day, 60, null, places);
+    expect(rows[0]).toMatchObject({ zoneLabel: 'Setúbal', waitMin: 100 });
+    // Setúbal → that Seixal pickup is ≈ 22 km in a straight line, ×1.3 by road
+    expect(rows[0].returnKm).toBeGreaterThan(25);
+    expect(rows[0].returnKm).toBeLessThan(33);
+  });
+
+  it('falls back to 15 km when the next pickup is not known', () => {
+    const day = [
+      trip('2026-10-07T14:30:00Z', '2026-10-07T15:20:00Z', far),
+      trip('2026-10-07T17:00:00Z', '2026-10-07T17:30:00Z', 'Rua C, 1600-100 Lisboa, Portugal', 'Rua sem código, Lisboa'),
+      trip('2026-10-07T17:40:00Z', '2026-10-07T18:00:00Z', 'Rua D, 1600-100 Lisboa, Portugal'),
+    ];
+    expect(afterDropoffs(day, 60, null, places)[0].returnKm).toBe(15);
+  });
+
+  it('keeps ignoring long gaps after a drop-off near Lisbon, a gap over 3 hours, the next day, and the lunch break', () => {
+    const near = 'Rua E, 1700-100 Lisboa, Portugal';
+    // near Lisbon: a 100-minute gap is a break
+    expect(afterDropoffs([trip('2026-10-07T14:30:00Z', '2026-10-07T15:20:00Z', near), trip('2026-10-07T17:00:00Z', '2026-10-07T17:30:00Z', near), trip('2026-10-07T17:40:00Z', '2026-10-07T18:00:00Z', near)], 60, null, places).map((r) => r.zoneLabel)).toEqual(['Lisboa']);
+    // far but over 3 hours
+    expect(afterDropoffs([trip('2026-10-07T09:00:00Z', '2026-10-07T09:30:00Z', far), trip('2026-10-07T13:00:00Z', '2026-10-07T13:30:00Z', near), trip('2026-10-07T13:40:00Z', '2026-10-07T14:00:00Z', near)], 60, null, places).map((r) => r.zoneLabel)).toEqual(['Lisboa']);
+    // far, next trip the next day
+    expect(afterDropoffs([trip('2026-10-07T20:30:00Z', '2026-10-07T21:10:00Z', far), trip('2026-10-08T06:00:00Z', '2026-10-08T06:30:00Z', near), trip('2026-10-08T06:40:00Z', '2026-10-08T07:00:00Z', near)], 60, null, places).map((r) => r.zoneLabel)).toEqual(['Lisboa']);
+    // far, a long gap at midday that is the day's lunch
+    const lunch = afterDropoffs([trip('2026-10-07T11:00:00Z', '2026-10-07T11:30:00Z', far), trip('2026-10-07T13:30:00Z', '2026-10-07T14:00:00Z', near), trip('2026-10-07T14:10:00Z', '2026-10-07T14:30:00Z', near)], 60, DEFAULT_LUNCH, places);
+    expect(lunch.map((r) => r.zoneLabel)).toEqual(['Lisboa']);
   });
 });
