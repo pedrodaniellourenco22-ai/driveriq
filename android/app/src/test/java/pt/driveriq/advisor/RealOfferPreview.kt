@@ -70,6 +70,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(8, 11), lisbon), "Share · 2,03 €",
     )
 
+    // Tuesday 27/10, 18:49: UberX from Odivelas to Oeiras, a red battery banner at the top, street and number only.
+    private val dusk = Case(
+        "terca-fim-tarde",
+        listOf(
+            "Resta-lhe 12% de bateria do telemóvel. Considere ligar a um carregador em breve.", "Bolt", "UberX", "Exclusivo", "8,19 €", "Após dedução de taxa de serviço",
+            "2 min (0.6 km) de distância", "Rua Principal LT2, Odivelas", "Viagem de 22 min (20.9 km)", "Rua Rogério de Figueiroa Rego 7, Oeiras", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(18, 49), lisbon), "UberX · 8,19 €",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -160,6 +170,11 @@ class RealOfferPreview {
     @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
     @Test fun saturdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = false)) }
     @Test fun saturdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = true, dot = false)) }
+
+    @Test fun duskReport() = report(dusk)
+    @Test fun duskBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(dusk, expanded = false, dot = true)) }
+    @Test fun duskResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(dusk, expanded = false, dot = false)) }
+    @Test fun duskCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(dusk, expanded = true, dot = false)) }
 
     @Test fun morningReport() = report(morning)
     @Test fun morningBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(morning, expanded = false, dot = true)) }
