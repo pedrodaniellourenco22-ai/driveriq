@@ -343,7 +343,8 @@ class SettingsActivity : Activity() {
                 appendLine(m?.let { "✅ Modelo: ${it.after.size} fins de viagem de ${it.trips} viagens (gerado ${it.generatedAt.take(10)})" } ?: "❌ ${Engine.loadError}")
                 m?.let { appendLine("Moradas: ${it.places.size} códigos postais · ${it.streetTable.size} ruas no modelo") }
                 appendLine("Capturas guardadas: $captures")
-                append(Engine.timings(this@SettingsActivity)?.let { (med, p90) -> "Tempo até ao cartão: $med ms (9 em 10 até $p90 ms)" } ?: "Tempo até ao cartão: ainda sem propostas")
+                appendLine(Engine.timings(this@SettingsActivity)?.let { (med, p90) -> "Tempo até ao cartão: $med ms (9 em 10 até $p90 ms)" } ?: "Tempo até ao cartão: ainda sem propostas")
+                append(Engine.phases(this@SettingsActivity)?.let { (read, advise, total) -> "Por fases (mediana): ler o ecrã $read ms · calcular $advise ms · total $total ms" } ?: "Por fases: ainda sem propostas")
             }
             runOnUiThread { status.text = s }
         }

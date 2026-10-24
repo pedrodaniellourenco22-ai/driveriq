@@ -42,7 +42,8 @@ class OfferReaderService : AccessibilityService() {
         instance = this
         worker = Handler(HandlerThread("driveriq-advisor").apply { start() }.looper)
         card = AdviceCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-        worker.post { Engine.model(this) } // load the model early
+        // Load the model early and run one throw-away advice, so the first real offer does not pay for the start-up.
+        worker.post { Engine.model(this); Engine.warmUp(this) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -71,13 +72,18 @@ class OfferReaderService : AccessibilityService() {
     private fun scanPackage(pkg: String) {
         val seenAt = burstStart.remove(pkg) ?: System.currentTimeMillis()
         val platform = PLATFORMS[pkg] ?: return
+        val started = System.currentTimeMillis()
         val texts = mutableListOf<String>()
+        val dm = resources.displayMetrics
+        // One walk of the screen reads the offer and also finds Aceitar and Recusar for the card's place.
+        val probe = ScreenProbe.Collector(dm.widthPixels, dm.heightPixels)
         try {
             val roots = windows.mapNotNull { it.root }.filter { it.packageName?.toString() == pkg }.ifEmpty { listOfNotNull(rootInActiveWindow) }
-            for (r in roots) collect(r, texts, 0)
+            for (r in roots) collect(r, texts, 0, probe)
         } catch (_: Exception) {
             return
         }
+        val readMs = System.currentTimeMillis() - started
         val parsed = OfferParser.parse(platform, texts)
         val prefs = Prefs(this)
         // Home screens show today's earnings: remember them for the daily goal.
@@ -116,21 +122,26 @@ class OfferReaderService : AccessibilityService() {
         if (current != null && current.signature == parsed.signature) return
         // A new offer while the last one of this platform has no outcome: the last one is gone, so it was not taken.
         resolve(platform, "recusada")
-        val entry = Live(parsed.signature, seenAt, probeBand(pkg, platform))
+        val entry = Live(parsed.signature, seenAt, probeBand(platform, probe))
         live[platform] = entry
         // Every distinct offer counts for reading the day, even when the card is off.
         worker.post { DayMeter.record(this, parsed) }
         if (!prefs.overlayEnabled) return
         worker.post {
+            val adviseStart = System.currentTimeMillis()
             val advised = Engine.advise(this, parsed, fast = true) ?: return@post
+            val adviseMs = System.currentTimeMillis() - adviseStart
             // Gone meanwhile (declined, expired, replaced): nothing to show and no sound.
             if (live[platform] !== entry) return@post
             entry.view = advised
-            pending[platform] = DecisionLog.record(this, advised)
             val verdict = advised.verdict
+            // The card and the sound first; the log (a file write) after, so it never delays them.
             main.post { if (live[platform] === entry) render(platform) }
             if (live[platform] === entry) Feedback.signal(this, verdict?.light ?: advised.advice.light, prefs.vibrate, prefs.sound, big = advised.big)
-            Engine.logTiming(this, System.currentTimeMillis() - seenAt)
+            val total = System.currentTimeMillis() - seenAt
+            Engine.logTiming(this, total)
+            Engine.logPhases(this, readMs, adviseMs, total)
+            pending[platform] = DecisionLog.record(this, advised)
             // Destination not known from the postal codes: ask the geocoder (network) and refresh the card.
             if (advised.destination?.lat == null && parsed.destinationAddress != null) {
                 Engine.advise(this, parsed)?.takeIf { live[platform] === entry }?.let { entry.view = it; main.post { if (live[platform] === entry) render(platform) } }
@@ -185,20 +196,20 @@ class OfferReaderService : AccessibilityService() {
     }
 
     /** The free strip of the screen for the card: clear of Bolt's Recusar button and of the offer sheet. */
-    private fun probeBand(pkg: String, platform: String): FreeBand? = try {
-        val roots = windows.mapNotNull { it.root }.filter { it.packageName?.toString() == pkg }.ifEmpty { listOfNotNull(rootInActiveWindow) }
+    private fun probeBand(platform: String, probe: ScreenProbe.Collector): FreeBand? = try {
         val dm = resources.displayMetrics
         val sb = resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) resources.getDimensionPixelSize(it) else (24 * dm.density).toInt() }
-        ScreenProbe.probe(roots, platform, dm.widthPixels, dm.heightPixels, sb, dm.density)
+        probe.band(platform, sb, dm.density)
     } catch (_: Exception) {
         null
     }
 
-    private fun collect(node: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {
+    private fun collect(node: AccessibilityNodeInfo, out: MutableList<String>, depth: Int, probe: ScreenProbe.Collector) {
         if (depth > 40) return
+        probe.visit(node)
         node.text?.toString()?.takeIf { it.isNotBlank() }?.let { out += it }
         node.contentDescription?.toString()?.takeIf { it.isNotBlank() && it != node.text?.toString() }?.let { out += it }
-        for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, out, depth + 1) }
+        for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, out, depth + 1, probe) }
     }
 
     fun hideCard() = main.post { clearAll() }

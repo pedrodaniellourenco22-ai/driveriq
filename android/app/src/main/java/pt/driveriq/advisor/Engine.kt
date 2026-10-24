@@ -330,6 +330,28 @@ object Engine {
         runCatching { File(context.filesDir, "timings.txt").appendText("$ms\n") }
     }
 
+    /** One line per offer: ms reading the screen, ms working out the advice, ms in all (to find where the time goes). */
+    fun logPhases(context: Context, readMs: Long, adviseMs: Long, totalMs: Long) {
+        runCatching { File(context.filesDir, "phases.txt").appendText("$readMs $adviseMs $totalMs\n") }
+    }
+
+    /** Median of each phase over the last 200 offers: reading, advice, total; null when there are none yet. */
+    fun phases(context: Context): Triple<Long, Long, Long>? {
+        val f = File(context.filesDir, "phases.txt")
+        if (!f.exists()) return null
+        val rows = f.readLines().takeLast(200).mapNotNull { l -> l.trim().split(' ').mapNotNull { it.toLongOrNull() }.takeIf { it.size == 3 } }
+        if (rows.isEmpty()) return null
+        fun med(i: Int) = rows.map { it[i] }.sorted().let { it[it.size / 2] }
+        return Triple(med(0), med(1), med(2))
+    }
+
+    /** A throw-away advice for a made-up offer, so the first real one is not slower (class loading, caches). */
+    fun warmUp(context: Context) {
+        runCatching {
+            advise(context, ParsedOffer("teste", 900, 4.0, 1.0, 15.0, 6.0, "Rua Augusta 10, Lisboa", "Avenida da Liberdade 50, Lisboa"), fast = true)
+        }
+    }
+
     /** Median and 90th percentile of the last 200 timings, or null when there are none yet. */
     fun timings(context: Context): Pair<Long, Long>? {
         val f = File(context.filesDir, "timings.txt")
