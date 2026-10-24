@@ -35,6 +35,7 @@ object OfferParser {
     private val tripWord = Regex("""\b(viagem|trip|destino|ride)\b""", RegexOption.IGNORE_CASE)
     private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)""", RegexOption.IGNORE_CASE)
     private val todayWords = Regex("""^(hoje|today|esta semana)\b""", RegexOption.IGNORE_CASE)
+    private val breakdownWords = Regex("""inclu[ií]d|b[oó]nus|regalia|recolha|dedu[cç]""", RegexOption.IGNORE_CASE)
     private val postal = Regex("""\b\d{4}-\d{3}\b""")
 
     private fun num(s: String) = s.replace(',', '.').toDouble()
@@ -69,9 +70,10 @@ object OfferParser {
     fun parse(platform: String, texts: List<String>): ParsedOffer? {
         val clean = texts.map { it.replace('\u00a0', ' ').replace(Regex("[\u2068\u2069]"), "").trim() }.filter { it.isNotEmpty() }
         // The offer's price is the amount just above the first "min (km)" line. Amounts elsewhere on the
-        // screen (today's earnings bubble, "Hoje") are not the offer.
+        // screen are not the offer: today's earnings bubble ("Hoje") and the breakdowns under the price
+        // ("+1,03 € incluídos para recolha", "10% Regalia Pro incluída").
         val moneyLines = clean.withIndex()
-            .filter { (i, t) -> !rate.containsMatchIn(t) && !t.contains("gratifica", ignoreCase = true) && !t.contains("portagem", ignoreCase = true) && !todayWords.containsMatchIn(clean.getOrNull(i + 1) ?: "") }
+            .filter { (i, t) -> !rate.containsMatchIn(t) && !t.contains("gratifica", ignoreCase = true) && !t.contains("portagem", ignoreCase = true) && !todayWords.containsMatchIn(clean.getOrNull(i + 1) ?: "") && !t.startsWith("+") && !breakdownWords.containsMatchIn(t) }
             .mapNotNull { (i, t) -> money.find(t)?.let { m -> i to m.groupValues[1].ifEmpty { m.groupValues[2] } } }
         val firstLeg = clean.indices.firstOrNull { pairs(clean[it]).isNotEmpty() }
         val amount = (moneyLines.lastOrNull { firstLeg != null && it.first < firstLeg } ?: moneyLines.firstOrNull())?.second ?: return null

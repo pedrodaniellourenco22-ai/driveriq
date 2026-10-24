@@ -20,18 +20,34 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * A real offer read from a screenshot (texts as the accessibility service would see them), run through
- * the real model as on a Saturday at 12:00, first trip of the day. Writes build/proposta.txt and the card
- * in its three levels. Runs only when DRIVERIQ_MODEL points to the model (personal data).
+ * Real offers read from screenshots (the texts as the accessibility service would see them), run through
+ * the real model on the day and time of the screenshot, first trip of the day. Writes build/proposta-*.txt
+ * and the card in its levels. Runs only when DRIVERIQ_MODEL points to the model (personal data).
  */
 class RealOfferPreview {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 
-    // Reading order of the Uber screen: the earnings bubble at the top, then the offer sheet.
-    private val texts = listOf(
-        "5,52 €", "Hoje", "Uber", "Comfort", "Exclusivo", "4,39 €", "Após dedução de taxa de serviço",
-        "8 min (4.5 km) de distância", "Lisboa", "Viagem de 1 min (0.2 km)", "Lisboa", "Aceitar",
+    /** A screenshot: platform, the texts in reading order, when it was taken, and a label for the stand-in screen. */
+    private class Case(val name: String, val texts: List<String>, val at: ZonedDateTime, val label: String)
+
+    private val lisbon = ZoneId.of("Europe/Lisbon")
+
+    // Saturday 24/10, 12:00. The earnings bubble ("5,52 € / Hoje") is at the top, then the offer sheet.
+    private val saturday = Case(
+        "sabado",
+        listOf("5,52 €", "Hoje", "Uber", "Comfort", "Exclusivo", "4,39 €", "Após dedução de taxa de serviço", "8 min (4.5 km) de distância", "Lisboa", "Viagem de 1 min (0.2 km)", "Lisboa", "Aceitar"),
+        ZonedDateTime.of(LocalDate.parse("2026-10-24"), LocalTime.of(12, 0), lisbon), "Comfort · 4,39 €",
+    )
+
+    // Tuesday 27/10, 11:40: price, two breakdown lines under it, and full street addresses.
+    private val tuesday = Case(
+        "terca",
+        listOf(
+            "UberX Priority", "Exclusivo", "5,05 €", "Após dedução de taxa de serviço", "10% Regalia Pro incluída", "+1,03 € incluídos para recolha",
+            "5 min (1.1 km) de distância", "R. da Palmeira 23, 1200-311 Lisboa, Portugal, Lisbon", "Viagem de 11 min (2.7 km)", "Rua Correia Teles 36, Lisboa", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(11, 40), lisbon), "UberX Priority · 5,05 €",
     )
 
     private fun load(): AdvisorModel? {
@@ -39,10 +55,18 @@ class RealOfferPreview {
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
     }
 
+    /** Like Engine.locate without the phone: the full postal code in the model's places first, then the text rules. */
+    private fun locate(m: AdvisorModel, zones: Zones, address: String?): Engine.Located? {
+        val known = m.places.fromAddress(address)
+        val zone = zones.fromAddress(address)
+        if (known != null && zone != null) return Engine.Located(zone, known.lat, known.lng, known.freguesia)
+        return zone?.let { Engine.Located(it) }
+    }
+
     private fun advise(m: AdvisorModel, offer: ParsedOffer, now: ZonedDateTime): AdviceView {
         val zones = Zones(m.zones)
-        val here = zones.fromAddress(offer.pickupAddress ?: "x, 1100-001 Lisboa")?.let { Engine.Located(it) }
-        val dest = zones.fromAddress(offer.destinationAddress)?.let { Engine.Located(it) }
+        val dest = locate(m, zones, offer.destinationAddress)
+        val here = locate(m, zones, offer.pickupAddress) ?: zones.fromAddress("x, 1100-001 Lisboa")?.let { Engine.Located(it) }
         fun sit(l: Engine.Located?) = Zones.situation(l?.zone ?: Zone("?", "?", "?"), now).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia)
         val cost = m.defaultCostPerKmCents
         val day = DayView(DayLevel.A_APRENDER, "A aprender o dia", "primeira proposta do dia", 1.0)
@@ -61,26 +85,24 @@ class RealOfferPreview {
         return base.copy(verdict = verdict, goalCents = 0)
     }
 
-    private val saturdayNoon: ZonedDateTime = ZonedDateTime.of(LocalDate.parse("2026-10-24"), LocalTime.of(12, 0), ZoneId.of("Europe/Lisbon"))
-
-    @Test
-    fun writesTheAdvice() {
+    private fun report(c: Case) {
         val m = load()
         assumeTrue(m != null)
         val t0 = System.nanoTime()
-        val offer = OfferParser.parse("uber", texts)!!
+        val offer = OfferParser.parse("uber", c.texts)!!
         val tParse = (System.nanoTime() - t0) / 1e6
         val cold = System.nanoTime()
-        val v = advise(m!!, offer, saturdayNoon)
+        val v = advise(m!!, offer, c.at)
         val tCold = (System.nanoTime() - cold) / 1e6
-        val warm = (1..5).map { val s = System.nanoTime(); advise(m, offer, saturdayNoon); (System.nanoTime() - s) / 1e6 }
+        val warm = (1..5).map { val s = System.nanoTime(); advise(m, offer, c.at); (System.nanoTime() - s) / 1e6 }
         val a = v.advice
         val verdict = v.verdict!!
         val km = (offer.pickupKm ?: 0.0) + (offer.tripKm ?: 0.0)
-        File("build/proposta.txt").writeText(buildString {
+        File("build/proposta-${c.name}.txt").writeText(buildString {
             appendLine("Lido: ${offer.earningsCents / 100.0} € · recolha ${offer.pickupMin} min ${offer.pickupKm} km · viagem ${offer.tripMin} min ${offer.tripKm} km")
             appendLine("Recolha: ${offer.pickupAddress} · Destino: ${offer.destinationAddress}")
-            appendLine("Zona de destino: ${v.destination?.zone?.label} · freguesia ${v.destination?.freguesia}")
+            appendLine("Zona de destino: ${v.destination?.zone?.label} · freguesia ${v.destination?.freguesia} · ponto ${v.destination?.lat}")
+            appendLine("Onde estás (recolha): ${v.current?.zone?.label} · freguesia ${v.current?.freguesia}")
             appendLine("€/km (proposta): ${"%.2f".format(offer.earningsCents / 100.0 / km)} · €/h (proposta): ${"%.2f".format(offer.earningsCents / 100.0 / (v.offerMin / 60))}")
             appendLine("Luz do advisor: ${a.light} · luz depois das regras: ${verdict.light} · stuckRisk=${a.stuckRisk}")
             appendLine("Aceitar net50: ${a.accept.net50} c · Recusar net50: ${a.decline.net50} c · ganho: ${verdict.gainCents} c")
@@ -91,12 +113,11 @@ class RealOfferPreview {
             appendLine("Chegada: ${v.arrival}")
             appendLine("Tempo (PC): leitura ${"%.1f".format(tParse)} ms · 1.º cálculo ${"%.0f".format(tCold)} ms · seguintes ${warm.joinToString { "%.0f".format(it) }} ms")
         })
-        // The three levels, on a stand-in of the offer screen.
-        for ((name, level) in listOf("bola" to 0, "resumido" to 1, "completo" to 2)) File("build/proposta-$name.flag").writeText("$level")
-        paparazzi.snapshot(screen(v, expanded = false, dot = true))
     }
 
-    private fun screen(v: AdviceView, expanded: Boolean, dot: Boolean): View {
+    private fun screen(c: Case, expanded: Boolean, dot: Boolean): View {
+        val m = load()!!
+        val v = advise(m, OfferParser.parse("uber", c.texts)!!, c.at)
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
         return FrameLayout(ctx).apply {
@@ -105,7 +126,7 @@ class RealOfferPreview {
                 orientation = LinearLayout.VERTICAL
                 setPadding((16 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (20 * dp).toInt())
                 background = GradientDrawable().apply { setColor(Color.parseColor("#0F1115")); cornerRadius = 20 * dp }
-                addView(TextView(ctx).apply { text = "Comfort · 4,39 €"; setTextColor(Color.parseColor("#E5E7EB")); textSize = 16f })
+                addView(TextView(ctx).apply { text = c.label; setTextColor(Color.parseColor("#E5E7EB")); textSize = 16f })
                 addView(TextView(ctx).apply { text = "(ecrã da Uber — botão Aceitar)"; setTextColor(Color.parseColor("#6B7280")); textSize = 13f })
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (190 * dp).toInt(), Gravity.BOTTOM))
             val card = AdviceCard(ctx, 0)
@@ -115,19 +136,13 @@ class RealOfferPreview {
         }
     }
 
-    @Test
-    fun cardResumido() {
-        val m = load()
-        assumeTrue(m != null)
-        val v = advise(m!!, OfferParser.parse("uber", texts)!!, saturdayNoon)
-        paparazzi.snapshot(screen(v, expanded = false, dot = false))
-    }
+    @Test fun saturdayReport() = report(saturday)
+    @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
+    @Test fun saturdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = false)) }
+    @Test fun saturdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = true, dot = false)) }
 
-    @Test
-    fun cardCompleto() {
-        val m = load()
-        assumeTrue(m != null)
-        val v = advise(m!!, OfferParser.parse("uber", texts)!!, saturdayNoon)
-        paparazzi.snapshot(screen(v, expanded = true, dot = false))
-    }
+    @Test fun tuesdayReport() = report(tuesday)
+    @Test fun tuesdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, expanded = false, dot = true)) }
+    @Test fun tuesdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, expanded = false, dot = false)) }
+    @Test fun tuesdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, expanded = true, dot = false)) }
 }

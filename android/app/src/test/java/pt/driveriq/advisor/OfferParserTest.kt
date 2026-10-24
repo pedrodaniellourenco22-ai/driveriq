@@ -64,4 +64,20 @@ class OfferParserTest {
         assertEquals("x, Lisboa", o.pickupAddress)
         assertEquals("x, Lisboa", o.destinationAddress)
     }
+
+    @Test
+    fun theOfferPriceIsNotTheBreakdownUnderIt() {
+        // From a real screenshot: "+1,03 € incluídos para recolha" and "10% Regalia Pro incluída" sit under the price.
+        val o = OfferParser.parse(
+            "uber",
+            listOf("UberX Priority", "Exclusivo", "5,05 €", "Após dedução de taxa de serviço", "10% Regalia Pro incluída", "+1,03 € incluídos para recolha",
+                "5 min (1.1 km) de distância", "R. da Palmeira 23, 1200-311 Lisboa, Portugal, Lisbon", "Viagem de 11 min (2.7 km)", "Rua Correia Teles 36, Lisboa", "Aceitar"),
+        )!!
+        assertEquals(505, o.earningsCents)
+        assertEquals(5.0, o.pickupMin!!, 0.0)
+        assertEquals(11.0, o.tripMin!!, 0.0)
+        assertEquals(2.7, o.tripKm!!, 0.0)
+        assertEquals("R. da Palmeira 23, 1200-311 Lisboa, Portugal, Lisbon", o.pickupAddress)
+        assertEquals("Rua Correia Teles 36, Lisboa", o.destinationAddress)
+    }
 }
