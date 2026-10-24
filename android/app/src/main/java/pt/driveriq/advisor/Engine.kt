@@ -216,7 +216,7 @@ object Engine {
         val here = typed ?: currentPlace(context, net) ?: locate(context, offer.pickupAddress, net) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val day = DayMeter.today(context, prefs.dayMode)
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000)
-        val pickupMin = offer.pickupMin ?: 5.0
+        val pickupMin = offer.pickupMin ?: estimatePickupMin(offer.pickupKm)
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val advice = Advisor.adviseOffer(
             m.after,
@@ -260,6 +260,9 @@ object Engine {
         val from = if (!prefs.homeReturn) null else Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeFrom.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
         return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.dailyGoalCents)
     }
+
+    /** Without a pickup time on screen (Uber sometimes leaves it blank): about 2 min per km, at least 3 min; 5 min without a distance. */
+    fun estimatePickupMin(km: Double?): Double = if (km == null) 5.0 else maxOf(3.0, km * 2.0)
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */
     private fun estimateTripMin(km: Double?): Double = if (km == null) 20.0 else maxOf(8.0, km * 2.2)

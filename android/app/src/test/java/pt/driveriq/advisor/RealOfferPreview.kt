@@ -50,6 +50,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(11, 40), lisbon), "UberX Priority · 5,05 €",
     )
 
+    // Tuesday 27/10, 17:35: Uber Electric, 20 km to the pickup (Uber left its time blank), "Selecionar" button.
+    private val evening = Case(
+        "terca-tarde",
+        listOf(
+            "Electric", "€ 13,49", "Após dedução de taxa de serviço", "$(duration) min (20 km) de distância", "Avenida Doutor Desidério Cambournac, Sintra",
+            "Viagem de 22 minutos min (21.7 km km)", "Estrada de Benfica 795, Lisboa", "< de 1 km do carregamento rápido", "Selecionar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(17, 35), lisbon), "Electric · € 13,49",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -71,7 +81,7 @@ class RealOfferPreview {
         val cost = m.defaultCostPerKmCents
         val day = DayView(DayLevel.A_APRENDER, "A aprender o dia", "primeira proposta do dia", 1.0)
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = 1000)
-        val pickupMin = offer.pickupMin ?: 5.0
+        val pickupMin = offer.pickupMin ?: Engine.estimatePickupMin(offer.pickupKm)
         val tripMin = offer.tripMin ?: 8.0
         val advice = Advisor.adviseOffer(
             m.after,
@@ -140,6 +150,11 @@ class RealOfferPreview {
     @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
     @Test fun saturdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = false)) }
     @Test fun saturdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = true, dot = false)) }
+
+    @Test fun eveningReport() = report(evening)
+    @Test fun eveningBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(evening, expanded = false, dot = true)) }
+    @Test fun eveningResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(evening, expanded = false, dot = false)) }
+    @Test fun eveningCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(evening, expanded = true, dot = false)) }
 
     @Test fun tuesdayReport() = report(tuesday)
     @Test fun tuesdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(tuesday, expanded = false, dot = true)) }

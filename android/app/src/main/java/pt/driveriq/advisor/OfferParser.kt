@@ -26,12 +26,13 @@ object OfferParser {
     private val money = Regex("""(?:€\s?(\d{1,3}(?:[.,]\d{2})))|(?:(\d{1,3}(?:[.,]\d{2}))\s?€)""")
     private val rate = Regex("""/\s?(km|min|h)\b|por\s+(km|min)""", RegexOption.IGNORE_CASE)
     private const val NUM = """(\d+(?:[.,]\d+)?)"""
-    private const val DUR = """(?:(\d+)\s?h\s?)?(\d+)\s?min"""
+    // "?" is how Uber sometimes shows a duration it did not fill in ("$(duration) min (20 km)").
+    private const val DUR = """(?:(\d+)\s?h\s?)?(\d+|\?)\s?min"""
     // "4 min (1.3 km)", "15 min · 8,2 km", "1 h 5 min (40 km)"
     private val minThenKm = Regex("""$DUR\.?\s*[(·•,\-–]?\s*$NUM\s?km""", RegexOption.IGNORE_CASE)
     // "1,2 km · 4 min", "8 km • 15 min"
     private val kmThenMin = Regex("""$NUM\s?km\s*[)·•,\-–]?\s*(?:(\d+)\s?h\s?)?(\d+)\s?min""", RegexOption.IGNORE_CASE)
-    private val accept = Regex("""\b(aceitar|accept|corresponder|match)\b""", RegexOption.IGNORE_CASE)
+    private val accept = Regex("""\b(aceitar|accept|selecionar|select|corresponder|match)\b""", RegexOption.IGNORE_CASE)
     private val tripWord = Regex("""\b(viagem|trip|destino|ride)\b""", RegexOption.IGNORE_CASE)
     private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)""", RegexOption.IGNORE_CASE)
     private val todayWords = Regex("""^(hoje|today|esta semana)\b""", RegexOption.IGNORE_CASE)
@@ -40,13 +41,22 @@ object OfferParser {
 
     private fun num(s: String) = s.replace(',', '.').toDouble()
 
+    /** [min] is NaN when the screen does not say how long the leg takes. */
     private data class Leg(val min: Double, val km: Double, val text: String)
+
+    private val minutesWord = Regex("""\bminutos?\b""", RegexOption.IGNORE_CASE)
+    private val doubledMin = Regex("""\bmin\s+min\b""", RegexOption.IGNORE_CASE)
+    private val doubledKm = Regex("""\bkm\s+km\b""", RegexOption.IGNORE_CASE)
+
+    /** Uber's wording varies: "22 minutos min (21.7 km km)" and "$(duration) min" mean "22 min (21.7 km)" and "? min". */
+    private fun tidy(t: String) = t.replace("$(duration)", "?").replace(minutesWord, "min").replace(doubledMin, "min").replace(doubledKm, "km")
 
     private fun pairs(text: String): List<Leg> {
         val out = mutableListOf<Leg>()
         for (m in minThenKm.findAll(text)) {
             val h = m.groupValues[1].toIntOrNull() ?: 0
-            out += Leg(h * 60 + m.groupValues[2].toDouble(), num(m.groupValues[3]), text)
+            val minutes = m.groupValues[2].toDoubleOrNull()?.let { h * 60 + it } ?: Double.NaN
+            out += Leg(minutes, num(m.groupValues[3]), text)
         }
         if (out.isEmpty()) {
             for (m in kmThenMin.findAll(text)) {
@@ -68,7 +78,7 @@ object OfferParser {
 
     /** Parses the visible texts (in reading order) of a screen from [platform] ("uber" or "bolt"). */
     fun parse(platform: String, texts: List<String>): ParsedOffer? {
-        val clean = texts.map { it.replace('\u00a0', ' ').replace(Regex("[\u2068\u2069]"), "").trim() }.filter { it.isNotEmpty() }
+        val clean = texts.map { it.replace('\u00a0', ' ').replace(Regex("[\u2068\u2069]"), "").trim() }.map { tidy(it) }.filter { it.isNotEmpty() }
         // The offer's price is the amount just above the first "min (km)" line. Amounts elsewhere on the
         // screen are not the offer: today's earnings bubble ("Hoje") and the breakdowns under the price
         // ("+1,03 € incluídos para recolha", "10% Regalia Pro incluída").
@@ -98,9 +108,9 @@ object OfferParser {
         return ParsedOffer(
             platform = platform,
             earningsCents = cents,
-            pickupMin = pickup?.min,
+            pickupMin = pickup?.min?.takeIf { !it.isNaN() },
             pickupKm = pickup?.km,
-            tripMin = trip?.min,
+            tripMin = trip?.min?.takeIf { !it.isNaN() },
             tripKm = trip?.km,
             pickupAddress = pickupAddress,
             destinationAddress = destinationAddress,

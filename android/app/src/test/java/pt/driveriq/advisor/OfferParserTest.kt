@@ -66,6 +66,23 @@ class OfferParserTest {
     }
 
     @Test
+    fun readsAnUberElectricOfferWithABlankPickupTimeAndDoubledUnits() {
+        // From a real screenshot: "€ 13,49", "$(duration) min (20 km)", "22 minutos min (21.7 km km)" and a "Selecionar" button.
+        val o = OfferParser.parse(
+            "uber",
+            listOf("Electric", "€ 13,49", "Após dedução de taxa de serviço", "$(duration) min (20 km) de distância", "Avenida Doutor Desidério Cambournac, Sintra",
+                "Viagem de 22 minutos min (21.7 km km)", "Estrada de Benfica 795, Lisboa", "< de 1 km do carregamento rápido", "Selecionar"),
+        )!!
+        assertEquals(1349, o.earningsCents)
+        assertNull(o.pickupMin)
+        assertEquals(20.0, o.pickupKm!!, 0.0)
+        assertEquals(22.0, o.tripMin!!, 0.0)
+        assertEquals(21.7, o.tripKm!!, 0.0)
+        assertEquals("Avenida Doutor Desidério Cambournac, Sintra", o.pickupAddress)
+        assertEquals("Estrada de Benfica 795, Lisboa", o.destinationAddress)
+    }
+
+    @Test
     fun theOfferPriceIsNotTheBreakdownUnderIt() {
         // From a real screenshot: "+1,03 € incluídos para recolha" and "10% Regalia Pro incluída" sit under the price.
         val o = OfferParser.parse(
