@@ -29,7 +29,7 @@ class RealOfferPreview {
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 
     /** A screenshot: platform, the texts in reading order, when it was taken, and a label for the stand-in screen. */
-    private class Case(val name: String, val texts: List<String>, val at: ZonedDateTime, val label: String)
+    private class Case(val name: String, val texts: List<String>, val at: ZonedDateTime, val label: String, val platform: String = "uber")
 
     private val lisbon = ZoneId.of("Europe/Lisbon")
 
@@ -80,6 +80,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(18, 49), lisbon), "UberX · 8,19 €",
     )
 
+    // Bolt offer as GigU's card shows it (no clock on the picture: Tuesday 27/10 at 12:00 assumed): Amadora → Setúbal, 54 km.
+    private val bolt = Case(
+        "bolt-setubal",
+        listOf(
+            "Bolt", "Portagem • 2,20 €", "22,98 € (Líquidos, incluindo impostos)", "2 min • 0.8 km", "R. Dom Dinis 7, Amadora 2720-163",
+            "44 min • 54.1 km", "Atlantic Ferris, Doca do Comércio, Setúbal", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(12, 0), lisbon), "Bolt · 22,98 €", "bolt",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -119,7 +129,7 @@ class RealOfferPreview {
         val m = load()
         assumeTrue(m != null)
         val t0 = System.nanoTime()
-        val offer = OfferParser.parse("uber", c.texts)!!
+        val offer = OfferParser.parse(c.platform, c.texts)!!
         val tParse = (System.nanoTime() - t0) / 1e6
         val cold = System.nanoTime()
         val v = advise(m!!, offer, c.at)
@@ -147,7 +157,7 @@ class RealOfferPreview {
 
     private fun screen(c: Case, expanded: Boolean, dot: Boolean): View {
         val m = load()!!
-        val v = advise(m, OfferParser.parse("uber", c.texts)!!, c.at)
+        val v = advise(m, OfferParser.parse(c.platform, c.texts)!!, c.at)
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
         return FrameLayout(ctx).apply {
@@ -157,7 +167,7 @@ class RealOfferPreview {
                 setPadding((16 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (20 * dp).toInt())
                 background = GradientDrawable().apply { setColor(Color.parseColor("#0F1115")); cornerRadius = 20 * dp }
                 addView(TextView(ctx).apply { text = c.label; setTextColor(Color.parseColor("#E5E7EB")); textSize = 16f })
-                addView(TextView(ctx).apply { text = "(ecrã da Uber — botão Aceitar)"; setTextColor(Color.parseColor("#6B7280")); textSize = 13f })
+                addView(TextView(ctx).apply { text = "(ecrã da ${c.platform.replaceFirstChar { it.uppercase() }} — botão Aceitar)"; setTextColor(Color.parseColor("#6B7280")); textSize = 13f })
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (190 * dp).toInt(), Gravity.BOTTOM))
             val card = AdviceCard(ctx, 0)
             addView(if (dot) card.buildDot(v) {} else card.build(v, expanded) {}, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.TOP).apply {
@@ -170,6 +180,11 @@ class RealOfferPreview {
     @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
     @Test fun saturdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = false)) }
     @Test fun saturdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = true, dot = false)) }
+
+    @Test fun boltReport() = report(bolt)
+    @Test fun boltBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(bolt, expanded = false, dot = true)) }
+    @Test fun boltResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(bolt, expanded = false, dot = false)) }
+    @Test fun boltCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(bolt, expanded = true, dot = false)) }
 
     @Test fun duskReport() = report(dusk)
     @Test fun duskBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(dusk, expanded = false, dot = true)) }
