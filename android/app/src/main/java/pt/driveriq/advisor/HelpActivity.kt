@@ -43,7 +43,7 @@ object HelpContent {
         )),
         HelpSection("🧮", "Como decide", listOf(
             "Procura no teu histórico fins de viagem parecidos com o destino (a rua, a freguesia, o código postal…), na mesma hora e dia da semana.",
-            "Simula as próximas horas 1000 a 3000 vezes, a aceitar e a recusar: esperas, o que vem depois, km e custo (14 c/km) e portagens.",
+            "Simula as próximas horas 1000 a 3000 vezes, a aceitar e a recusar: esperas, o que vem depois, km e custo (13 c/km) e portagens.",
             "É uma previsão, não uma certeza. A diferença pequena (menos de 2 €) conta como empate.",
         )),
         HelpSection("⭐", "Uber Exclusivo", listOf(
