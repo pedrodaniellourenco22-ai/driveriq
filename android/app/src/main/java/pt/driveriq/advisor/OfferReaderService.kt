@@ -36,6 +36,7 @@ class OfferReaderService : AccessibilityService() {
     private val pendingPackages = LinkedHashSet<String>()
     private val burstStart = HashMap<String, Long>()
     private var lastCaptureKey: String? = null
+    private var lastFailKey: String? = null
     private val scan = Runnable { scanNow() }
 
     override fun onServiceConnected() {
@@ -112,8 +113,19 @@ class OfferReaderService : AccessibilityService() {
             val interesting = parsed != null || texts.any { it.contains('€') } && texts.any { Regex("""\d\s?min""").containsMatchIn(it) }
             if (interesting && key != lastCaptureKey) {
                 lastCaptureKey = key
-                worker.post { Engine.saveCapture(this, platform, texts, parsed) }
+                val sb = resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) resources.getDimensionPixelSize(it) else (24 * dm.density).toInt() }
+                val band = runCatching { probe.band(platform, sb, dm.density) }.getOrNull()
+                val (recusarBottom, acceptTop) = probe.found()
+                val layout = org.json.JSONObject().put("screenH", dm.heightPixels).put("recusarBottom", recusarBottom).put("acceptTop", acceptTop).put("bandTop", band?.topPx).put("bandBottom", band?.bottomPx)
+                val unreadable = parsed == null && ReadHealth.looksLikeOffer(texts)
+                worker.post { Engine.saveCapture(this, platform, texts, parsed, layout, unreadable) }
             }
+        }
+
+        // A screen that looks like an offer but cannot be read: counted, and the driver is told if it keeps happening.
+        if (parsed == null && ReadHealth.looksLikeOffer(texts) && texts.joinToString("|") != lastFailKey) {
+            lastFailKey = texts.joinToString("|")
+            ReadHealth.failed(this, platform)
         }
 
         if (parsed == null) {

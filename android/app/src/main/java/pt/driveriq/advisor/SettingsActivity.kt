@@ -122,6 +122,10 @@ class SettingsActivity : Activity() {
         col.addView(button("2. Permitir localização (para saber onde estás)") {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
         })
+        col.addView(button("3. Bateria: não restringir a app") { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
+        col.addView(button("4. Definições da app (arranque automático, notificações)") {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+        })
         col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
 
         col.addView(Switch(this).apply {
@@ -353,6 +357,7 @@ class SettingsActivity : Activity() {
                 appendLine(if (OfferReaderService.instance != null) "✅ Leitura das propostas ativa" else "❌ Leitura das propostas desligada (passo 1)")
                 appendLine(if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) "✅ Localização permitida" else "⚠️ Sem localização (usa a morada de recolha)")
                 appendLine(m?.let { "✅ Modelo: ${it.after.size} fins de viagem de ${it.trips} viagens (gerado ${it.generatedAt.take(10)})" } ?: "❌ ${Engine.loadError}")
+                ReadHealth.checks(this@SettingsActivity, m).forEach { appendLine(it) }
                 m?.let { appendLine("Moradas: ${it.places.size} códigos postais · ${it.streetTable.size} ruas no modelo") }
                 appendLine("Capturas guardadas: $captures")
                 appendLine(Engine.timings(this@SettingsActivity)?.let { (med, p90) -> "Tempo até ao cartão: $med ms (9 em 10 até $p90 ms)" } ?: "Tempo até ao cartão: ainda sem propostas")

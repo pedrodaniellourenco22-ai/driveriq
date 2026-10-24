@@ -48,15 +48,22 @@ object ScreenProbe {
     class Collector(private val screenW: Int, private val screenH: Int) {
         private var accept: AccessibilityNodeInfo? = null
         private var recusarBottom: Int? = null
+        private var acceptTop: Int? = null
         private val r = Rect()
 
         fun visit(n: AccessibilityNodeInfo) {
             val t = (n.text ?: n.contentDescription)?.toString()?.trim().orEmpty()
             if (t.isEmpty() || t.length >= 24) return
             n.getBoundsInScreen(r)
-            if (accept == null && acceptWords.containsMatchIn(t) && r.top > screenH * 0.4) accept = n
+            if (accept == null && acceptWords.containsMatchIn(t) && r.top > screenH * 0.4) {
+                accept = n
+                acceptTop = r.top
+            }
             if (declineWord.containsMatchIn(t) && r.bottom < screenH * 0.3) recusarBottom = max(recusarBottom ?: 0, r.bottom)
         }
+
+        /** Where the two buttons were found (px from the top), to keep with a capture and prove the card keeps clear of them. */
+        fun found(): Pair<Int?, Int?> = recusarBottom to acceptTop
 
         fun band(platform: String, statusBarPx: Int, density: Float): FreeBand {
             // The offer sheet is the biggest view around the Aceitar button that is not (almost) the whole screen.

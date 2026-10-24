@@ -381,7 +381,7 @@ object Engine {
     fun eur(cents: Long): String = String.format(Locale("pt", "PT"), "%.2f €", cents / 100.0)
 
     /** One line per capture, so real offer screens can be studied later (adb pull). */
-    fun saveCapture(context: Context, platform: String, texts: List<String>, parsed: ParsedOffer?) {
+    fun saveCapture(context: Context, platform: String, texts: List<String>, parsed: ParsedOffer?, layout: org.json.JSONObject? = null, unreadable: Boolean = false) {
         try {
             val dir = File(context.getExternalFilesDir(null), "captures").apply { mkdirs() }
             val day = java.time.LocalDate.now(Zones.LISBON).toString()
@@ -389,6 +389,8 @@ object Engine {
                 .put("at", java.time.ZonedDateTime.now(Zones.LISBON).toString())
                 .put("platform", platform)
                 .put("parsed", parsed?.let { org.json.JSONObject().put("cents", it.earningsCents).put("pickupMin", it.pickupMin).put("pickupKm", it.pickupKm).put("tripMin", it.tripMin).put("tripKm", it.tripKm).put("pickup", it.pickupAddress).put("dest", it.destinationAddress) })
+                .put("layout", layout)
+                .put("unreadable", unreadable)
                 .put("texts", org.json.JSONArray(texts))
             File(dir, "capturas-$day.jsonl").appendText(line.toString() + "\n")
         } catch (_: Exception) {
