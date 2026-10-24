@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- a four-shard pinwheel in lime: it spins towards where to go -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
+        <path android:fillColor="#D9FF4D" android:pathData="M57,48 L57,16 L78,28 L66,48 z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="90">
+        <path android:fillColor="#9BE000" android:pathData="M57,48 L57,16 L78,28 L66,48 z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="180">
+        <path android:fillColor="#D9FF4D" android:pathData="M57,48 L57,16 L78,28 L66,48 z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="270">
+        <path android:fillColor="#9BE000" android:pathData="M57,48 L57,16 L78,28 L66,48 z" />
+    </group>
+    <path android:fillColor="#FFFFFF" android:pathData="M54,44 L58,54 L54,64 L50,54 z" />
+</vector>

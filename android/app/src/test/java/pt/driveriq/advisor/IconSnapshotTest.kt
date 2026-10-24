@@ -1,8 +1,9 @@
 package pt.driveriq.advisor
 
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.widget.FrameLayout
+import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -11,34 +12,39 @@ import app.cash.paparazzi.Paparazzi
 import org.junit.Rule
 import org.junit.Test
 
-/** The launcher icon as it looks on the phone's menu (square, rounded and round masks). */
+/** Launcher icon options as they look on the phone's menu (rounded square and round masks). */
 class IconSnapshotTest {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
 
-    @Test fun icon() {
+    private fun tile(res: Int, shape: Int, big: Int): ImageView {
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
-        fun icon(shape: Int): FrameLayout = FrameLayout(ctx).apply {
-            val bg = android.graphics.drawable.GradientDrawable().apply { setColor(Color.TRANSPARENT) }
-            addView(ImageView(ctx).apply {
-                setImageDrawable(LayerDrawable(arrayOf(ctx.getDrawable(R.drawable.ic_launcher_background), ctx.getDrawable(R.drawable.ic_launcher_foreground))))
-                clipToOutline = true
-                background = android.graphics.drawable.GradientDrawable().apply { this.shape = shape; cornerRadius = 22 * dp }
-            }, FrameLayout.LayoutParams((84 * dp).toInt(), (84 * dp).toInt()))
+        return ImageView(ctx).apply {
+            setImageDrawable(LayerDrawable(arrayOf(ctx.getDrawable(R.drawable.ic_launcher_background_dark), ctx.getDrawable(res))))
+            clipToOutline = true
+            background = GradientDrawable().apply { this.shape = shape; cornerRadius = big * 0.26f * dp }
+            layoutParams = LinearLayout.LayoutParams((big * dp).toInt(), (big * dp).toInt()).apply { setMargins((8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (4 * dp).toInt()) }
         }
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+    }
+
+    @Test fun options() {
+        val ctx = paparazzi.context
+        val dp = ctx.resources.displayMetrics.density
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#20242B"))
-            setPadding((20 * dp).toInt(), (40 * dp).toInt(), (20 * dp).toInt(), (40 * dp).toInt())
-            for ((s, n) in listOf(android.graphics.drawable.GradientDrawable.RECTANGLE to "arredondado", android.graphics.drawable.GradientDrawable.OVAL to "redondo")) {
+            setPadding((12 * dp).toInt(), (30 * dp).toInt(), (12 * dp).toInt(), (30 * dp).toInt())
+            for ((res, name) in listOf(R.drawable.ic_logo_a to "A · antes", R.drawable.ic_logo_a2 to "A2 · mais brilho")) {
+                addView(TextView(ctx).apply { text = name; setTextColor(Color.WHITE); textSize = 14f; setPadding((8 * dp).toInt(), (10 * dp).toInt(), 0, 0) })
                 addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = android.view.Gravity.CENTER_HORIZONTAL
-                    addView(icon(s))
-                    addView(TextView(ctx).apply { text = "DriverIQ"; setTextColor(Color.WHITE); textSize = 12f; gravity = android.view.Gravity.CENTER })
-                }, LinearLayout.LayoutParams((110 * dp).toInt(), -2))
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(tile(res, GradientDrawable.RECTANGLE, 150))
+                    addView(tile(res, GradientDrawable.OVAL, 90))
+                    addView(tile(res, GradientDrawable.RECTANGLE, 56))
+                })
             }
         }
-        paparazzi.snapshot(row)
+        paparazzi.snapshot(root)
     }
 }
