@@ -52,7 +52,7 @@ object Rules {
 
     /**
      * The minimum per hour hardly moves with the day: the bad trips are the long ones whatever the day, and a lower hourly minimum
-     * means more waiting. 15,00 €/h on a normal or weak day, 16,00 on a busy one, and only a very weak day (no trips at all) lets it
+     * means more waiting. 15,00 €/h on a normal or weak day, 18,00 on a busy one, and only a very weak day (no trips at all) lets it
      * down a little.
      */
     fun hourFactor(day: DayView?): Double = when {
@@ -62,8 +62,8 @@ object Rules {
         else -> 1.0
     }
 
-    /** The hourly minimum on a busy day: 15,00 → 16,00 €/h. */
-    const val BUSY_HOUR_FACTOR = 16.0 / 15.0
+    /** The hourly minimum on a busy day: 15,00 → 18,00 €/h. */
+    const val BUSY_HOUR_FACTOR = 18.0 / 15.0
 
     /** The hourly minimum on a very weak day: −10% (15,00 → 13,50 €/h). */
     const val VERY_WEAK_HOUR_FACTOR = 0.9

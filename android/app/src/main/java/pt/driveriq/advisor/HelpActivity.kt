@@ -39,7 +39,7 @@ object HelpContent {
             "⚠ Sem retorno: nesse destino, pelo menos 25% das vezes ficaste mais de 30 min parado.",
             "Pouco histórico / Ida e volta: o destino quase não aparece no teu histórico; o cartão conta a volta vazia.",
             "Abaixo do mínimo: paga menos de 0,43 €/km ou 15,00 €/h (o €/km ajusta-se ao dia; o €/h quase não). Regresso a casa: conta os km até casa.",
-            "Dia fraco / forte: lido pelas propostas por hora, face ao normal. Num dia forte o mínimo por km sobe 25% (até 50% se as apps pagarem muito bem: 0,65 €/km). Num dia fraco desce 5% (15% se for muito fraco, com esperas a dobrar) e as esperas contam mais. O mínimo por hora (15 €/h) sobe a 16 num dia forte e só desce 10% num dia muito fraco.",
+            "Dia fraco / forte: lido pelas propostas por hora, face ao normal. Num dia forte o mínimo por km sobe 25% (até 50% se as apps pagarem muito bem: 0,65 €/km). Num dia fraco desce 5% (15% se for muito fraco, com esperas a dobrar) e as esperas contam mais. O mínimo por hora (15 €/h) sobe a 18 num dia forte e só desce 10% num dia muito fraco.",
             "Histórico curto: um destino longe com 15 a 19 viagens tuas pode ser verde, mas só com um ganho bem maior.",
         )),
         HelpSection("🧮", "Como decide", listOf(

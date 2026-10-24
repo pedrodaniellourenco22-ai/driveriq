@@ -399,7 +399,7 @@ class SettingsActivity : Activity() {
         secRules.heading("Mínimos")
         secRules.help("Se uma proposta pagar menos do que isto, fica vermelha (em dia fraco o mínimo desce um pouco e a cor do conselho mantém-se). Deixa vazio ou 0 para não ter mínimo.")
         val minKm = secRules.field("Mínimo por quilómetro", "Conta os km da recolha e da viagem. Por defeito 0,43 €/km. É este que muda com o dia: sobe 25% num dia forte e desce 5% num dia fraco.", "€/km", "0,43", true, euros(prefs.minPerKmCents))
-        val minHour = secRules.field("Mínimo por hora", "Conta o tempo da recolha e da viagem. Por defeito 15,00 €/h num dia normal. Quase não muda com o dia: 16 num dia forte e só desce 10% num dia muito fraco. As viagens más são as longas, e baixá-lo é esperar mais.", "€/h", "15,00", true, euros(prefs.minPerHourCents))
+        val minHour = secRules.field("Mínimo por hora", "Conta o tempo da recolha e da viagem. Por defeito 15,00 €/h num dia normal. Quase não muda com o dia: 18 num dia forte e só desce 10% num dia muito fraco. As viagens más são as longas, e baixá-lo é esperar mais.", "€/h", "15,00", true, euros(prefs.minPerHourCents))
         secRules.heading("Uber Exclusivo")
         val exclusiveMin = secRules.field(
             "Aceitar pelo menos", "A Uber pede-te que aceites uma parte das propostas Exclusivo para manteres a categoria. Perto deste valor, o vermelho passa a amarelo e a app diz para aceitar. 0 = desligado.",
