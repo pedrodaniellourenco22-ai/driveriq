@@ -178,13 +178,13 @@ class AdviceCardSnapshotTest {
     fun compacto_bolt_entreRecusarEFolha() = paparazzi.snapshot(inBand(venteira, "bolt", recusarBottomDp = 84, sheetTopDp = 485, compact = true))
 
     @Test
-    fun compacto_verde() = paparazzi.snapshot(screen(oeirasVerdeCompacto, compact = true))
+    fun compacto_verde() = paparazzi.snapshot(inBand(oeirasVerdeCompacto, "bolt", recusarBottomDp = 84, sheetTopDp = 485, compact = true))
 
     @Test
-    fun compacto_vermelho() = paparazzi.snapshot(screen(venteira.copy(verdict = Verdict("vermelho", -250, listOf(Note("Abaixo do teu mínimo: 0,32 €/km (mín. 0,43 €)", true)), 43, 1280)), compact = true))
+    fun compacto_vermelho() = paparazzi.snapshot(inBand(venteira.copy(verdict = Verdict("vermelho", -250, listOf(Note("Abaixo do teu mínimo: 0,32 €/km (mín. 0,43 €)", true)), 43, 1280)), "bolt", recusarBottomDp = 84, sheetTopDp = 485, compact = true))
 
     @Test
-    fun compacto_roxo() = paparazzi.snapshot(screen(grande, compact = true))
+    fun compacto_roxo() = paparazzi.snapshot(inBand(grande, "bolt", recusarBottomDp = 84, sheetTopDp = 485, compact = true))
 
     private val oeirasVerdeCompacto get() = view("verde", false, 2000, 1.5, 24.0, 69.0, "09:09", "Campo de Ourique", "Lisboa",
         forecast(2592, 0.417, 0.7925, 0.0845, 11.5, listOf("Lisboa" to 0.5955, "Amadora" to 0.143, "Oeiras" to 0.1), "rua", 65), 1789, diaNormal)
