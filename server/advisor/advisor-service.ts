@@ -4,6 +4,8 @@ import { TripsRepository } from '@/server/db/trips-repository';
 import { tripEarningsCents } from '@/domain/trips/value';
 import { DEFAULT_LUNCH, afterDropoffs, onCompleteDays, statsByZone, type AfterDropoff, type DayWindow, type HistoryTrip } from '@/domain/advisor/history';
 import { PlaceIndex } from '@/domain/advisor/places';
+import { StreetIndex } from '@/domain/advisor/streets';
+import { zoneFromAddress } from '@/domain/advisor/zones';
 import { prisma } from '@/lib/prisma';
 import { dayType, season, timeBand } from '@/domain/advisor/zones';
 import type { Situation } from '@/domain/advisor/simulate';
@@ -48,6 +50,13 @@ export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[
   }
   const windows = completeWindows();
   const places = await loadPlaces();
+  // Addresses without a postal code: the street, when the history knows it for sure, gives parish and point.
+  const streets = new StreetIndex(await prisma.postalPlace.findMany());
+  for (const t of trips) {
+    streets.addHistory(t.dropoff);
+    streets.addHistory(t.pickup);
+  }
+  places.useStreets((a) => streets.resolve(a, zoneFromAddress(a)?.label));
   return { trips, after: afterDropoffs(onCompleteDays(trips, windows), 60, DEFAULT_LUNCH, places), windows, places };
 }
 

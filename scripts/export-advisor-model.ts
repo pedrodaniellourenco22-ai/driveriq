@@ -11,6 +11,22 @@ import { prisma } from '@/lib/prisma';
 import { costPerKmCents, loadHistory } from '@/server/advisor/advisor-service';
 import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos';
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
+import { StreetIndex } from '@/domain/advisor/streets';
+
+/** Streets that can be placed for sure (history plus the street lists of the postal codes): see domain/advisor/streets.ts. */
+async function streetTable(trips: { pickup: string | null; dropoff: string | null }[], geoFile: string) {
+  const places = await prisma.postalPlace.findMany();
+  const index = new StreetIndex(places);
+  for (const t of trips) {
+    index.addHistory(t.pickup);
+    index.addHistory(t.dropoff);
+  }
+  if (existsSync(geoFile)) {
+    const geo: Record<string, { ruas?: string[] }> = JSON.parse(readFileSync(geoFile, 'utf8'));
+    for (const [cp7, e] of Object.entries(geo)) for (const r of e.ruas ?? []) index.addListed(cp7, r);
+  }
+  return index.table();
+}
 
 /** Douglas–Peucker simplification of a ring of [lng, lat] points (tolerance in degrees). */
 function simplify(ring: number[][], tol: number): number[][] {
@@ -109,6 +125,8 @@ async function main() {
     // Postal codes seen in the trips: cp7, lat, lng, parish, concelho (to place offers on the phone).
     outlines: outlines(arg('outlines') ?? '../data/freguesias.json'),
     places: (await prisma.postalPlace.findMany({ orderBy: { cp7: 'asc' } })).map((p) => [p.cp7, p.lat, p.lng, p.freguesia, p.concelho]),
+    // Streets placed for sure, for offers that show a street but no postal code: key, parish, lat, lng.
+    streets: await streetTable(trips, arg('geo') ?? '../data/geo-cp7.json'),
   };
   writeFileSync(out, JSON.stringify(model));
   console.log(`${after.length} samples from ${trips.length} trips → ${out}`);

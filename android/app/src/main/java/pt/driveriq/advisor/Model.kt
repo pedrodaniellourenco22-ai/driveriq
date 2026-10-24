@@ -123,6 +123,8 @@ class AdvisorModel(
     val places: PlaceIndex = PlaceIndex(emptyList()),
     /** Parish outlines for the plan map. */
     val outlines: List<Outline> = emptyList(),
+    /** Streets the PC could place for sure (key from [Streets.key]), for offers without a postal code. */
+    val streets: Map<String, StreetHit> = emptyMap(),
 ) {
     companion object {
         fun parse(text: String): AdvisorModel {
@@ -157,6 +159,9 @@ class AdvisorModel(
                         Outline(x.optString("name"), x.optString("concelho"), (0 until rings.length()).map { k -> rings.getJSONArray(k).let { r -> DoubleArray(r.length()) { j -> r.getDouble(j) } } })
                     }
                 } ?: emptyList(),
+                streets = o.optJSONArray("streets")?.let { a ->
+                    (0 until a.length()).associate { i -> a.getJSONArray(i).let { s -> s.getString(0) to StreetHit(s.getString(1), s.getDouble(2), s.getDouble(3)) } }
+                } ?: emptyMap(),
             )
         }
 

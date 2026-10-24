@@ -159,6 +159,9 @@ object Engine {
         val z = zones(context) ?: return null
         val known = m.places.fromAddress(address)
         if (known != null) return located(z, m.places, z.fromAddress(address), known.lat, known.lng, known)
+        // A street the history knows for sure (no postal code on the offer): its parish and point, at once and offline.
+        val zone = z.fromAddress(address)
+        Streets.key(address, zone?.label)?.let { m.streets[it] }?.let { h -> if (zone != null) return Located(zone, h.lat, h.lng, h.freguesia) }
         if (allowNetwork && !address.isNullOrBlank() && Geocoder.isPresent()) {
             try {
                 @Suppress("DEPRECATION")
