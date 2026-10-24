@@ -49,9 +49,9 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val grayBg = Color.parseColor("#2A2E36")
         val purple = Color.parseColor("#A78BFA")
         val purpleBg = Color.parseColor("#2E2150")
-        // The flow of recent offers has its own colours, apart from the verdict: wait = blue, go = cyan.
+        // The flow of recent offers has its own colours, apart from the verdict: wait = blue, go = white.
         val blue = Color.parseColor("#3B82F6")
-        val cyan = Color.parseColor("#22D3EE")
+        val cyan = Color.parseColor("#F9FAFB")
     }
 
     private fun flowColor(hint: String?) = if (hint == "esperar") C.blue else C.cyan
