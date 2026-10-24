@@ -234,13 +234,29 @@ describe('far places with little history of their own', () => {
   });
 
   it('warns about little history and never gives green on it', () => {
-    const rich = [...history, ...setubal, ...sesimbra];
+    const rich = [...history, ...setubal, ...sesimbra.slice(0, 5)]; // 11 far rows: under 15
     const offer = { earningsCents: 6000, pickupMin: 3, tripMin: 40, destination: start('Setúbal'), pickupKm: 1, tripKm: 50 };
     const a = adviseOffer(rich, offer, at('centro'), { costPerKmCents: 13 });
     expect(a.fewData).toBe(true);
     expect(a.light).not.toBe('verde');
     const b = adviseOffer(history, { ...offer, destination: at('centro') }, at('periferia'), { costPerKmCents: 13 });
     expect(b.fewData).toBe(false);
+  });
+
+  it('with 15 to 19 of its own a far destination can be green, but only with a bigger advantage', () => {
+    const thin = [...history, ...setubal, ...sesimbra]; // 17 far rows
+    const base = { pickupMin: 3, tripMin: 40, destination: start('Setúbal'), pickupKm: 1, tripKm: 50 };
+    const rich = adviseOffer(thin, { ...base, earningsCents: 9000 }, at('centro'), { costPerKmCents: 13 });
+    expect(rich.fewData).toBe(false);
+    expect(rich.thinData).toBe(true);
+    expect(rich.light).toBe('verde'); // far above the margin
+    // a gain over the usual margin but under twice of it is amber on thin history
+    const mid = adviseOffer(thin, { ...base, earningsCents: 4500 }, at('centro'), { costPerKmCents: 13 });
+    const gain = mid.accept.net50 - mid.decline.net50;
+    const margin = Math.max(200, mid.decline.net50 * 0.1);
+    if (gain >= margin && gain < Math.max(500, margin * 2)) expect(mid.light).toBe('amarelo');
+    // 25 drop-offs of its own: not thin
+    expect(adviseOffer([...history, ...bigFar, ...setubal], { ...base, destination: start('Sesimbra'), earningsCents: 4500 }, at('centro'), { costPerKmCents: 13 }).thinData).toBe(false);
   });
 });
 

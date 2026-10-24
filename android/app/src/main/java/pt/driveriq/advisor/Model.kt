@@ -103,6 +103,8 @@ data class Advice(
     /** In a round trip, the toll of the way back counted against the offer (cents), and whether it is an estimate. */
     val returnTollCents: Int = 0,
     val tollEstimated: Boolean = false,
+    /** A far destination known from FEW_SAMPLES to THIN_SAMPLES drop-offs: green needs a bigger advantage. */
+    val thinData: Boolean = false,
 )
 
 data class SimOptions(

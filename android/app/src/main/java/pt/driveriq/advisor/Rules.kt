@@ -32,6 +32,8 @@ data class Verdict(
     val minKmToday: Int = 0,
     val minHourToday: Int = 0,
     val minWhy: String? = null,
+    /** An Uber Exclusivo offer near the minimum share: the card says, loudly, to accept it to keep the category. */
+    val keepCategory: Boolean = false,
 )
 
 /**
@@ -48,6 +50,9 @@ object Rules {
     /** Road distance from a straight line (Lisbon streets and bridges). */
     const val ROAD_FACTOR = 1.3
     private const val MARGIN_CENTS = 200
+
+    /** Waits this many times longer than usual make the day very weak (DayMeter limits the factor to 2). */
+    const val VERY_WEAK_WAIT_FACTOR = 2.0
 
     private fun hhmm(minutes: Double) = String.format("%02d:%02d", (minutes.toInt() / 60) % 24, minutes.toInt() % 60)
 
@@ -153,6 +158,7 @@ object Rules {
         }
 
         // A far destination known from few past drop-offs: never green, and say why.
+        if (a.thinData) notes += Note("Histórico curto neste destino (${a.accept.evidence.samples} viagens): o verde pede mais ganho", true)
         if (a.fewData) {
             if (light == "verde") light = "amarelo"
             notes += Note("Pouco histórico neste destino (${a.accept.evidence.samples} viagens)", true)
@@ -170,7 +176,7 @@ object Rules {
         }
 
         if (surge) notes += Note("⚡ Tarifa dinâmica nesta proposta", false)
-        return Verdict(light, gain, notes, minKm, minHour, why)
+        return Verdict(light, gain, notes, minKm, minHour, why, keepCategory = guard?.risky == true)
     }
 
     /**
@@ -180,20 +186,22 @@ object Rules {
     fun dayFactor(day: DayView?): Pair<Double, String?> {
         if (day == null) return 1.0 to null
         val pay = listOfNotNull(day.payKm, day.payHour).minOrNull()?.coerceIn(0.85, 1.3)
-        val busy = when (day.level) {
-            DayLevel.FORTE -> 1.1
-            DayLevel.FRACO -> 0.9
-            else -> 1.0
+        // A weak day lowers the minimums by 5% only; a very weak one (waits twice as long as usual) by 15%. The pay of the apps
+        // moves them on the other days.
+        val veryWeak = day.level == DayLevel.FRACO && day.waitFactor >= VERY_WEAK_WAIT_FACTOR
+        val f = when (day.level) {
+            DayLevel.FRACO -> if (veryWeak) 0.85 else 0.95
+            DayLevel.FORTE -> ((pay ?: 1.0) * 1.1).coerceIn(0.85, 1.3)
+            else -> (pay ?: 1.0).coerceIn(0.85, 1.3)
         }
-        val f = ((pay ?: 1.0) * busy).coerceIn(0.85, 1.3)
         if (abs(f - 1) < 0.01) return 1.0 to null
         val parts = listOfNotNull(
             when (day.level) {
                 DayLevel.FORTE -> "dia forte"
-                DayLevel.FRACO -> "dia fraco"
+                DayLevel.FRACO -> if (veryWeak) "dia muito fraco" else "dia fraco"
                 else -> null
             },
-            pay?.let { p -> "apps a pagar ${if (p >= 1) "+" else "−"}${(abs(p - 1) * 100).roundToInt()}%" },
+            pay?.takeIf { day.level != DayLevel.FRACO }?.let { p -> "apps a pagar ${if (p >= 1) "+" else "−"}${(abs(p - 1) * 100).roundToInt()}%" },
         )
         return f to parts.joinToString(", ")
     }

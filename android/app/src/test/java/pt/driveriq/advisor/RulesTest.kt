@@ -36,7 +36,7 @@ class RulesTest {
         val r = Rules.apply(v, DriverRules(minPerKmCents = 43, minPerHourCents = 0), 600, null, false)
         assertEquals("vermelho", r.light)
         assertTrue(r.notes.single().text.startsWith("Abaixo do teu mínimo: 0,40 €/km"))
-        // On a slow day the minimum drops 10% (0,39 €/km): 0,36 €/km is still below it, but the advisor's green stands.
+        // On a slow day the minimum drops 5% (0,41 €/km): 0,36 €/km is still below it, but the advisor's green stands.
         val slow = Rules.apply(view(360, 10.0, 20.0, 1500, 1200, "verde", day = DayView(DayLevel.FRACO, "Dia fraco", "", 1.7)), DriverRules(minPerKmCents = 43, minPerHourCents = 0), 600, null, false)
         assertEquals("verde", slow.light)
         assertTrue(slow.notes.single().text.endsWith("hoje há pouco trabalho: compensa fazer"))
@@ -47,7 +47,10 @@ class RulesTest {
         val busy = DayView(DayLevel.FORTE, "Dia forte", "", 0.7, payKm = 1.12, payHour = 1.2)
         assertEquals(1.12 * 1.1, Rules.dayFactor(busy).first, 1e-9)
         assertEquals("dia forte, apps a pagar +12%", Rules.dayFactor(busy).second)
-        assertEquals(0.85, Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 1.5, payKm = 0.8)).first, 1e-9)
+        // a weak day lowers them 5% (whatever the apps pay); a very weak one, with waits twice as long, 15%
+        assertEquals(0.95, Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 1.5, payKm = 0.8)).first, 1e-9)
+        assertEquals(0.85, Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 2.0)).first, 1e-9)
+        assertEquals("dia muito fraco", Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 2.0)).second)
         assertEquals(1.0, Rules.dayFactor(DayView(DayLevel.NORMAL, "", "", 1.0)).first, 1e-9)
         // 0,47 €/km is above the base 0,43 but below today's 0,53 on a busy, well-paid day
         val r = Rules.apply(view(470, 10.0, 20.0, 1500, 1200, "verde", day = busy), DriverRules(minPerKmCents = 43, minPerHourCents = 0), 600, null, false)

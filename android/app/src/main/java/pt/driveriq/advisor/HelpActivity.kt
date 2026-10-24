@@ -39,7 +39,8 @@ object HelpContent {
             "⚠ Sem retorno: nesse destino, pelo menos 25% das vezes ficaste mais de 30 min parado.",
             "Pouco histórico / Ida e volta: o destino quase não aparece no teu histórico; o cartão conta a volta vazia.",
             "Abaixo do mínimo: paga menos de 0,43 €/km ou 12,80 €/h (ajustados ao dia). Regresso a casa: conta os km até casa.",
-            "Dia fraco / forte: lido pelas propostas por hora, face ao normal. Mexe nos mínimos e nas esperas.",
+            "Dia fraco / forte: lido pelas propostas por hora, face ao normal. Num dia fraco os mínimos descem 5% (15% se for muito fraco, com esperas a dobrar) e as esperas contam mais.",
+            "Histórico curto: um destino longe com 15 a 19 viagens tuas pode ser verde, mas só com um ganho bem maior.",
         )),
         HelpSection("🧮", "Como decide", listOf(
             "Procura no teu histórico fins de viagem parecidos com o destino (a rua, a freguesia, o código postal…), na mesma hora e dia da semana.",
@@ -48,7 +49,7 @@ object HelpContent {
         )),
         HelpSection("⭐", "Uber Exclusivo", listOf(
             "Para manter a categoria tens de aceitar uma parte das propostas Exclusivo (10 em 100). A app conta as últimas 100.",
-            "Perto do mínimo, um vermelho passa a amarelo e a nota diz para aceitar. Muda o mínimo em Definições.",
+            "Perto do mínimo, aparece a etiqueta dourada ⭐ ACEITA · categoria (e uma estrela na bola), e um vermelho passa a amarelo. É só um aviso: se não aceitares, a app continua a funcionar igual. Muda o mínimo em Definições.",
         )),
         HelpSection("🅿️", "Parado: zona melhor", listOf(
             "Depois de 5 min parado, sem proposta, se outra freguesia a menos de 10 min render 2 € ou mais, aparece um cartão com o mapa.",
@@ -61,7 +62,7 @@ object HelpContent {
         )),
         HelpSection("🗂", "Os separadores", listOf(
             "Início: ligar a leitura e o dia de trabalho. Percurso: o conselho do dia no mapa. Propostas: o registo e se foi boa ou má escolha.",
-            "Ganhos: histórico por dia, semana e mês. Definições: mínimos, objetivo, custo por km, tamanho do cartão e esta cábula.",
+            "Ganhos: histórico por dia, semana e mês. Definições: grupos que abrem com um toque (Cartão, Regras, Carro, Dia e avisos, Moradas, Permissões, Ferramentas), o Estado e esta cábula.",
         )),
         HelpSection("🚗", "Dia de trabalho", listOf(
             "O botão «Começar o dia» conta km e portagens e calcula o líquido. O aviso de zona melhor funciona mesmo sem ele.",

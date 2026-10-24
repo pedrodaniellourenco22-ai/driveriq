@@ -158,7 +158,10 @@ const LOCAL_WEIGHT = 3;
 /** Fewest drop-offs with a point for a locality to have a centre. */
 const MIN_CENTROID = 3;
 /** Below this many samples a far destination is "little history": the card says so and green drops to amber. */
-export const FEW_SAMPLES = 20;
+export const FEW_SAMPLES = 15;
+/** From FEW_SAMPLES up to this many, a far destination can be green but needs a bigger advantage (the history is thin). */
+export const THIN_SAMPLES = 20;
+export const THIN_GREEN_MARGIN_CENTS = 500;
 
 /** Localities whose centre (mean of their drop-offs with a point) is more than 25 km from central Lisbon. */
 function farLabels(history: AfterDropoff[]): Set<string> {
@@ -433,6 +436,8 @@ export type Advice = {
   stuckRisk: boolean;
   /** A far destination known from fewer than FEW_SAMPLES past drop-offs: the card warns and green drops to amber. */
   fewData: boolean;
+  /** A far destination known from FEW_SAMPLES to THIN_SAMPLES drop-offs: green needs at least twice the usual margin (and 5 euros). */
+  thinData: boolean;
   /** Neither the destination nor where the driver is has any history of its own (a region never worked): no advice. */
   noZone: boolean;
   /**
@@ -510,15 +515,17 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   }
   const stuckRisk = accept.evidence.level !== 'sem-dados' && accept.pWaitOver30 >= STUCK_THRESHOLD;
   if (noZone || accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
-    return { light: 'sem-dados', accept, decline, stuckRisk: noZone ? false : stuckRisk, fewData: false, noZone, roundTrip: false, returnTollCents: 0, tollEstimated: false };
+    return { light: 'sem-dados', accept, decline, stuckRisk: noZone ? false : stuckRisk, fewData: false, thinData: false, noZone, roundTrip: false, returnTollCents: 0, tollEstimated: false };
   }
   const gain = accept.net50 - decline.net50;
   // Green when the typical outcome is clearly better; red when clearly worse.
   const margin = Math.max(200, decline.net50 * 0.1);
   const fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES;
   // A destination where the driver is often left waiting ("sem retorno") needs a much bigger advantage to be green.
-  const greenMargin = stuckRisk ? Math.max(STUCK_GREEN_MARGIN_CENTS, margin) : margin;
+  const thinData = !fewData && accept.evidence.far && accept.evidence.samples < THIN_SAMPLES;
+  let greenMargin = stuckRisk ? Math.max(STUCK_GREEN_MARGIN_CENTS, margin) : margin;
+  if (thinData) greenMargin = Math.max(greenMargin, THIN_GREEN_MARGIN_CENTS, margin * 2);
   const raw = gain >= greenMargin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
   const light = fewData && raw === 'verde' ? 'amarelo' : raw;
-  return { light, accept, decline, stuckRisk, fewData, noZone: false, roundTrip, returnTollCents, tollEstimated };
+  return { light, accept, decline, stuckRisk, fewData, thinData, noZone: false, roundTrip, returnTollCents, tollEstimated };
 }

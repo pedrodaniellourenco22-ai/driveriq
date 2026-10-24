@@ -38,6 +38,39 @@ class SettingsActivity : Activity() {
         setPadding(0, dp(6), 0, dp(6))
     }
 
+    /** A group of settings that opens and closes with a tap on its title; added to the screen at once, closed. */
+    private fun section(title: String, subtitle: String): LinearLayout {
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = android.view.View.GONE
+            setPadding(dp(4), dp(4), dp(4), dp(12))
+        }
+        val head = text("▸  $title", 17f, Color.parseColor("#4ADE80")).apply {
+            setPadding(dp(12), dp(14), dp(12), dp(2))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val sub = text(subtitle, 12f, Color.parseColor("#9CA3AF")).apply { setPadding(dp(12), 0, dp(12), dp(10)) }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(Color.parseColor("#141A24")); cornerRadius = dp(14).toFloat() }
+            addView(head)
+            addView(sub)
+            addView(body)
+            setOnClickListener { }
+        }
+        val toggle = android.view.View.OnClickListener {
+            val open = body.visibility != android.view.View.VISIBLE
+            body.visibility = if (open) android.view.View.VISIBLE else android.view.View.GONE
+            head.text = (if (open) "▾  " else "▸  ") + title
+        }
+        head.setOnClickListener(toggle)
+        sub.setOnClickListener(toggle)
+        sectionHost.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        return body
+    }
+
+    private lateinit var sectionHost: LinearLayout
+
     private fun input(hint: String, numeric: Boolean, value: String = "") = EditText(this).apply {
         this.hint = hint
         setText(value)
@@ -55,22 +88,34 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        val col = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(24), dp(16), dp(32))
         }
+        sectionHost = root
+        var col: LinearLayout = root
         col.addView(text("Definições", 22f, Color.WHITE))
         col.addView(text("O DriverIQ lê a proposta da Uber/Bolt e mostra se compensa, com base no teu histórico. Só lê o ecrã: nunca aceita nem recusa nada. Também podes ligar/desligar nos atalhos rápidos do Android (botão DriverIQ).", 13f, Color.parseColor("#9CA3AF")))
 
         col.addView(text("Estado", 18f, Color.WHITE))
         status = text("")
         col.addView(status)
+        col.addView(button("📖 Cábula: como a app funciona") { startActivity(Intent(this, HelpActivity::class.java)) })
+        col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
 
-        col.addView(text("Cartão por cima da Uber/Bolt", 18f, Color.WHITE))
+        val secCard = section("Cartão e sons", "Tamanho do cartão, posição da bola, vibração e som")
+        val secRules = section("As tuas regras", "Mínimos, Exclusivo da Uber, casa, objetivo do dia, viagem grande")
+        val secCar = section("Carro, custos e portagens", "Custo por km, consumo, preço da eletricidade, portagens")
+        val secDay = section("Dia e avisos", "Dia de hoje, conselho diário, GPS e zona melhor")
+        val secAddr = section("Moradas", "Procura de moradas na internet")
+        val secPerm = section("Permissões e leitura", "Acessibilidade, localização, bateria, captura de ecrãs")
+        val secTools = section("Ferramentas", "Onde rende mais agora, testar uma proposta, notas")
+
+        col = secCard
         col.addView(text("Escolhe quanto queres ver sobre a proposta. Toca no cartão para passares de um nível ao seguinte.", 13f, Color.parseColor("#9CA3AF")))
         col.addView(RadioGroup(this).apply {
             orientation = RadioGroup.VERTICAL
-            listOf("bola" to "Simples (só a bola)", "compacto" to "Compacto (metade da altura)", "resumido" to "Médio", "completo" to "Completo").forEach { (level, label) ->
+            listOf("bola" to "Bola (só a cor)", "compacto" to "Médio (metade da altura)", "resumido" to "Grande", "completo" to "Completo").forEach { (level, label) ->
                 addView(RadioButton(this@SettingsActivity).apply {
                     text = label
                     setTextColor(Color.WHITE)
@@ -98,7 +143,8 @@ class SettingsActivity : Activity() {
             setOnCheckedChangeListener { _, v -> prefs.overlayEnabled = v }
         })
 
-        col.addView(text("Conselho do dia", 18f, Color.WHITE))
+        col = secDay
+        col.addView(text("Conselho do dia", 15f, Color.WHITE))
         val planTime = input("Hora do conselho diário, ex. 06:00", false, prefs.planTime)
         col.addView(planTime)
         col.addView(button("Guardar hora do conselho") {
@@ -106,7 +152,8 @@ class SettingsActivity : Activity() {
             DayPlan.schedule(this)
         })
 
-        col.addView(text("Portagens", 18f, Color.WHITE))
+        col = secCar
+        col.addView(text("Portagens", 15f, Color.WHITE))
         col.addView(text("As portagens das pontes 25 de Abril e Vasco da Gama (entrada em Lisboa) somam-se sozinhas pelo GPS. Aqui só outras.", 13f, Color.parseColor("#9CA3AF")))
         val extraToll = input("Outra portagem paga agora (€)", true)
         col.addView(extraToll)
@@ -117,8 +164,7 @@ class SettingsActivity : Activity() {
             refresh()
         })
 
-        col.addView(button("📖 Cábula: como a app funciona") { startActivity(Intent(this, HelpActivity::class.java)) })
-        col.addView(text("Permissões", 18f, Color.WHITE))
+        col = secPerm
         col.addView(button("1. Ativar a leitura das propostas (Acessibilidade)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         col.addView(button("2. Permitir localização (para saber onde estás)") {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
@@ -127,8 +173,6 @@ class SettingsActivity : Activity() {
         col.addView(button("4. Definições da app (arranque automático, notificações)") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
         })
-        col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
-
         col.addView(Switch(this).apply {
             text = "Modo de captura (guardar o texto das propostas para afinar a leitura)"
             setTextColor(Color.WHITE)
@@ -136,6 +180,7 @@ class SettingsActivity : Activity() {
             setOnCheckedChangeListener { _, v -> prefs.captureMode = v; refresh() }
         })
 
+        col = secDay
         col.addView(Switch(this).apply {
             text = "Ligar o GPS sozinho quando abro a Uber ou a Bolt"
             setTextColor(Color.WHITE)
@@ -151,6 +196,7 @@ class SettingsActivity : Activity() {
         })
         col.addView(text("Depois de 5 min parado, sem proposta, se outra freguesia a menos de 10 min render pelo menos 2 € mais na próxima hora. Funciona com o dia de trabalho ligado (usa o GPS).", 12f, Color.parseColor("#9CA3AF")))
 
+        col = secAddr
         col.addView(Switch(this).apply {
             text = "Procurar moradas desconhecidas na internet"
             setTextColor(Color.WHITE)
@@ -159,6 +205,7 @@ class SettingsActivity : Activity() {
         })
         col.addView(text("Só quando a rua não está no modelo. O serviço de moradas do telemóvel (normalmente a Google) recebe o texto da morada da proposta, sem valores nem nomes, e a resposta fica guardada no telemóvel. Desligado, a morada conta só ao nível do concelho.", 12f, Color.parseColor("#9CA3AF")))
 
+        col = secCar
         col.addView(text("Custo por km (combustível/energia e desgaste), em €", 13f))
         val cost = input("0,13", true, if (prefs.costPerKmCents >= 0) (prefs.costPerKmCents / 100).toString() else "")
         col.addView(cost)
@@ -168,7 +215,7 @@ class SettingsActivity : Activity() {
             refresh()
         })
 
-        col.addView(text("As tuas regras", 18f, Color.WHITE))
+        col = secRules
         val euros = { cents: Int -> if (cents > 0) String.format("%.2f", cents / 100.0).replace('.', ',') else "" }
         val cents = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0 }
         col.addView(text("Mínimos (0 ou vazio = sem mínimo). Por defeito: as tuas 10% piores viagens. Abaixo disto fica vermelho, exceto em dia fraco.", 13f, Color.parseColor("#9CA3AF")))
@@ -210,6 +257,7 @@ class SettingsActivity : Activity() {
         col.addView(text("Viagem grande: a partir deste valor, o aviso começa com um som e uma vibração só dela (mais fortes), seguidos do som da cor.", 13f, Color.parseColor("#9CA3AF")))
         val bigTrip = input("Valor da viagem grande em € (vazio = desligado), ex. 30", true, euros(prefs.bigTripCents))
         col.addView(bigTrip)
+        col = secCar
         col.addView(text("Carro: consumo e preço do carregamento (para o líquido do dia).", 13f, Color.parseColor("#9CA3AF")))
         val car = Workday.car(this)
         val kwh = input("Consumo kWh/100 km, ex. 14", true, String.format("%.1f", car.kwhPer100).replace('.', ','))
@@ -223,6 +271,7 @@ class SettingsActivity : Activity() {
         col.addView(p25)
         col.addView(pvg)
         col.addView(dailyToll)
+        col = secRules
         col.addView(button("Guardar regras") {
             prefs.minPerKmCents = cents(minKm)
             prefs.minPerHourCents = cents(minHour)
@@ -243,6 +292,7 @@ class SettingsActivity : Activity() {
             }.apply()
             refresh()
         })
+        col = secCard
         col.addView(Switch(this).apply {
             text = "Vibrar com o conselho (verde: 1 curta · amarelo: 2 curtas · vermelho: 1 longa)"
             setTextColor(Color.WHITE)
@@ -256,7 +306,8 @@ class SettingsActivity : Activity() {
             setOnCheckedChangeListener { _, v -> prefs.sound = v }
         })
 
-        col.addView(text("O dia de hoje", 18f, Color.WHITE))
+        col = secDay
+        col.addView(text("O dia de hoje", 15f, Color.WHITE))
         col.addView(text("Automático: compara as propostas da última hora e o €/km com o teu normal a esta hora (aprende em ~3 dias). Num dia fraco as esperas contam mais, e uma viagem longa bem paga passa mais facilmente a verde.", 13f, Color.parseColor("#9CA3AF")))
         val dayNow = text("", 14f)
         col.addView(RadioGroup(this).apply {
@@ -276,7 +327,8 @@ class SettingsActivity : Activity() {
         col.addView(dayNow)
         bg.execute { DayMeter.today(this, prefs.dayMode).let { d -> runOnUiThread { dayNow.text = "${d.label} · ${d.detail}" } } }
 
-        col.addView(text("Onde rende mais agora", 18f, Color.WHITE))
+        col = secTools
+        col.addView(text("Onde rende mais agora", 15f, Color.WHITE))
         val ranking = text("", 14f)
         col.addView(ranking)
         col.addView(button("Calcular para esta hora") {
@@ -294,7 +346,7 @@ class SettingsActivity : Activity() {
             }
         })
 
-        col.addView(text("Testar uma proposta", 18f, Color.WHITE))
+        col.addView(text("Testar uma proposta", 15f, Color.WHITE))
         val value = input("Valor que recebes (€), ex. 7,50", true)
         val pickupMin = input("Minutos até à recolha", true, "5")
         val pickupKm = input("Km até à recolha", true, "1,5")
@@ -327,12 +379,12 @@ class SettingsActivity : Activity() {
         col.addView(result)
         col.addView(preview)
 
-        col.addView(text("Notas", 18f, Color.WHITE))
+        col.addView(text("Notas", 15f, Color.WHITE))
         col.addView(text("• O conselho compara aceitar (receber esta viagem e continuar a partir do destino) com recusar (continuar onde estás), durante a viagem mais 1 hora depois de chegares, descontando o custo dos km.\n• É uma estimativa com base no que te aconteceu antes, não uma certeza.\n• A leitura das propostas é provisória até termos exemplos reais (modo de captura).", 13f, Color.parseColor("#9CA3AF")))
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#0B0F17"))
-            addView(col, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

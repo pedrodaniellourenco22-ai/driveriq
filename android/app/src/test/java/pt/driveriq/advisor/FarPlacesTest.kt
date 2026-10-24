@@ -36,13 +36,23 @@ class FarPlacesTest {
 
     @Test
     fun littleHistoryWarnsAndNeverGivesGreen() {
-        val history = centre + setubal + sesimbra
+        val history = centre + setubal + sesimbra.take(5) // 11 far rows: under 15
         val offer = Offer(earningsCents = 6000, pickupMin = 3.0, tripMin = 40.0, destination = at("Setúbal"), pickupKm = 1.0, tripKm = 50.0)
         val a = Advisor.adviseOffer(history, offer, Situation("1000", "Lisboa", "tarde", "util", "escolar"), SimOptions(costPerKmCents = 13.0))
         assertTrue(a.fewData)
         assertTrue(a.light != "verde")
         val b = Advisor.adviseOffer(history, offer.copy(destination = Situation("1000", "Lisboa", "tarde", "util", "escolar")), at("Lisboa"), SimOptions(costPerKmCents = 13.0))
         assertFalse(b.fewData)
+    }
+
+    @Test
+    fun fifteenToNineteenOfItsOwnCanBeGreenButNeedsABiggerAdvantage() {
+        val history = centre + setubal + sesimbra // 17 far rows
+        val base = Offer(earningsCents = 9000, pickupMin = 3.0, tripMin = 40.0, destination = at("Setúbal"), pickupKm = 1.0, tripKm = 50.0)
+        val rich = Advisor.adviseOffer(history, base, Situation("1000", "Lisboa", "tarde", "util", "escolar"), SimOptions(costPerKmCents = 13.0))
+        assertFalse(rich.fewData)
+        assertTrue(rich.thinData)
+        assertEquals("verde", rich.light)
     }
 
     @Test

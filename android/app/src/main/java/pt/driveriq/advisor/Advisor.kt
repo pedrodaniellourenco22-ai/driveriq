@@ -54,7 +54,10 @@ private const val MIN_WAITED_POOL = 4
 private const val FAR_LOCAL_MIN = 20
 private const val LOCAL_WEIGHT = 3
 private const val MIN_CENTROID = 3
-const val FEW_SAMPLES = 20
+const val FEW_SAMPLES = 15
+/** From FEW_SAMPLES up to this many, a far destination can be green but needs a bigger advantage (as in simulate.ts). */
+const val THIN_SAMPLES = 20
+const val THIN_GREEN_MARGIN_CENTS = 500.0
 
 /** An offer of at least this many km (pickup + trip) to a place with no history is counted as a round trip (as in simulate.ts). */
 const val FAR_TRIP_KM = 40.0
@@ -315,9 +318,11 @@ object Advisor {
         val margin = max(200.0, decline.net50 * 0.1)
         val fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES
         // A destination where the driver is often left waiting ("sem retorno") needs a much bigger advantage to be green.
-        val greenMargin = if (stuckRisk) max(STUCK_GREEN_MARGIN_CENTS, margin) else margin
+        val thinData = !fewData && accept.evidence.far && accept.evidence.samples < THIN_SAMPLES
+        var greenMargin = if (stuckRisk) max(STUCK_GREEN_MARGIN_CENTS, margin) else margin
+        if (thinData) greenMargin = max(greenMargin, max(THIN_GREEN_MARGIN_CENTS, margin * 2))
         val raw = if (gain >= greenMargin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
         val light = if (fewData && raw == "verde") "amarelo" else raw
-        return Advice(light, accept, decline, stuckRisk, fewData, false, roundTrip, returnTollCents, tollEstimated)
+        return Advice(light, accept, decline, stuckRisk, fewData, false, roundTrip, returnTollCents, tollEstimated, thinData)
     }
 }

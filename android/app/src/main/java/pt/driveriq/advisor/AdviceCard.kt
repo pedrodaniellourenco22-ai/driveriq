@@ -51,7 +51,17 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val purpleBg = Color.parseColor("#2E2150")
         // The flow of recent offers has its own colours, apart from the verdict: wait = white, go = blue.
         val blue = Color.parseColor("#3B82F6")
+        val gold = Color.parseColor("#FBBF24")
         val cyan = Color.parseColor("#F9FAFB")
+    }
+
+    /** "⭐ ACEITA" in gold, when this Uber Exclusivo offer should be taken to keep the category. */
+    private fun categoryPill(v: AdviceView, sp: Float): View? {
+        if (v.verdict?.keepCategory != true) return null
+        return text("⭐ ACEITA · categoria", sp, Color.parseColor("#1F1500"), bold = true).apply {
+            setPadding(dp(10), dp(2), dp(10), dp(2))
+            background = rounded(C.gold, 999)
+        }
     }
 
     private fun flowColor(hint: String?) = if (hint == "esperar") C.cyan else C.blue
@@ -196,6 +206,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val homeNote = vd?.notes?.firstOrNull { it.text.startsWith("Regresso a casa") || it.text.startsWith("Afasta-te de casa") }
         val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
         val (remark, remarkColor) = when {
+            v.verdict?.keepCategory == true -> "⭐ Aceita: Exclusivo, para manter a categoria" to C.gold
             a.stuckRisk -> "⚠ Sem retorno" to C.red
             a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
@@ -231,6 +242,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     setPadding(dp(10), dp(2), dp(10), dp(2))
                     background = rounded(accent, 999)
                 }, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
+                categoryPill(v, 12f)?.let { addView(it, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(6) }) }
                 flowPill(v, 12f)?.let { addView(it, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(6) }) }
                 // A big trip is purple whatever the verdict: the verdict stays as words next to it.
                 if (v.big) addView(text(verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
@@ -355,6 +367,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                             setPadding(dp(12), dp(4), dp(12), dp(4))
                             background = rounded(accent, 999)
                         })
+                        categoryPill(v, 14f)?.let { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) }) }
                         flowPill(v, 14f)?.let { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) }) }
                     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
                     if (v.big) addView(text("Conselho: " + verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
@@ -557,6 +570,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             addView(glowDot(dots[0].second, 64))
             // The flow of offers as a second, smaller dot at the corner of the verdict dot.
             if (hint != null) addView(flowBadge(hint, 40), android.widget.FrameLayout.LayoutParams(dp(40), dp(40), Gravity.BOTTOM or Gravity.END))
+            // The category alert: a gold star at the top corner of the dot.
+            if (v.verdict?.keepCategory == true) addView(text("⭐", 18f, Color.parseColor("#1F1500"), bold = true).apply { gravity = Gravity.CENTER; background = rounded(C.gold, 999, Color.WHITE, 2) }, android.widget.FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END))
             setOnClickListener { onTap() }
         }
         return LinearLayout(context).apply {
