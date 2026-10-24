@@ -27,9 +27,10 @@ class NavBar(private val context: Context, private val selected: Int, private va
     companion object {
         const val HOME = 0
         const val ROUTE = 1
-        const val EARNINGS = 2
-        const val SETTINGS = 3
-        private val LABELS = listOf("Início", "Percurso", "Ganhos", "Definições")
+        const val OFFERS = 2
+        const val EARNINGS = 3
+        const val SETTINGS = 4
+        private val LABELS = listOf("Início", "Percurso", "Propostas", "Ganhos", "Definições")
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).roundToInt()
@@ -59,6 +60,14 @@ class NavBar(private val context: Context, private val selected: Int, private va
                         cubicTo(s * 0.75f, s * 0.8f, s * 0.2f, s * 0.45f, s * 0.7f, s * 0.28f)
                     }, p.apply { pathEffect = android.graphics.DashPathEffect(floatArrayOf(s * 0.1f, s * 0.08f), 0f) })
                     p.pathEffect = null
+                }
+                OFFERS -> {
+                    // A list: three lines with a dot each.
+                    for (i in 0..2) {
+                        val y = s * (0.24f + i * 0.26f)
+                        c.drawCircle(s * 0.18f, y, s * 0.04f, p)
+                        c.drawLine(s * 0.34f, y, s * 0.86f, y, p)
+                    }
                 }
                 EARNINGS -> {
                     c.drawLine(s * 0.2f, s * 0.84f, s * 0.2f, s * 0.58f, p)
@@ -107,7 +116,7 @@ class NavBar(private val context: Context, private val selected: Int, private va
                 }
                 addView(Glyph(context, i, color), LinearLayout.LayoutParams(dp(24), dp(24)))
             }
-            item.addView(pill, LinearLayout.LayoutParams(dp(56), dp(32)))
+            item.addView(pill, LinearLayout.LayoutParams(dp(52), dp(32)))
             item.addView(TextView(context).apply {
                 text = LABELS[i]
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)

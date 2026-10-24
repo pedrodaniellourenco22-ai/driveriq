@@ -53,6 +53,12 @@ class MainActivity : Activity() {
                 else startActivity(Intent(this, SettingsActivity::class.java))
             },
             openTab = { goTo(it) },
+            setOutcome = { id, outcome ->
+                bg.execute {
+                    DecisionLog.setOutcome(this, id, outcome, byHand = true)
+                    runOnUiThread { refresh() }
+                }
+            },
         )
     }
 
@@ -133,6 +139,7 @@ class MainActivity : Activity() {
             plan = plan,
             outlines = outlines,
             history = Workday.history(this),
+            decisions = DecisionLog.load(this),
         )
         val y = scroll.scrollY
         scroll.removeAllViews()

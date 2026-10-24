@@ -34,6 +34,8 @@ data class HomeState(
     val outlines: List<Outline> = emptyList(),
     /** Finished days, oldest first. */
     val history: List<DaySummary> = emptyList(),
+    /** Offers seen with the advice and what happened, from the log. */
+    val decisions: List<Decision> = emptyList(),
 )
 
 /** What the buttons on the home page do. */
@@ -43,6 +45,8 @@ class HomeActions(
     val pauseButton: () -> Unit = {},
     val fixProblems: () -> Unit = {},
     val openTab: (Int) -> Unit = {},
+    /** The driver says what happened to an offer: id and "aceite" / "recusada". */
+    val setOutcome: (String, String) -> Unit = { _, _ -> },
 )
 
 /**
@@ -130,6 +134,10 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 if (s.plan != null) col.below(planCard(s.plan, s.outlines), 16)
                 else col.below(card().apply { addView(text("A preparar o conselho do dia… Precisa do histórico carregado (Definições).", 14f, C.muted)) }, 16)
             }
+            NavBar.OFFERS -> {
+                col.addView(text("Propostas", 24f, C.text, bold = true))
+                col.below(offersPage(s.decisions), 16)
+            }
             NavBar.EARNINGS -> {
                 col.addView(text("Ganhos", 24f, C.text, bold = true))
                 col.below(historyCard(s.history), 16)
@@ -157,6 +165,126 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         c.addView(text("${hhmm(next.from)} – ${hhmm(next.to)} · ~${(next.grossPerHourCents / 100.0).roundToInt()} €/h", 13f, C.muted))
         c.setOnClickListener { actions.openTab(NavBar.ROUTE) }
         return c
+    }
+
+    // ---- Propostas: every offer, the advice, and whether the choice was a good one ----
+
+    private fun lightColor(light: String) = when (light) { "verde" -> C.green; "vermelho" -> C.red; else -> C.amber }
+
+    private fun chip(label: String, color: Int, bg: Int) = text(label, 11f, color, bold = true).apply {
+        background = rounded(bg, 8)
+        setPadding(dp(8), dp(3), dp(8), dp(3))
+    }
+
+    private fun ratingChip(a: Assessment): View? = when (a.rating) {
+        "boa" -> chip("Boa escolha", C.green, C.greenBg)
+        "razoavel" -> chip("Razoável", C.amber, C.amberBg)
+        "fraca" -> chip("Fraca", C.red, Color.parseColor("#3D1F1F"))
+        "bem-recusada" -> chip("Bem recusada", C.green, C.greenBg)
+        "perdida" -> chip("Podias ter ganho", C.amber, C.amberBg)
+        else -> null
+    }
+
+    private fun offersPage(all: List<Decision>): View {
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        if (all.isEmpty()) {
+            col.addView(card().apply {
+                addView(title("Ainda sem propostas"))
+                below(text("Cada proposta que a Uber ou a Bolt te mostrar fica aqui, com o conselho que deste e o que aconteceu. Depois vês se a escolha foi boa. Só funciona com o DriverIQ ligado e a leitura ativa.", 14f, C.muted), 10)
+            })
+            return col
+        }
+        val assessed = DecisionLog.assess(all)
+        val byDay = assessed.groupBy { it.decision.date }.toSortedMap(compareByDescending { it })
+        val today = byDay.entries.first()
+        col.addView(summaryCard(today.key, today.value))
+        val fmt = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", pt)
+        for ((day, list) in byDay.entries.take(14)) {
+            col.below(text(day.format(fmt).replaceFirstChar { it.uppercase(pt) } + " · " + list.size + " propostas", 13f, C.muted, bold = true), 18)
+            val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            for (a in list.reversed()) box.below(offerRow(a), 8)
+            col.below(box, 4)
+        }
+        return col
+    }
+
+    /** The day in numbers: how many offers, how many taken, and how often the advice was followed. */
+    private fun summaryCard(day: LocalDate, list: List<Assessment>): View {
+        val c = card()
+        val taken = list.count { it.decision.outcome == "aceite" }
+        val known = list.filter { it.followed != null }
+        val followed = known.count { it.followed == true }
+        val missed = list.filter { it.rating == "perdida" }
+        c.addView(spread(title(if (day == LocalDate.now()) "Hoje" else day.toString()), text("${list.size} propostas", 12f, C.muted, bold = true)))
+        val stats = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            "$taken" to "aceites",
+            (if (known.isEmpty()) "–" else "$followed/${known.size}") to "seguiste o conselho",
+            "${missed.size}" to "verdes recusadas",
+        ).forEach { (v, l) ->
+            stats.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(v, 22f, C.text, bold = true))
+                addView(text(l, 11f, C.muted))
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        c.below(stats, 10)
+        if (missed.isNotEmpty()) c.below(text("Verdes que recusaste: o conselho previa ~${Engine.eur(missed.sumOf { it.decision.gainCents })} a mais.", 12f, C.amber), 10)
+        return c
+    }
+
+    private fun offerRow(a: Assessment): View {
+        val d = a.decision
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(C.card, 12, C.border)
+        }
+        val head = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), dp(12), dp(10))
+        }
+        head.addView(View(context).apply { background = rounded(lightColor(d.light), 2) }, LinearLayout.LayoutParams(dp(4), dp(40)).apply { leftMargin = dp(8) })
+        val mid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val time = java.time.Instant.ofEpochMilli(d.at).atZone(java.time.ZoneId.of("Europe/Lisbon")).toLocalTime().toString().take(5)
+        mid.addView(text("$time · ${if (d.platform == "uber") "Uber" else "Bolt"}" + (d.totalKm?.let { String.format(pt, " · %.0f km", it) } ?: "") + (d.totalMin?.let { String.format(pt, " · %.0f min", it) } ?: ""), 12f, C.muted))
+        mid.addView(text((d.zone ?: d.destination ?: "Destino desconhecido") + (d.parish?.let { " · $it" } ?: ""), 15f, C.text, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, 0) }
+        chips.addView(
+            when (d.outcome) {
+                "aceite" -> chip(if (d.byHand) "Aceitei" else "Aceite", C.text, C.grayBg)
+                "recusada" -> chip(if (d.byHand) "Recusei" else "Recusada", C.muted, C.grayBg)
+                else -> chip("Por confirmar", C.amber, C.amberBg)
+            },
+        )
+        ratingChip(a)?.let { chips.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) }) }
+        mid.addView(chips)
+        head.addView(mid, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+        head.addView(text(Engine.eur(d.cents.toLong()), 17f, C.text, bold = true))
+        box.addView(head)
+
+        val detail = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(dp(24), 0, dp(14), dp(12))
+        }
+        fun line(k: String, v: String) = detail.below(spread(text(k, 13f, C.muted), text(v, 13f, C.text, bold = true)), 4)
+        d.perKm?.let { line("Valor por km", String.format(pt, "%.2f €/km", it)) }
+        d.perHour?.let { line("Valor por hora (a proposta)", String.format(pt, "%.1f €/h", it)) }
+        if (d.pickupMin != null || d.pickupKm != null) line("Até à recolha", listOfNotNull(d.pickupMin?.let { String.format(pt, "%.0f min", it) }, d.pickupKm?.let { String.format(pt, "%.1f km", it) }).joinToString(" · "))
+        if (d.tripMin != null || d.tripKm != null) line("Viagem", listOfNotNull(d.tripMin?.let { String.format(pt, "%.0f min", it) }, d.tripKm?.let { String.format(pt, "%.1f km", it) }).joinToString(" · "))
+        d.arrival?.let { line("Chegada prevista", it) }
+        line("Conselho", when (d.light) { "verde" -> "Aceitar"; "vermelho" -> "Recusar"; else -> "Indiferente" } + " (${if (d.gainCents >= 0) "+" else ""}${Engine.eur(d.gainCents)})")
+        d.dayLabel?.let { line("O dia", it) }
+        if (d.surge) line("Preço dinâmico", "sim")
+        detail.below(text(a.text, 13f, C.muted), 8)
+        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        buttons.addView(pill("Aceitei", C.grayBg, C.text) { actions.setOutcome(d.id, "aceite") }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        buttons.addView(pill("Recusei", C.grayBg, C.text) { actions.setOutcome(d.id, "recusada") }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(8) })
+        detail.below(buttons, 10)
+        box.addView(detail)
+        box.setOnClickListener { detail.visibility = if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        return box
     }
 
     /** Big on/off: on, the cards appear over Uber/Bolt; off, nothing is read. */

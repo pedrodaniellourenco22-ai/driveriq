@@ -105,4 +105,31 @@ class HomeSnapshotTest {
         click(v, "Meses")
         paparazzi.snapshot(v)
     }
+
+    private fun offer(hour: Int, minute: Int, platform: String, cents: Int, pMin: Double, pKm: Double, tMin: Double, tKm: Double, zone: String, parish: String, light: String, gain: Long, outcome: String?, byHand: Boolean = false, surge: Boolean = false): Decision {
+        val at = LocalDate.parse("2026-10-24").atTime(hour, minute).atZone(ZoneId.of("Europe/Lisbon")).toInstant().toEpochMilli()
+        return Decision("$at-$platform", at, platform, cents, pMin, pKm, tMin, tKm, zone, zone, parish, "%02d:%02d".format(hour, minute), light, gain, "Dia normal", surge, outcome, byHand)
+    }
+
+    private val decisions = listOf(
+        offer(7, 10, "uber", 880, 4.0, 1.2, 18.0, 7.5, "Lisboa", "Alvalade", "verde", 410, "aceite"),
+        offer(7, 52, "bolt", 1240, 6.0, 2.0, 26.0, 11.0, "Oeiras", "Algés", "verde", 520, "aceite"),
+        offer(8, 31, "uber", 450, 5.0, 1.8, 12.0, 4.1, "Lisboa", "Benfica", "vermelho", -180, "recusada"),
+        offer(8, 40, "uber", 1530, 7.0, 2.4, 31.0, 14.2, "Sintra", "Algueirão-Mem Martins", "verde", 690, "recusada"),
+        offer(9, 22, "bolt", 760, 5.0, 1.6, 15.0, 5.8, "Amadora", "Falagueira-Venda Nova", "amarelo", 40, "aceite"),
+        offer(10, 5, "uber", 1090, 6.0, 2.1, 22.0, 9.4, "Lisboa", "Misericórdia", "verde", 380, "aceite", surge = true),
+        offer(10, 48, "uber", 520, 8.0, 3.2, 14.0, 5.0, "Odivelas", "Odivelas", "vermelho", -260, "aceite"),
+        offer(11, 30, "bolt", 980, 4.0, 1.4, 19.0, 7.9, "Lisboa", "Ajuda", "amarelo", 90, null),
+    )
+
+    @Test
+    fun propostas() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2700))
+        paparazzi.snapshot(screen(running.copy(decisions = decisions), NavBar.OFFERS))
+    }
+
+    @Test
+    fun propostas_vazio() {
+        paparazzi.snapshot(screen(running, NavBar.OFFERS, 500))
+    }
 }

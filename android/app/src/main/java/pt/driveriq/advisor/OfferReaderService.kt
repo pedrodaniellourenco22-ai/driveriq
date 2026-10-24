@@ -23,6 +23,19 @@ class OfferReaderService : AccessibilityService() {
     @Volatile private var burstStart = 0L
     private val scan = Runnable { scanNow() }
     private val dismissIfGone = Runnable { if (lastSignature == null) card.dismiss() }
+    /** The offer in the log still waiting for its outcome, and whether it already left the screen. */
+    @Volatile private var pendingDecision: String? = null
+    /** Nothing showed a trip under way after the offer left: it was declined or expired. */
+    private val declinedIfNoTrip = Runnable { resolve("recusada") }
+
+    /** Sets the outcome of the pending offer (a guess from the screens) and stops waiting. */
+    private fun resolve(outcome: String) {
+        val id = pendingDecision ?: return
+        pendingDecision = null
+        main.removeCallbacks(declinedIfNoTrip)
+        worker.post { DecisionLog.setOutcome(this, id, outcome, byHand = false) }
+    }
+
     /** Last offer per platform: when it was seen and its gain over staying (to compare Uber and Bolt). */
     private val lastByPlatform = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, Long, String>>()
 
@@ -74,13 +87,20 @@ class OfferReaderService : AccessibilityService() {
         }
         if (parsed == null) {
             // The offer left the screen (accepted, declined or expired): hide the card soon after.
-            if (lastSignature != null) main.postDelayed(dismissIfGone, 2000)
+            if (lastSignature != null) {
+                main.postDelayed(dismissIfGone, 2000)
+                // Wait a few seconds for signs of a trip under way; none means declined or expired.
+                if (pendingDecision != null) main.postDelayed(declinedIfNoTrip, 15_000)
+            }
+            if (pendingDecision != null && OutcomeGuess.tripUnderWay(texts)) resolve("aceite")
             lastSignature = null
             return
         }
         main.removeCallbacks(dismissIfGone)
         if (parsed.signature == lastSignature) return
         lastSignature = parsed.signature
+        // A new offer while the last one has no outcome: the last one is gone, so it was not taken.
+        resolve("recusada")
         // Every distinct offer counts for reading the day, even when the card is off.
         worker.post { DayMeter.record(this, parsed) }
         if (!prefs.overlayEnabled) return
@@ -90,6 +110,7 @@ class OfferReaderService : AccessibilityService() {
             val now = System.currentTimeMillis()
             val other = lastByPlatform.entries.firstOrNull { it.key != platform && now - it.value.first < 30_000 }?.let { OtherOffer(it.key, it.value.second, it.value.third) }
             val view = advised.copy(other = other)
+            if (parsed.signature == lastSignature) pendingDecision = DecisionLog.record(this, view)
             val verdict = view.verdict
             lastByPlatform[platform] = Triple(now, verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50), verdict?.light ?: view.advice.light)
             card.show(view, prefs.cardLevel, prefs.dotPosition)
