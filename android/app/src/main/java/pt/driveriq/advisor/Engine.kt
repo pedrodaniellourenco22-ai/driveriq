@@ -373,7 +373,7 @@ object Engine {
     fun nearColourEdge(a: Advice): Boolean {
         if (a.light == "sem-dados") return false
         val gain = a.accept.net50 - a.decline.net50
-        val margin = maxOf(200.0, a.decline.net50 * 0.1)
+        val margin = maxOf(Advisor.MIN_MARGIN_CENTS, a.decline.net50 * 0.1)
         return Math.abs(gain - margin) < 100 || Math.abs(gain + margin) < 100
     }
 

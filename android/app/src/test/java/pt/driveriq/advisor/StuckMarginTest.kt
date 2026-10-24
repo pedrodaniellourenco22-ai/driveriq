@@ -25,7 +25,7 @@ class StuckMarginTest {
         while (cents <= 6000) {
             val a = advice(cents)
             val gain = a.accept.net50 - a.decline.net50
-            if (a.stuckRisk && gain in 200..599 && amber == null) amber = a
+            if (a.stuckRisk && gain in 150..599 && amber == null) amber = a
             if (a.stuckRisk && gain >= 600 && green == null) green = a
             cents += 25
         }

@@ -162,6 +162,8 @@ object Advisor {
     const val STUCK_THRESHOLD = 0.25
 
     /** With "sem retorno" green needs this much more than staying put, in cents (as in simulate.ts). */
+    /** The least an offer must beat staying put by (or fall short by) to be green (or red), in cents: 1,50 €, or 10% of staying if more. */
+    const val MIN_MARGIN_CENTS = 150.0
     const val STUCK_GREEN_MARGIN_CENTS = 600.0
 
     /** The same situation [minutes] later on the clock (time band follows); unchanged without a clock. */
@@ -315,7 +317,7 @@ object Advisor {
         val stuckRisk = accept.evidence.level != "sem-dados" && accept.pWaitOver30 >= STUCK_THRESHOLD
         if (noZone || accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, if (noZone) false else stuckRisk, false, noZone, false, 0, false)
         val gain = accept.net50 - decline.net50
-        val margin = max(200.0, decline.net50 * 0.1)
+        val margin = max(MIN_MARGIN_CENTS, decline.net50 * 0.1)
         val fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES
         // A destination where the driver is often left waiting ("sem retorno") needs a much bigger advantage to be green.
         val thinData = !fewData && accept.evidence.far && accept.evidence.samples < THIN_SAMPLES

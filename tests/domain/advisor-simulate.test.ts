@@ -253,7 +253,7 @@ describe('far places with little history of their own', () => {
     // a gain over the usual margin but under twice of it is amber on thin history
     const mid = adviseOffer(thin, { ...base, earningsCents: 4500 }, at('centro'), { costPerKmCents: 13 });
     const gain = mid.accept.net50 - mid.decline.net50;
-    const margin = Math.max(200, mid.decline.net50 * 0.1);
+    const margin = Math.max(150, mid.decline.net50 * 0.1);
     if (gain >= margin && gain < Math.max(500, margin * 2)) expect(mid.light).toBe('amarelo');
     // 25 drop-offs of its own: not thin
     expect(adviseOffer([...history, ...bigFar, ...setubal], { ...base, destination: start('Sesimbra'), earningsCents: 4500 }, at('centro'), { costPerKmCents: 13 }).thinData).toBe(false);
@@ -320,17 +320,17 @@ describe('green at a destination with no return', () => {
   const offer = (cents: number) => ({ earningsCents: cents, pickupMin: 4, tripMin: 18, pickupKm: 1, tripKm: 9, destination: at('periferia') });
   const advice = (cents: number) => adviseOffer(history, offer(cents), at('centro'), { costPerKmCents: 10 });
 
-  it('needs an advantage of 6 € or more to be green, between 2 € and 6 € it is amber', () => {
+  it('needs an advantage of 6 € or more to be green, between 1,50 € and 6 € it is amber', () => {
     let amber: ReturnType<typeof advice> | null = null;
     let green: ReturnType<typeof advice> | null = null;
     for (let cents = 300; cents <= 6000; cents += 25) {
       const a = advice(cents);
       const gain = a.accept.net50 - a.decline.net50;
-      if (a.stuckRisk && gain >= 200 && gain < 600 && !amber) amber = a;
+      if (a.stuckRisk && gain >= 150 && gain < 600 && !amber) amber = a;
       if (a.stuckRisk && gain >= 600 && !green) green = a;
     }
     expect(amber).not.toBeNull();
-    expect(amber!.light).toBe('amarelo'); // would have been green with the usual 2 € margin
+    expect(amber!.light).toBe('amarelo'); // would have been green with the usual 1,50 € margin
     expect(green).not.toBeNull();
     expect(green!.light).toBe('verde');
   });

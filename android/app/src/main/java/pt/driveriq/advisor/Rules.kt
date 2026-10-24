@@ -49,7 +49,6 @@ data class Verdict(
 object Rules {
     /** Road distance from a straight line (Lisbon streets and bridges). */
     const val ROAD_FACTOR = 1.3
-    private const val MARGIN_CENTS = 200
 
     /** Waits this many times longer than usual make the day very weak (DayMeter limits the factor to 2). */
     const val VERY_WEAK_WAIT_FACTOR = 2.0
@@ -63,7 +62,7 @@ object Rules {
     }
 
     private fun lightFor(gain: Long, declineNet: Long, stuck: Boolean = false): String {
-        val margin = maxOf(MARGIN_CENTS.toDouble(), declineNet * 0.1)
+        val margin = maxOf(Advisor.MIN_MARGIN_CENTS, declineNet * 0.1)
         val greenMargin = if (stuck) maxOf(Advisor.STUCK_GREEN_MARGIN_CENTS, margin) else margin
         return if (gain >= greenMargin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
     }

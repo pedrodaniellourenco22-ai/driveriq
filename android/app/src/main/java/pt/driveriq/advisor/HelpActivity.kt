@@ -45,7 +45,7 @@ object HelpContent {
         HelpSection("🧮", "Como decide", listOf(
             "Procura no teu histórico fins de viagem parecidos com o destino (a rua, a freguesia, o código postal…), na mesma hora e dia da semana.",
             "Simula as próximas horas 1000 a 3000 vezes, a aceitar e a recusar: esperas, o que vem depois, km e custo (15 c/km) e portagens.",
-            "É uma previsão, não uma certeza. A diferença pequena (menos de 2 €) conta como empate.",
+            "É uma previsão, não uma certeza. Uma diferença pequena (menos de 1,50 €, ou 10% do valor de ficar) conta como empate: amarelo.",
         )),
         HelpSection("⭐", "Uber Exclusivo", listOf(
             "Para manter a categoria tens de aceitar uma parte das propostas Exclusivo (10 em 100). A app conta as últimas 100.",
