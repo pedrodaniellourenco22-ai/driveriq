@@ -122,6 +122,10 @@ object DayMeter {
                 else offers.filter { it.at in from..to }
             }
         val km = perKm(recent)
+        // The window of the last hour crosses midnight until 01:00: the days are cut at midnight, so it cannot be compared.
+        if (now.toLocalTime().isBefore(java.time.LocalTime.of(1, 0))) {
+            return DayView(DayLevel.A_APRENDER, "A aprender", "${rate.toInt()} propostas/h · ${eurKm(km)} · depois da 1h compara", 1.0)
+        }
         if (usual.size < MIN_DAYS) {
             return DayView(DayLevel.A_APRENDER, "A aprender", "${rate.toInt()} propostas/h · ${eurKm(km)} · faltam ${MIN_DAYS - usual.size} dias para comparar", 1.0)
         }

@@ -85,7 +85,7 @@ object OfferParser {
 
     /** Parses the visible texts (in reading order) of a screen from [platform] ("uber" or "bolt"). */
     fun parse(platform: String, texts: List<String>): ParsedOffer? {
-        val clean = texts.map { it.replace('\u00a0', ' ').replace(Regex("[\u2068\u2069]"), "").trim() }.map { tidy(it) }.filter { it.isNotEmpty() }
+        val clean = texts.map { it.replace(' ', ' ').replace(' ', ' ').replace('\u00a0', ' ').replace(Regex("[\u2068\u2069]"), "").trim() }.map { tidy(it) }.filter { it.isNotEmpty() }
         // The offer's price is the amount just above the first "min (km)" line. Amounts elsewhere on the
         // screen are not the offer: today's earnings bubble ("Hoje") and the breakdowns under the price
         // ("+1,03 € incluídos para recolha", "10% Regalia Pro incluída").

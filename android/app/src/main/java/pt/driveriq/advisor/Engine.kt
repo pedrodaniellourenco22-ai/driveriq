@@ -135,6 +135,8 @@ object Engine {
     @Volatile private var zones: Zones? = null
     @Volatile var loadError: String? = null
         private set
+    /** The model files that could not be read (path, time, size): not tried again until one changes. */
+    @Volatile private var unreadableKey: String? = null
 
     fun modelFile(context: Context): File = File(context.getExternalFilesDir(null), MODEL_FILE)
 
@@ -143,21 +145,36 @@ object Engine {
         return synchronized(this) {
             model ?: run {
                 val candidates = listOf(modelFile(context), File(context.filesDir, MODEL_FILE))
-                val f = candidates.filter { runCatching { it.canRead() }.getOrDefault(false) }.maxByOrNull { it.lastModified() }
-                if (f == null) {
+                    .filter { runCatching { it.canRead() }.getOrDefault(false) }
+                    .sortedByDescending { it.lastModified() }
+                val key = candidates.joinToString("|") { "${it.path}:${it.lastModified()}:${it.length()}" }
+                if (candidates.isEmpty()) {
                     loadError = "Falta o ficheiro do modelo ($MODEL_FILE). Copie-o do PC (ver instruções)."
                     null
+                } else if (key == unreadableKey) {
+                    null // the same files failed already: not parsed again at every offer
                 } else {
-                    try {
-                        AdvisorModel.parse(f.readText()).also {
-                            model = it
-                            zones = Zones(it.zones)
-                            loadError = null
+                    // The newest first; if it cannot be read, the next one is tried.
+                    var parsed: AdvisorModel? = null
+                    var failure: String? = null
+                    for (f in candidates) {
+                        try {
+                            parsed = AdvisorModel.parse(f.readText())
+                            break
+                        } catch (e: Exception) {
+                            if (failure == null) failure = "Modelo inválido: ${e.message}"
                         }
-                    } catch (e: Exception) {
-                        loadError = "Modelo inválido: ${e.message}"
-                        null
                     }
+                    if (parsed != null) {
+                        model = parsed
+                        zones = Zones(parsed.zones)
+                        loadError = null
+                        unreadableKey = null
+                    } else {
+                        loadError = failure
+                        unreadableKey = key
+                    }
+                    parsed
                 }
             }
         }
@@ -301,7 +318,7 @@ object Engine {
         val here = typed ?: currentPlace(context, net) ?: locate(context, offer.pickupAddress, net) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val dest = narrowByTrip(found, offer, if (found != null && found.candidates.size > 1) locate(context, offer.pickupAddress, false) else null, here)
         val day = DayMeter.today(context, prefs.dayMode)
-        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, waitedMin = (IdleWatcher.idleMinutes() ?: 0).coerceIn(0, MAX_WAITED_MIN).toDouble(), runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
+        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, waitedMin = (IdleWatcher.idleMinutes() ?: 0).let { if (it > MAX_WAITED_MIN) 0 else it }.toDouble(), runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
         val pickupMin = offer.pickupMin ?: estimatePickupMin(offer.pickupKm)
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val asOffer = Offer(
@@ -374,7 +391,10 @@ object Engine {
         if (a.light == "sem-dados") return false
         val gain = a.accept.net50 - a.decline.net50
         val margin = maxOf(Advisor.MIN_MARGIN_CENTS, a.decline.net50 * 0.1)
-        return Math.abs(gain - margin) < 100 || Math.abs(gain + margin) < 100
+        // Green asks for more when the return is uncertain or the history thin (as in the advisor).
+        var green = if (a.stuckRisk) maxOf(Advisor.STUCK_GREEN_MARGIN_CENTS, margin) else margin
+        if (a.thinData) green = maxOf(green, maxOf(THIN_GREEN_MARGIN_CENTS, margin * 2))
+        return Math.abs(gain - green) < 100 || Math.abs(gain + margin) < 100
     }
 
     /** Milliseconds from the offer appearing to the card, kept on the phone to check the speed. */

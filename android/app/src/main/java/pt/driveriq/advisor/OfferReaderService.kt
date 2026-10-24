@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
 class OfferReaderService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var worker: Handler
+    private var workerThread: HandlerThread? = null
     private lateinit var card: AdviceCard
     private lateinit var moveCard: MoveCard
 
@@ -44,7 +45,11 @@ class OfferReaderService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        worker = Handler(HandlerThread("driveriq-advisor").apply { start() }.looper)
+        workerThread?.quitSafely() // a reconnection: the old thread, and its 30 s loop, end here
+        val thread = HandlerThread("driveriq-advisor").apply { start() }
+        workerThread = thread
+        worker = Handler(thread.looper)
+        val w = worker
         card = AdviceCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         moveCard = MoveCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         // Load the model early and run one throw-away advice, so the first real offer does not pay for the start-up.
@@ -64,7 +69,7 @@ class OfferReaderService : AccessibilityService() {
                         Feedback.signal(this@OfferReaderService, "mover", prefs.vibrate, prefs.sound)
                     }
                 }
-                worker.postDelayed(this, 30_000L)
+                w.postDelayed(this, 30_000L)
             }
         }, 30_000L)
     }
@@ -269,6 +274,8 @@ class OfferReaderService : AccessibilityService() {
     override fun onDestroy() {
         if (instance === this) instance = null
         if (::card.isInitialized) card.dismiss()
+        workerThread?.quitSafely()
+        workerThread = null
         super.onDestroy()
     }
 

@@ -9,7 +9,7 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"          # DriverIQ/
+ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"          # DriverIQ/
 ADB="${ADB:-$ROOT/tools/scrcpy-win64-v5.0.1/adb.exe}"
 EMAIL="${EMAIL:-motorista.teste@driveriq.test}"
 MODEL="$ROOT/data/advisor-model.json"
@@ -49,12 +49,12 @@ case "${1:-}" in
   decisions)
     # The log lives in the app's private folder (debug build): read it with run-as, add it to the PC copy,
     # match it with the trip histories and send what was found back to the phone.
-    PULLED="$(mktemp)"
+    PULLED="$(cygpath -m "$(mktemp)")"
     "$ADB" exec-out "run-as $PKG cat files/decisions.jsonl" > "$PULLED" || true
     node "$ROOT/tools/collect/merge-decisions.mjs" "$PULLED" "$ROOT/data"
     rm -f "$PULLED"
     # The addresses the phone had to ask its geocoder about: the next model learns the streets they agree on.
-    ANSWERS="$(mktemp)"
+    ANSWERS="$(cygpath -m "$(mktemp)")"
     "$ADB" exec-out "run-as $PKG cat files/geocoder-cache.json" > "$ANSWERS" || true
     node "$ROOT/tools/collect/merge-geocoder.mjs" "$ANSWERS" "$ROOT/data"
     rm -f "$ANSWERS"

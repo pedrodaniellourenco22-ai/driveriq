@@ -32,7 +32,14 @@ class WorkdayService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Dia de trabalho", NotificationManager.IMPORTANCE_LOW))
         val n = notification()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(ID, n)
+        // The Android (or the phone maker's layer) may refuse a location service started from the background: stop quietly, the reader lives on.
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(ID, n)
+        } catch (e: Exception) {
+            blocked = true
+            stopSelf()
+            return START_NOT_STICKY
+        }
         runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5_000L, 20f, this, Looper.getMainLooper()) }
         running = true
         return START_STICKY
