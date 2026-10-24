@@ -66,36 +66,11 @@ class SettingsActivity : Activity() {
         status = text("")
         col.addView(status)
 
-        col.addView(text("Conselho do dia", 18f, Color.WHITE))
-        val planTime = input("Hora do conselho diário, ex. 06:00", false, prefs.planTime)
-        col.addView(planTime)
-        col.addView(button("Guardar hora do conselho") {
-            prefs.planTime = planTime.text.toString().trim()
-            DayPlan.schedule(this)
-        })
-
-        col.addView(text("Portagens", 18f, Color.WHITE))
-        col.addView(text("As portagens das pontes 25 de Abril e Vasco da Gama (entrada em Lisboa) somam-se sozinhas pelo GPS. Aqui só outras.", 13f, Color.parseColor("#9CA3AF")))
-        val extraToll = input("Outra portagem paga agora (€)", true)
-        col.addView(extraToll)
-        col.addView(button("Somar portagem ao dia") {
-            val c = extraToll.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0
-            if (c > 0 && Workday.isRunning(this)) Workday.addToll(this, c)
-            extraToll.setText("")
-            refresh()
-        })
-
-        col.addView(text("Permissões", 18f, Color.WHITE))
-        col.addView(button("1. Ativar a leitura das propostas (Acessibilidade)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
-        col.addView(button("2. Permitir localização (para saber onde estás)") {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
-        })
-        col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
-
-        col.addView(text("Tamanho do cartão", 13f, Color.parseColor("#9CA3AF")))
+        col.addView(text("Cartão por cima da Uber/Bolt", 18f, Color.WHITE))
+        col.addView(text("Escolhe quanto queres ver sobre a proposta. Toca no cartão para passares de um nível ao seguinte.", 13f, Color.parseColor("#9CA3AF")))
         col.addView(RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            listOf("completo" to "Completo", "resumido" to "Resumido", "bola" to "Só a bola").forEach { (level, label) ->
+            listOf("bola" to "Simples (bola)", "resumido" to "Médio", "completo" to "Completo").forEach { (level, label) ->
                 addView(RadioButton(this@SettingsActivity).apply {
                     text = label
                     setTextColor(Color.WHITE)
@@ -122,6 +97,33 @@ class SettingsActivity : Activity() {
             isChecked = prefs.overlayEnabled
             setOnCheckedChangeListener { _, v -> prefs.overlayEnabled = v }
         })
+
+        col.addView(text("Conselho do dia", 18f, Color.WHITE))
+        val planTime = input("Hora do conselho diário, ex. 06:00", false, prefs.planTime)
+        col.addView(planTime)
+        col.addView(button("Guardar hora do conselho") {
+            prefs.planTime = planTime.text.toString().trim()
+            DayPlan.schedule(this)
+        })
+
+        col.addView(text("Portagens", 18f, Color.WHITE))
+        col.addView(text("As portagens das pontes 25 de Abril e Vasco da Gama (entrada em Lisboa) somam-se sozinhas pelo GPS. Aqui só outras.", 13f, Color.parseColor("#9CA3AF")))
+        val extraToll = input("Outra portagem paga agora (€)", true)
+        col.addView(extraToll)
+        col.addView(button("Somar portagem ao dia") {
+            val c = extraToll.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0
+            if (c > 0 && Workday.isRunning(this)) Workday.addToll(this, c)
+            extraToll.setText("")
+            refresh()
+        })
+
+        col.addView(text("Permissões", 18f, Color.WHITE))
+        col.addView(button("1. Ativar a leitura das propostas (Acessibilidade)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        col.addView(button("2. Permitir localização (para saber onde estás)") {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+        })
+        col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
+
         col.addView(Switch(this).apply {
             text = "Modo de captura (guardar o texto das propostas para afinar a leitura)"
             setTextColor(Color.WHITE)

@@ -36,6 +36,10 @@ data class Decision(
     val outcome: String? = null,
     /** True when the driver set the outcome by hand (else it was guessed from the screens). */
     val byHand: Boolean = false,
+    /** Confirmed by the real trip histories on the PC: what the trip really paid (cents) and lasted (min). */
+    val confirmed: Boolean = false,
+    val realCents: Int? = null,
+    val realMin: Double? = null,
 ) {
     val totalKm: Double? get() = listOfNotNull(pickupKm, tripKm).takeIf { it.isNotEmpty() }?.sum()
     val totalMin: Double? get() = listOfNotNull(pickupMin, tripMin).takeIf { it.isNotEmpty() }?.sum()
@@ -48,7 +52,7 @@ data class Decision(
         .put("pmin", pickupMin).put("pkm", pickupKm).put("tmin", tripMin).put("tkm", tripKm)
         .put("dest", destination).put("zone", zone).put("parish", parish).put("arr", arrival)
         .put("light", light).put("gain", gainCents).put("day", dayLabel).put("surge", surge)
-        .put("out", outcome).put("hand", byHand)
+        .put("out", outcome).put("hand", byHand).put("conf", confirmed).put("rc", realCents).put("rmin", realMin)
 
     companion object {
         private fun JSONObject.dbl(k: String) = if (isNull(k) || !has(k)) null else getDouble(k)
@@ -59,7 +63,7 @@ data class Decision(
             o.dbl("pmin"), o.dbl("pkm"), o.dbl("tmin"), o.dbl("tkm"),
             o.str("dest"), o.str("zone"), o.str("parish"), o.str("arr"),
             o.getString("light"), o.optLong("gain"), o.str("day"), o.optBoolean("surge"),
-            o.str("out"), o.optBoolean("hand"),
+            o.str("out"), o.optBoolean("hand"), o.optBoolean("conf"), if (o.isNull("rc") || !o.has("rc")) null else o.getInt("rc"), o.dbl("rmin"),
         )
     }
 }
@@ -80,6 +84,7 @@ data class Assessment(
 /** The log of offers, advice and outcomes, and the judgement of each choice. */
 object DecisionLog {
     private const val FILE = "decisions.jsonl"
+    private const val RESOLVED = "decisions-resolved.jsonl"
     private val lock = Any()
 
     private fun file(context: Context) = File(context.filesDir, FILE)
@@ -106,14 +111,26 @@ object DecisionLog {
         synchronized(lock) {
             val all = load(context)
             if (all.none { it.id == id }) return
-            write(context, all.map { if (it.id == id && (byHand || !it.byHand)) it.copy(outcome = outcome, byHand = byHand) else it })
+            write(context, all.map { if (it.id == id && (byHand || !it.byHand) && !it.confirmed) it.copy(outcome = outcome, byHand = byHand) else it })
         }
     }
 
+    /** The offers, with what the PC found in the real trip histories (files/decisions-resolved.jsonl) applied. */
     fun load(context: Context): List<Decision> = synchronized(lock) {
         val f = file(context)
-        if (!f.exists()) emptyList() else f.readLines().mapNotNull { l -> runCatching { Decision.fromJson(JSONObject(l)) }.getOrNull() }
+        val all = if (!f.exists()) emptyList() else f.readLines().mapNotNull { l -> runCatching { Decision.fromJson(JSONObject(l)) }.getOrNull() }
+        val r = File(context.filesDir, RESOLVED)
+        if (!r.exists()) return@synchronized all
+        val resolved = r.readLines().mapNotNull { l -> runCatching { JSONObject(l) }.getOrNull() }.associateBy { it.optString("id") }
+        all.map { d -> resolved[d.id]?.let { applyResolved(d, it) } ?: d }
     }
+
+    /** What the real histories say: accepted (a trip matches) or declined (none does), and what the trip really paid. */
+    fun applyResolved(d: Decision, o: JSONObject) = d.copy(
+        outcome = o.optString("outcome").ifBlank { d.outcome }, confirmed = true,
+        realCents = if (o.isNull("realCents") || !o.has("realCents")) null else o.getInt("realCents"),
+        realMin = if (o.isNull("realMin") || !o.has("realMin")) null else o.getDouble("realMin"),
+    )
 
     private fun write(context: Context, all: List<Decision>) {
         runCatching { file(context).writeText(all.joinToString("") { it.toJson().toString() + "\n" }) }
@@ -137,12 +154,13 @@ object DecisionLog {
         val real = HashMap<String, Real>()
         for ((i, d) in sorted.withIndex()) {
             if (d.outcome != "aceite") continue
-            val trip = d.totalMin ?: continue
+            // What the trip really lasted and paid, when the histories confirmed it.
+            val trip = d.realMin?.let { m -> (d.pickupMin ?: 0.0) + m } ?: d.totalMin ?: continue
             if (trip <= 0) continue
             val end = d.at + (trip * 60_000).toLong()
             val next = sorted.drop(i + 1).firstOrNull { it.at > end && it.date == d.date }
             val wait = next?.let { ((it.at - end) / 60_000).toInt() }?.takeIf { it in 0..MAX_WAIT_MIN }
-            real[d.id] = Real(d.cents / 100.0 / ((trip + (wait ?: 0)) / 60), wait)
+            real[d.id] = Real((d.realCents ?: d.cents) / 100.0 / ((trip + (wait ?: 0)) / 60), wait)
         }
         val average = sorted.groupBy { it.date }.mapValues { (_, ds) ->
             ds.mapNotNull { real[it.id]?.perHour }.takeIf { it.size >= MIN_FOR_AVERAGE }?.average()

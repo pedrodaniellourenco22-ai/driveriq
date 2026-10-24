@@ -252,8 +252,8 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, 0) }
         chips.addView(
             when (d.outcome) {
-                "aceite" -> chip(if (d.byHand) "Aceitei" else "Aceite", C.text, C.grayBg)
-                "recusada" -> chip(if (d.byHand) "Recusei" else "Recusada", C.muted, C.grayBg)
+                "aceite" -> chip(if (d.confirmed) "Aceite ✓" else if (d.byHand) "Aceitei" else "Aceite", C.text, C.grayBg)
+                "recusada" -> chip(if (d.confirmed) "Recusada ✓" else if (d.byHand) "Recusei" else "Recusada", C.muted, C.grayBg)
                 else -> chip("Por confirmar", C.amber, C.amberBg)
             },
         )

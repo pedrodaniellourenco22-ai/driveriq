@@ -3,6 +3,7 @@
 #   ./android/phone.sh install   build the APK, install it and copy the advisor model
 #   ./android/phone.sh model     export the model again from the database and copy it
 #   ./android/phone.sh captures  bring the saved offer screens to ../data/captures
+#   ./android/phone.sh decisions bring the offers log to ../data/decisions.jsonl and match it with the real trips
 # Run from the app/ folder. EMAIL defaults to the local test account.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -43,6 +44,20 @@ case "${1:-}" in
   captures)
     mkdir -p "$ROOT/data/captures"
     "$ADB" pull "$DEST/captures/." "$ROOT/data/captures/"
+    ;;
+  decisions)
+    # The log lives in the app's private folder (debug build): read it with run-as, add it to the PC copy,
+    # match it with the trip histories and send what was found back to the phone.
+    PULLED="$(mktemp)"
+    "$ADB" exec-out "run-as $PKG cat files/decisions.jsonl" > "$PULLED" || true
+    node "$ROOT/tools/collect/merge-decisions.mjs" "$PULLED" "$ROOT/data"
+    rm -f "$PULLED"
+    node "$ROOT/tools/collect/match-decisions.mjs" "$ROOT/data"
+    if [ -s "$ROOT/data/decisions-resolved.jsonl" ]; then
+      "$ADB" push "$ROOT/data/decisions-resolved.jsonl" /data/local/tmp/decisions-resolved.jsonl
+      "$ADB" shell "run-as $PKG sh -c 'cp /data/local/tmp/decisions-resolved.jsonl files/decisions-resolved.jsonl'"
+      "$ADB" shell rm -f /data/local/tmp/decisions-resolved.jsonl
+    fi
     ;;
   *)
     sed -n '2,6p' "$0"

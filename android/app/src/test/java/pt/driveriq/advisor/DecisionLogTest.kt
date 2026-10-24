@@ -76,4 +76,17 @@ class DecisionLogTest {
         assertTrue(OutcomeGuess.tripUnderWay(listOf("A caminho do passageiro", "Navegar")))
         assertFalse(OutcomeGuess.tripUnderWay(listOf("Ficar offline", "Hoje 25,40 €")))
     }
+
+    @Test
+    fun whatTheHistoriesFoundReplacesTheGuessAndTheRealPayCounts() {
+        val guessed = offer(8, 0, 1000, 20.0, "verde", "recusada")
+        val fixed = DecisionLog.applyResolved(guessed, org.json.JSONObject("""{"id":"8:0","outcome":"aceite","realCents":1266,"realMin":30.0}"""))
+        assertEquals("aceite", fixed.outcome)
+        assertTrue(fixed.confirmed)
+        assertEquals(1266, fixed.realCents)
+        // 12,66 € over the pickup (5 min) and the real trip (30 min), with no next offer: 21,7 €/h.
+        val a = DecisionLog.assess(listOf(fixed)).single()
+        assertEquals(12.66 / (35 / 60.0), a.realPerHour!!, 0.01)
+        assertEquals(fixed, Decision.fromJson(fixed.toJson()))
+    }
 }
