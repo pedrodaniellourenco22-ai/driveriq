@@ -208,7 +208,20 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         }
         c.below(text("Líquido", 13f, C.muted), 10)
         c.addView(text(eur(d.netCents), 40f, C.green, bold = true))
-        c.addView(text("${perHour(d.netCents, d.hours)} líquido · ${hours(d.hours)} a trabalhar" + if (d.pausedMs > 0) " · pausas ${d.pausedMs / 60000} min" else "", 13f, C.muted))
+        // Hours, km and net per hour: small but always there, under the net.
+        val stats = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            hours(d.hours) to if (d.pausedMs > 0) "a trabalhar · pausas ${d.pausedMs / 60000} min" else "a trabalhar",
+            String.format(pt, "%.0f km", d.km) to "percorridos",
+            perHour(d.netCents, d.hours) to "líquido por hora",
+        ).forEachIndexed { i, (value, label) ->
+            stats.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(value, 15f, C.text, bold = true))
+                addView(text(label, 11f, C.muted))
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, if (i == 0) 1.3f else 1f))
+        }
+        c.below(stats, 10)
         if (s.goalCents > 0) {
             val share = min(1.0, d.grossCents.toDouble() / s.goalCents)
             c.below(spread(text("Objetivo ${eurShort(s.goalCents)} bruto", 12f, C.muted), text(
