@@ -40,6 +40,7 @@ class RealPrintOverlay {
         val offer = OfferParser.parse("bolt", texts)!!
         val zones = Zones(m.zones)
         fun locate(a: String?): Engine.Located? {
+            KnownPlaces.find(a)?.let { spot -> zones.fromAddress(a)?.let { zone -> return Engine.Located(zone, spot.lat, spot.lng, null) } }
             val known = m.places.fromAddress(a)
             val zone = zones.fromAddress(a)
             return if (known != null && zone != null) Engine.Located(zone, known.lat, known.lng, known.freguesia) else zone?.let { Engine.Located(it) }

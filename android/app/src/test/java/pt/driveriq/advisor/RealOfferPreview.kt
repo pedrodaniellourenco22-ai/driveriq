@@ -120,6 +120,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-26"), LocalTime.of(9, 0), lisbon), "UberX · 29,19 €",
     )
 
+    // A made-up offer (the distances and times are estimates): Restelo to the airport, Tuesday 27/10 at 10:35, 11 €.
+    private val helen = Case(
+        "helen-keller",
+        listOf(
+            "UberX", "Exclusivo", "11,00 €", "Após dedução de taxa de serviço", "4 min (1.2 km) de distância", "Avenida Helen Keller, 1400-081 Lisboa",
+            "Viagem de 22 min (13 km)", "Terminal 1 - Partidas - Kiss&Fly, Aeroporto de Lisboa (LIS)", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(10, 35), lisbon), "UberX · 11,00 €",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -127,6 +137,7 @@ class RealOfferPreview {
 
     /** Like Engine.locate without the phone: the full postal code in the model's places first, then the text rules. */
     private fun locate(m: AdvisorModel, zones: Zones, address: String?): Engine.Located? {
+        KnownPlaces.find(address)?.let { spot -> zones.fromAddress(address)?.let { zone -> return Engine.Located(zone, spot.lat, spot.lng, null) } }
         val known = m.places.fromAddress(address)
         val zone = zones.fromAddress(address)
         if (known != null && zone != null) return Engine.Located(zone, known.lat, known.lng, known.freguesia)
@@ -217,6 +228,10 @@ class RealOfferPreview {
 
     @Test fun aveiroReport() = report(aveiro)
     @Test fun aveiroResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(aveiro, expanded = false, dot = false)) }
+
+    @Test fun helenReport() = report(helen)
+    @Test fun helenResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(helen, expanded = false, dot = false)) }
+    @Test fun helenCompacto() { assumeTrue(load() != null); paparazzi.snapshot(screen(helen, expanded = false, dot = false)) }
 
     @Test fun penicheReport() = report(peniche)
     @Test fun penicheResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(peniche, expanded = false, dot = false)) }
