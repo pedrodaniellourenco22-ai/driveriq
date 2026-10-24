@@ -270,8 +270,13 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 setPadding(dp(12), dp(5), dp(12), dp(5))
                 addView(text("⌖", 16f, C.green, bold = true))
                 addView(text(dest ?: "Destino desconhecido", 14f, C.text).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(8) })
-                addView(text(pct(a.accept.pNextWithin10), 18f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true))
-                addView(text("  viagem em 10 min", 11f, C.muted))
+                if (a.light == "sem-dados") {
+                    // No history for this region: the numbers drawn from the whole history would only mislead, so none are shown.
+                    addView(text("sem histórico aqui", 11f, C.muted))
+                } else {
+                    addView(text(pct(a.accept.pNextWithin10), 18f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true))
+                    addView(text("  viagem em 10 min", 11f, C.muted))
+                }
             })
             rule()
 
@@ -412,21 +417,23 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             })
             rule()
 
-            // Chance of a trip at the destination (the main thing after the value)
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(6), dp(14), dp(6))
-                addView(spread(
-                    text("Viagem lá em 10 min", 14f, C.muted),
-                    text(pct(a.accept.pNextWithin10), 20f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true),
-                ))
-                below(mobilityBar(a.accept), 6, dp(8))
-                below(spread(
-                    text("em 20 min ${pct(a.accept.pNextWithin20)}", 12f, C.muted),
-                    text("+30 min parado ${pct(a.accept.pWaitOver30)}", 12f, if (a.stuckRisk) C.red else C.muted),
-                ), 4)
-            })
-            rule()
+            if (a.light != "sem-dados") {
+                // Chance of a trip at the destination (the main thing after the value)
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(14), dp(6), dp(14), dp(6))
+                    addView(spread(
+                        text("Viagem lá em 10 min", 14f, C.muted),
+                        text(pct(a.accept.pNextWithin10), 20f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true),
+                    ))
+                    below(mobilityBar(a.accept), 6, dp(8))
+                    below(spread(
+                        text("em 20 min ${pct(a.accept.pNextWithin20)}", 12f, C.muted),
+                        text("+30 min parado ${pct(a.accept.pWaitOver30)}", 12f, if (a.stuckRisk) C.red else C.muted),
+                    ), 4)
+                })
+                rule()
+            }
 
             // Strip: time · km · the remark that matters most
             addView(LinearLayout(context).apply {
@@ -466,10 +473,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                             ), 8)
                         }
                     }
-                    below(spread(text("No destino · chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 12f, C.faint, bold = true), text("espera típica ${a.accept.firstWait50.roundToInt()} min", 12f, C.muted)), 10)
-                    below(mobilityBar(a.accept), 6, dp(8))
-                    below(mobilityLabels(a.accept), 3)
-                    if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 8)
+                    if (a.light != "sem-dados") {
+                        below(spread(text("No destino · chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}", 12f, C.faint, bold = true), text("espera típica ${a.accept.firstWait50.roundToInt()} min", 12f, C.muted)), 10)
+                        below(mobilityBar(a.accept), 6, dp(8))
+                        below(mobilityLabels(a.accept), 3)
+                        if (a.accept.nextTop.isNotEmpty()) below(nextTrips(a.accept), 8)
+                    } else {
+                        below(text("Sem histórico nesta zona (nem no destino nem onde estás): só contam o valor e os teus mínimos.", 13f, C.amber, bold = true), 10)
+                    }
                     v.day?.let { d ->
                         val dayColor = when (d.level) {
                             DayLevel.FORTE -> C.green
@@ -489,11 +500,13 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     v.earnedTodayCents?.let { e ->
                         below(text("Ganhos hoje ${Engine.eur(e.toLong())}" + if (v.goalCents > 0) " de ${Engine.eur(v.goalCents.toLong())} (${e * 100 / v.goalCents}%)" else "", 13f, C.text), 2)
                     }
-                    below(spread(
-                        text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 13f, C.text),
-                        text("ficar ${Engine.eur(a.decline.net50)}", 13f, C.muted),
-                    ), 10)
-                    below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 2)
+                    if (a.light != "sem-dados") {
+                        below(spread(
+                            text("Próx. $window: aceitar ${Engine.eur(a.accept.net50)}", 13f, C.text),
+                            text("ficar ${Engine.eur(a.decline.net50)}", 13f, C.muted),
+                        ), 10)
+                        below(text("${ev.samples} viagens tuas ${where[ev.level] ?: ""}  ·  já sem custo dos km" + if (weak) "  ·  pouca evidência" else "", 11f, if (weak) C.amber else C.faint), 2)
+                    }
                     if (v.destination == null) below(text("Não percebi o destino: conselho geral.", 12f, C.amber), 4)
                 })
             }

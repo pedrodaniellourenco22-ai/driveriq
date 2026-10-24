@@ -49,6 +49,14 @@ class ExclusiveGuardTest {
         assertEquals("Exclusivo: aceitaste 12 de 50 (24%, mín. 10%)", r.notes.last().text)
     }
 
+    @Test fun theAlertAlsoShowsWhenThereIsNoDataForTheAdvice() {
+        val v = view("sem-dados", true)
+        val r = Rules.apply(v, noRules, 600, null, false, ExclusiveGuard(50, 5, 10))
+        assertEquals("sem-dados", r.light)
+        assertTrue(r.keepCategory)
+        assertTrue(r.notes.last().text.contains("aceita esta para não perder a categoria"))
+    }
+
     @Test fun withoutTheGuardNothingChanges() {
         assertEquals("vermelho", Rules.apply(view("vermelho", true), noRules, 600, null, false).light)
     }

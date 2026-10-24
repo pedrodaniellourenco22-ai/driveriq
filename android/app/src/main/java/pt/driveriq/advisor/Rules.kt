@@ -82,7 +82,13 @@ object Rules {
         val notes = mutableListOf<Note>()
         var gain = a.accept.net50 - a.decline.net50
         var light = a.light
-        if (light == "sem-dados") return Verdict(light, gain, notes)
+        if (light == "sem-dados") {
+            // No data for the advice, but the Uber category still matters: the alert and the share are shown all the same.
+            if (guard != null) {
+                notes += Note(if (guard.risky) guard.note() + ": aceita esta para não perder a categoria" else guard.note(), guard.risky)
+            }
+            return Verdict(light, gain, notes, keepCategory = guard?.risky == true)
+        }
 
         // Way home: km to home from the destination against from here, both by road, at the cost per km.
         val home = rules.home
