@@ -46,17 +46,20 @@ class RulesTest {
     @Test
     fun minimumsFollowTheDay() {
         val busy = DayView(DayLevel.FORTE, "Dia forte", "", 0.7, payKm = 1.12, payHour = 1.2)
-        assertEquals(1.12 * 1.1, Rules.dayFactor(busy).first, 1e-9)
+        assertEquals(1.12 * 1.25, Rules.dayFactor(busy).first, 1e-9)
+        // with the usual pay a busy day is +25% (0,54 €/km and 16,00 €/h); it never goes past +50% (0,65 €/km)
+        assertEquals(1.25, Rules.dayFactor(DayView(DayLevel.FORTE, "Dia forte", "", 0.7, payKm = 1.0, payHour = 1.0)).first, 1e-9)
+        assertEquals(1.5, Rules.dayFactor(DayView(DayLevel.FORTE, "Dia forte", "", 0.7, payKm = 1.3, payHour = 1.3)).first, 1e-9)
         assertEquals("dia forte, apps a pagar +12%", Rules.dayFactor(busy).second)
         // a weak day lowers them 5% (whatever the apps pay); a very weak one, with waits twice as long, 15%
         assertEquals(0.95, Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 1.5, payKm = 0.8)).first, 1e-9)
         assertEquals(0.85, Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 2.0)).first, 1e-9)
         assertEquals("dia muito fraco", Rules.dayFactor(DayView(DayLevel.FRACO, "", "", 2.0)).second)
         assertEquals(1.0, Rules.dayFactor(DayView(DayLevel.NORMAL, "", "", 1.0)).first, 1e-9)
-        // 0,47 €/km is above the base 0,43 but below today's 0,53 on a busy, well-paid day
+        // 0,47 €/km is above the base 0,43 but below today's 0,60 on a busy, well-paid day
         val r = Rules.apply(view(470, 10.0, 20.0, 1500, 1200, "verde", day = busy), DriverRules(minPerKmCents = 43, minPerHourCents = 0), 600, null, false)
         assertEquals("vermelho", r.light)
-        assertEquals(53, r.minKmToday)
+        assertEquals(60, r.minKmToday)
     }
 
     @Test

@@ -39,7 +39,7 @@ data class Verdict(
 /**
  * Applies the driver's rules on top of the advisor's comparison:
  * - minimums of the day: the base €/km and €/h minimums follow what the apps pay today (offers of
- *   the last 2 hours against the usual) and how busy the day is (+10% busy, −10% slow), within
+ *   the last 2 hours against the usual) and how busy the day is (+25% busy, −10% slow), within
  *   85%–130% of the base. Below them the offer turns red — except on a slow day, when the advisor's
  *   own verdict stands (it already counts the longer waits) and the card says why;
  * - way home: after the chosen time, the empty km saved (or added) on the way home count, at the cost per km;
@@ -49,6 +49,12 @@ data class Verdict(
 object Rules {
     /** Road distance from a straight line (Lisbon streets and bridges). */
     const val ROAD_FACTOR = 1.3
+
+    /** A busy day raises the minimums by this much (with the usual pay: 0,54 €/km and 16,00 €/h for the defaults)... */
+    const val BUSY_BOOST = 1.25
+
+    /** ...and at most to this (0,65 €/km and 19,20 €/h for the defaults). */
+    const val BUSY_CAP = 1.5
 
     /** Waits this many times longer than usual make the day very weak (DayMeter limits the factor to 2). */
     const val VERY_WEAK_WAIT_FACTOR = 2.0
@@ -187,7 +193,7 @@ object Rules {
 
     /**
      * How much today's minimums move from the base: what the apps pay today against the usual (the
-     * lower of €/km and €/h), then +10% on a busy day or −10% on a slow one, within 85%–130%.
+     * lower of €/km and €/h), then +25% on a busy day (up to +50%) or −10% on a slow one, within 85%–130%.
      */
     fun dayFactor(day: DayView?): Pair<Double, String?> {
         if (day == null) return 1.0 to null
@@ -197,7 +203,7 @@ object Rules {
         val veryWeak = day.level == DayLevel.FRACO && day.waitFactor >= VERY_WEAK_WAIT_FACTOR
         val f = when (day.level) {
             DayLevel.FRACO -> if (veryWeak) 0.85 else 0.95
-            DayLevel.FORTE -> ((pay ?: 1.0) * 1.1).coerceIn(0.85, 1.3)
+            DayLevel.FORTE -> ((pay ?: 1.0) * BUSY_BOOST).coerceIn(0.85, BUSY_CAP)
             else -> (pay ?: 1.0).coerceIn(0.85, 1.3)
         }
         if (abs(f - 1) < 0.01) return 1.0 to null
