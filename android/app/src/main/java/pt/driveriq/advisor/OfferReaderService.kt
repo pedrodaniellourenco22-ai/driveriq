@@ -44,6 +44,13 @@ class OfferReaderService : AccessibilityService() {
         card = AdviceCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         // Load the model early and run one throw-away advice, so the first real offer does not pay for the start-up.
         worker.post { Engine.model(this); Engine.warmUp(this) }
+        // Parked and waiting: every 30 s, is another parish worth driving to?
+        worker.postDelayed(object : Runnable {
+            override fun run() {
+                runCatching { IdleWatcher.tick(this@OfferReaderService, live.isNotEmpty()) }
+                worker.postDelayed(this, 30_000L)
+            }
+        }, 30_000L)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -84,6 +91,7 @@ class OfferReaderService : AccessibilityService() {
             return
         }
         val readMs = System.currentTimeMillis() - started
+        if (OutcomeGuess.tripUnderWay(texts)) IdleWatcher.tripSeen()
         val parsed = OfferParser.parse(platform, texts)
         val prefs = Prefs(this)
         // Home screens show today's earnings: remember them for the daily goal.

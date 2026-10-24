@@ -72,6 +72,10 @@ class Prefs(context: Context) {
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()
+    /** Say when parked where another parish is worth driving to (needs the working day's location on). */
+    var idleAdvice: Boolean
+        get() = p.getBoolean("idleAdvice", true)
+        set(v) = p.edit().putBoolean("idleAdvice", v).apply()
     /** Look an address the model does not know up with the phone's geocoder (Google receives the address text); off = municipality only. */
     var geocoder: Boolean
         get() = p.getBoolean("geocoder", true)
@@ -211,6 +215,15 @@ object Engine {
             }
         }
         return offline
+    }
+
+    /** A place from a GPS point, from the model alone (no network): the nearest postal code gives the zone, the outlines the parish. */
+    fun placeAt(context: Context, lat: Double, lng: Double): Located? {
+        val m = model(context) ?: return null
+        val z = zones(context) ?: return null
+        val near = m.places.nearest(lat, lng) ?: return null
+        val zone = z.fromAddress("x, ${near.cp7} ${near.concelho ?: ""}") ?: return null
+        return Located(zone, lat, lng, m.parishAt(lat, lng) ?: near.freguesia, source = "gps")
     }
 
     /** Where the driver is now, from the last known location (needs the location permission). */

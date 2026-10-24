@@ -132,6 +132,14 @@ class SettingsActivity : Activity() {
         })
 
         col.addView(Switch(this).apply {
+            text = "Avisar de uma zona melhor quando estou parado"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.idleAdvice
+            setOnCheckedChangeListener { _, v -> prefs.idleAdvice = v }
+        })
+        col.addView(text("Depois de 5 min parado, sem proposta, se outra freguesia a menos de 10 min render pelo menos 2 € mais na próxima hora. Funciona com o dia de trabalho ligado (usa o GPS).", 12f, Color.parseColor("#9CA3AF")))
+
+        col.addView(Switch(this).apply {
             text = "Procurar moradas desconhecidas na internet"
             setTextColor(Color.WHITE)
             isChecked = prefs.geocoder

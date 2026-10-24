@@ -39,6 +39,7 @@ class WorkdayService : Service(), LocationListener {
 
     /** Adds the distance from the previous good fix; ignores poor fixes and impossible jumps. */
     override fun onLocationChanged(loc: Location) {
+        IdleWatcher.onFix(loc)
         if (loc.hasAccuracy() && loc.accuracy > 30) return
         val prev = last
         last = loc
