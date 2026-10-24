@@ -35,7 +35,7 @@ object ScreenProbe {
     }
 
     private val acceptWords = Regex("""^(aceitar|selecionar|accept|select)\b""", RegexOption.IGNORE_CASE)
-    private val declineWord = Regex("""^recusar\b""", RegexOption.IGNORE_CASE)
+    private val declineWord = Regex("""^(recusar|decline)\b""", RegexOption.IGNORE_CASE)
 
     /** Looks for Aceitar and Recusar on the screen of the driver app and works out the free band. */
     fun probe(roots: List<AccessibilityNodeInfo>, platform: String, screenW: Int, screenH: Int, statusBarPx: Int, density: Float): FreeBand {

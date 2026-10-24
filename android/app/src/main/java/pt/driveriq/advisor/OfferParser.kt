@@ -36,7 +36,9 @@ object OfferParser {
     private val kmThenMin = Regex("""$NUM\s?km\s*[)·•,\-–]?\s*(?:(\d+)\s?h\s?)?(\d+)\s?min""", RegexOption.IGNORE_CASE)
     private val accept = Regex("""\b(aceitar|accept|selecionar|select|corresponder|match)\b""", RegexOption.IGNORE_CASE)
     private val tripWord = Regex("""\b(viagem|trip|destino|ride)\b""", RegexOption.IGNORE_CASE)
-    private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)""", RegexOption.IGNORE_CASE)
+    private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)|high demand""", RegexOption.IGNORE_CASE)
+    // "Portagem • 2,20 €" (pt) and "Toll Fee • €3.20" (en)
+    private val tollWord = Regex("""portagem|\btoll\b""", RegexOption.IGNORE_CASE)
     private val todayWords = Regex("""^(hoje|today|esta semana)\b""", RegexOption.IGNORE_CASE)
     private val breakdownWords = Regex("""inclu[ií]d|b[oó]nus|regalia|recolha|dedu[cç]""", RegexOption.IGNORE_CASE)
     private val postal = Regex("""\b\d{4}-\d{3}\b""")
@@ -85,7 +87,7 @@ object OfferParser {
         // screen are not the offer: today's earnings bubble ("Hoje") and the breakdowns under the price
         // ("+1,03 € incluídos para recolha", "10% Regalia Pro incluída").
         val moneyLines = clean.withIndex()
-            .filter { (i, t) -> !rate.containsMatchIn(t) && !t.contains("gratifica", ignoreCase = true) && !t.contains("portagem", ignoreCase = true) && !todayWords.containsMatchIn(clean.getOrNull(i + 1) ?: "") && !t.startsWith("+") && !breakdownWords.containsMatchIn(t) }
+            .filter { (i, t) -> !rate.containsMatchIn(t) && !t.contains("gratifica", ignoreCase = true) && !tollWord.containsMatchIn(t) && !todayWords.containsMatchIn(clean.getOrNull(i + 1) ?: "") && !t.startsWith("+") && !breakdownWords.containsMatchIn(t) }
             .mapNotNull { (i, t) -> money.find(t)?.let { m -> i to m.groupValues[1].ifEmpty { m.groupValues[2] } } }
         val firstLeg = clean.indices.firstOrNull { pairs(clean[it]).isNotEmpty() }
         val price = moneyLines.lastOrNull { firstLeg != null && it.first < firstLeg } ?: moneyLines.firstOrNull()
@@ -121,7 +123,7 @@ object OfferParser {
             pickupAddress = pickupAddress,
             destinationAddress = destinationAddress,
             surge = clean.any { surgeWords.containsMatchIn(it) },
-            tollCents = clean.firstOrNull { it.contains("portagem", ignoreCase = true) }?.let { t -> money.find(t) }?.let { m -> Math.round(num(m.groupValues[1].ifEmpty { m.groupValues[2] }) * 100).toInt() },
+            tollCents = clean.firstOrNull { tollWord.containsMatchIn(it) }?.let { t -> money.find(t) }?.let { m -> Math.round(num(m.groupValues[1].ifEmpty { m.groupValues[2] }) * 100).toInt() },
         )
     }
 }

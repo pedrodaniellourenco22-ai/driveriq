@@ -208,6 +208,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     setPadding(dp(10), dp(2), dp(10), dp(2))
                     background = rounded(accent, 999)
                 }, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
+                // A big trip is purple whatever the verdict: the verdict stays as words next to it.
+                if (v.big) addView(text(verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
                 addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
                 if (light != "sem-dados") addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 18f, accent, bold = true))
             })

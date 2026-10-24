@@ -114,6 +114,22 @@ class OfferParserTest {
     }
 
     @Test
+    fun readsAnEnglishBoltOfferWithTollSurgeAndAStop() {
+        // From a real screenshot of the English app: "Toll Fee • €3.20", "1.09x High demand", "1 stop".
+        val o = OfferParser.parse(
+            "bolt",
+            listOf("Decline", "Bolt", "Toll Fee • €3.20", "1.09x High demand", "€49.32 (NET, tax included)", "Gianfranco", "2 min • 0.5 km", "Chão do Loureiro, Castelo São Jorge", "1 stop", "87 min • 83.2 km", "Hotel Florescente, Rua das Portas de Santo Antão 99, Lisbon", "Accept"),
+        )!!
+        assertEquals(4932, o.earningsCents)
+        assertEquals(320, o.tollCents)
+        assertEquals(true, o.surge)
+        assertEquals(2.0, o.pickupMin!!, 0.0)
+        assertEquals(87.0, o.tripMin!!, 0.0)
+        assertEquals(83.2, o.tripKm!!, 0.0)
+        assertEquals("Hotel Florescente, Rua das Portas de Santo Antão 99, Lisbon", o.destinationAddress)
+    }
+
+    @Test
     fun readsTheTollABoltOfferShows() {
         val o = OfferParser.parse(
             "bolt",
