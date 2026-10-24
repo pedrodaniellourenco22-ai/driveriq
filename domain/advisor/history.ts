@@ -63,7 +63,7 @@ const LISBON = 'Europe/Lisbon';
 /** Longest gap after a far drop-off still taken as the drive back (minutes). */
 export const MAX_FAR_GAP_MIN = 180;
 
-function lisbonParts(d: Date) {
+export function lisbonParts(d: Date) {
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: LISBON,
     year: 'numeric',

@@ -152,6 +152,8 @@ class AdvisorModel(
     val parishNames: List<String> = emptyList(),
     /** Street key (from [Streets.key]) → its compact entry, decoded when needed (see [StreetTable]). */
     val streetTable: Map<String, String> = emptyMap(),
+    /** The driver's typical week (see [WeekPlan]); empty in an older model. */
+    val week: List<WeekDay> = emptyList(),
 ) {
     private val parishLookup by lazy { ParishLookup(outlines) }
 
@@ -196,6 +198,16 @@ class AdvisorModel(
                     }
                 } ?: emptyList(),
                 parishNames = parishNames,
+                week = o.optJSONArray("week")?.let { a ->
+                    (0 until a.length()).map { i ->
+                        a.getJSONArray(i).let { r ->
+                            WeekDay(
+                                r.getInt(0), r.getInt(1), r.getInt(2), r.getInt(3) / 10.0, r.getInt(4), r.getInt(5), r.getInt(6),
+                                r.getJSONArray(7).let { h -> (0 until h.length()).map { k -> h.getJSONArray(k).let { x -> HourStat(x.getInt(0), x.getInt(1), x.getInt(2)) } } },
+                            )
+                        }
+                    }
+                } ?: emptyList(),
                 streetTable = o.optJSONArray("streetsC")?.let { a ->
                     HashMap<String, String>(a.length() * 2).also { m ->
                         for (i in 0 until a.length()) {

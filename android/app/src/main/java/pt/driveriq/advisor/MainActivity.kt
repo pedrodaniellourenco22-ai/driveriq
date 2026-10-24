@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private var tab = NavBar.HOME
     private var plan: DayPlan.Plan? = null
     private var outlines: List<Outline> = emptyList()
+    private var week: List<WeekDay> = emptyList()
 
     /** The numbers of the day move while driving: redraw every minute while the page is open. */
     private val tick = object : Runnable {
@@ -93,6 +94,7 @@ class MainActivity : Activity() {
         bg.execute {
             plan = DayPlan.today(this)
             outlines = Engine.model(this)?.outlines.orEmpty()
+            week = Engine.model(this)?.week.orEmpty()
             runOnUiThread { refresh() }
         }
     }
@@ -153,6 +155,7 @@ class MainActivity : Activity() {
             goalCents = prefs.goalCents(),
             plan = plan,
             outlines = outlines,
+            week = week,
             history = Workday.history(this),
             decisions = DecisionLog.load(this),
             jobCents = prefs.jobCents,

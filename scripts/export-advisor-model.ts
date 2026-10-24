@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma';
 import { costPerKmCents, loadHistory } from '@/server/advisor/advisor-service';
 import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos';
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
+import { weekProfile } from '@/domain/advisor/week';
 import { ParishIndex } from '@/domain/advisor/parishes';
 import { zoneFromAddress } from '@/domain/advisor/zones';
 import { buildStreetsModel, localityAliases, lookup, parseGeocoderCache, pointSightings } from './ctt-table';
@@ -136,6 +137,9 @@ async function main() {
       a.nextHour?.trips ?? null,
       a.returnKm ?? null,
     ]),
+    // The typical week: weekday, days, € per day (cents), hours per day (×10), € per hour (cents), median first start and last end (minutes), and
+    // the hours [hour, cents per hour worked, days]. See domain/advisor/week.ts.
+    week: weekProfile(trips).map((w) => [w.weekday, w.days, w.grossPerDayCents, Math.round(w.hoursPerDay * 10), w.grossPerHourCents, w.firstMin, w.lastMin, w.hours.map((h) => [h.hour, h.centsPerHour, h.days])]),
     outlines: outlines(parishFile),
     // Names of parishes and municipalities, numbered; the two tables below refer to them by number.
     dict: streets.dict,

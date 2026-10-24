@@ -45,6 +45,8 @@ data class HomeState(
     val dayGoalCents: Int = 0,
     val monthGoalCents: Int = 0,
     val expenses: ExpensePlan = ExpensePlan(),
+    /** The driver's typical week (Conselho). */
+    val week: List<WeekDay> = emptyList(),
 )
 
 /** What the buttons on the home page do. */
@@ -156,6 +158,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 col.addView(text("Conselho", 24f, C.text, bold = true))
                 if (s.plan != null) col.below(planPage(s.plan, s.outlines), 4)
                 else col.below(card().apply { addView(text("A preparar o conselho do dia… Precisa do histórico carregado (Definições).", 14f, C.muted)) }, 16)
+                if (s.week.isNotEmpty()) col.below(weekCard(s.week), 22)
             }
             NavBar.OFFERS -> {
                 col.addView(text("Propostas", 24f, C.text, bold = true))
@@ -565,6 +568,76 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         }
         row.addView(box, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         return row
+    }
+
+    // ---- Semana tipo: the strong days and hours ----
+
+    /** "06–10h", from the hours of a window. */
+    private fun span(w: DayWindow) = String.format("%02d–%02dh", w.from, w.to)
+
+    private fun euroH(cents: Int) = String.format(pt, "~%.0f €/h", cents / 100.0)
+
+    /** A strip of the hours 06h to 22h of a weekday: each cell greener the more the hour paid (grey without data). */
+    private fun heatStrip(d: WeekDay, best: Int): View {
+        val byHour = d.hours.associateBy { it.hour }
+        val strip = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        for (h in 6..22) {
+            val v = byHour[h]
+            val share = if (v == null || best <= 0) 0.0 else (v.centsPerHour.toDouble() / best).coerceIn(0.0, 1.0)
+            val color = if (v == null) C.grayBg else Color.argb((60 + 195 * share).toInt(), 74, 222, 128)
+            strip.addView(
+                View(context).apply { background = rounded(color, 3) },
+                LinearLayout.LayoutParams(0, dp(16), 1f).apply { setMargins(if (h == 6) 0 else dp(1), 0, dp(1), 0) },
+            )
+        }
+        return strip
+    }
+
+    /**
+     * The typical week from the history: the days from the best to the worst per hour, the hours of each day as a strip, the two best
+     * windows (morning and afternoon) and when the day usually starts. To plan the days, not to follow every hour.
+     */
+    private fun weekCard(week: List<WeekDay>): View {
+        val rank = WeekPlan.ranking(week)
+        val best = week.flatMap { it.hours }.maxOfOrNull { it.centsPerHour } ?: 0
+        val today = java.time.LocalDate.now().dayOfWeek.value % 7
+        val c = card()
+        c.addView(spread(title("Semana tipo"), text("pelo teu histórico", 11f, C.faint)))
+        val top = rank.take(2).joinToString(" e ") { WeekPlan.NAMES[it.weekday].orEmpty().lowercase(pt) }
+        val low = rank.takeLast(2).reversed().joinToString(" e ") { WeekPlan.NAMES[it.weekday].orEmpty().lowercase(pt) }
+        c.below(text("Mais forte por hora: ${top}. Mais fraco: ${low}.", 13f, C.text), 10)
+        // The scale of the strips: 6h, 10h, 14h, 18h, 22h.
+        val scale = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        for (label in listOf("6h", "10h", "14h", "18h", "22h")) scale.addView(text(label, 10f, C.faint), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        for (wd in WeekPlan.ORDER) {
+            val d = week.firstOrNull { it.weekday == wd } ?: continue
+            val position = rank.indexOf(d)
+            val (fg, bg) = when {
+                position < 2 -> C.green to C.greenBg
+                position >= rank.size - 2 -> C.muted to C.grayBg
+                else -> C.amber to C.amberBg
+            }
+            val box = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(if (wd == today) Color.parseColor("#1C2A22") else Color.parseColor("#1C212A"), 14, if (wd == today) C.green else C.border)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            box.addView(spread(
+                text(WeekPlan.NAMES[wd].orEmpty() + if (wd == today) " · hoje" else "", 15f, C.text, bold = true),
+                text(euroH(d.grossPerHourCents), 14f, fg, bold = true).apply { background = rounded(bg, 10); setPadding(dp(10), dp(4), dp(10), dp(4)) },
+            ))
+            box.below(heatStrip(d, best), 10)
+            val morning = WeekPlan.morning(d)
+            val afternoon = WeekPlan.afternoon(d)
+            val windows = listOfNotNull(morning?.let { "manhã ${span(it)} (${euroH(it.centsPerHour)})" }, afternoon?.let { "tarde ${span(it)} (${euroH(it.centsPerHour)})" }).joinToString(" · ")
+            if (windows.isNotEmpty()) box.below(text("Melhor: $windows", 12f, C.text), 8)
+            val start = morning?.let { String.format("%02d:00", it.from) }
+            box.below(text("Costumas começar às ${hhmm(d.firstMin)}" + (start?.let { " · arranque sugerido $it" } ?: ""), 12f, C.muted), 2)
+            c.below(box, 10)
+        }
+        c.below(scale, 4)
+        c.below(text("Verde mais forte = a hora pagou mais quando estavas a trabalhar nela. Pode incluir as tuas pausas (à hora de almoço costuma cair).", 11f, C.faint), 8)
+        return c
     }
 
     // ---- Ganhos: by week and by month, with everything taken off ----

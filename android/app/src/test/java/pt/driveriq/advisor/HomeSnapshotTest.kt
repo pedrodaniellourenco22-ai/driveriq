@@ -80,6 +80,20 @@ class HomeSnapshotTest {
         paparazzi.snapshot(screen(HomeState(false, problems = listOf("Leitura das propostas desligada"), history = history, plan = realPlan?.first, outlines = realPlan?.second.orEmpty()), NavBar.HOME, 740))
     }
 
+    private val realWeek: List<WeekDay> by lazy {
+        val path = System.getenv("DRIVERIQ_MODEL") ?: return@lazy emptyList()
+        if (!File(path).exists()) return@lazy emptyList()
+        AdvisorModel.parse(File(path).readText()).week
+    }
+
+    /** The typical week (Conselho), from the real model when there is one. */
+    @Test
+    fun semanaTipo() {
+        if (realWeek.isEmpty()) return
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 3300))
+        paparazzi.snapshot(screen(running.copy(plan = null, week = realWeek), NavBar.ROUTE))
+    }
+
     @Test
     fun percurso() {
         if (realPlan == null) return
