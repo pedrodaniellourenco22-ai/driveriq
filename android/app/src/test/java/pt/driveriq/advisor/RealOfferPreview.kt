@@ -60,6 +60,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(17, 35), lisbon), "Electric · € 13,49",
     )
 
+    // Tuesday 27/10, 08:11: Uber Share in Cascais, street and door number but no postal code.
+    private val morning = Case(
+        "terca-manha",
+        listOf(
+            "Share", "Exclusivo", "2,03 €", "Após dedução de taxa de serviço", "8 min (4.7 km) de distância", "Rua Hermenegildo Capelo 116, Cascais",
+            "Viagem de 7 min (3.2 km)", "Rua Marquês de Pombal 6, Cascais", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(8, 11), lisbon), "Share · 2,03 €",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -150,6 +160,11 @@ class RealOfferPreview {
     @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
     @Test fun saturdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = false)) }
     @Test fun saturdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = true, dot = false)) }
+
+    @Test fun morningReport() = report(morning)
+    @Test fun morningBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(morning, expanded = false, dot = true)) }
+    @Test fun morningResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(morning, expanded = false, dot = false)) }
+    @Test fun morningCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(morning, expanded = true, dot = false)) }
 
     @Test fun eveningReport() = report(evening)
     @Test fun eveningBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(evening, expanded = false, dot = true)) }
