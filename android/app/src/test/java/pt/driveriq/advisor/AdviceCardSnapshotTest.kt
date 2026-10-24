@@ -126,4 +126,51 @@ class AdviceCardSnapshotTest {
 
     @Test
     fun viagemGrande_roxo_bola() = paparazzi.snapshot(screen(grande, dot = true))
+
+    /**
+     * A stand-in for the driver app with the things the card must not cover: Bolt's Recusar button at the top
+     * right and the offer sheet at the bottom. The card goes where ScreenProbe.band says, scrolling if taller.
+     */
+    private fun inBand(v: AdviceView, platform: String, recusarBottomDp: Int?, sheetTopDp: Int, dot: Boolean = false): View {
+        val ctx = paparazzi.context
+        val d = ctx.resources.displayMetrics.density
+        val screenH = (891 * d).toInt()
+        val band = ScreenProbe.band(platform, recusarBottomDp?.let { (it * d).toInt() }, (sheetTopDp * d).toInt(), screenH, (24 * d).toInt(), d)
+        return FrameLayout(ctx).apply {
+            setBackgroundColor(Color.parseColor("#20242B"))
+            addView(TextView(ctx).apply {
+                text = "Recusar"; setTextColor(Color.WHITE); textSize = 15f; gravity = Gravity.CENTER
+                background = GradientDrawable().apply { setColor(Color.parseColor("#0F1115")); cornerRadius = 40 * d }
+            }, FrameLayout.LayoutParams((130 * d).toInt(), (44 * d).toInt(), Gravity.TOP or Gravity.END).apply { setMargins(0, (36 * d).toInt(), (16 * d).toInt(), 0) })
+            addView(TextView(ctx).apply {
+                text = "Proposta da plataforma (Aceitar)"; setTextColor(Color.parseColor("#E5E7EB")); textSize = 16f; setPadding((16 * d).toInt(), (20 * d).toInt(), 0, 0)
+                background = GradientDrawable().apply { setColor(Color.parseColor("#0F1115")); cornerRadius = 20 * d }
+            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, screenH - (sheetTopDp * d).toInt(), Gravity.BOTTOM))
+            val card = AdviceCard(ctx, 0)
+            val content = if (dot) card.buildDot(v) {} else card.build(v, false) {}
+            val box = if (dot) content else MaxHeightScrollView(ctx, maxOf(band.heightPx, (120 * d).toInt())).apply { addView(content) }
+            addView(box, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.END else Gravity.TOP).apply {
+                setMargins((12 * d).toInt(), band.topPx, (12 * d).toInt(), 0)
+            })
+        }
+    }
+
+    @Test
+    fun faixaLivre_bolt() = paparazzi.snapshot(inBand(venteira, "bolt", recusarBottomDp = 84, sheetTopDp = 485))
+
+    @Test
+    fun faixaLivre_uber() = paparazzi.snapshot(inBand(venteira, "uber", recusarBottomDp = null, sheetTopDp = 438))
+
+    @Test
+    fun faixaLivre_bolaDireita_bolt() = paparazzi.snapshot(inBand(venteira, "bolt", recusarBottomDp = 84, sheetTopDp = 485, dot = true))
+
+    @Test
+    fun theSummaryCardFitsBetweenRecusarAndTheSheet() {
+        val ctx = paparazzi.context
+        val d = ctx.resources.displayMetrics.density
+        val card = AdviceCard(ctx, 0).build(venteira, false) {}
+        card.measure(View.MeasureSpec.makeMeasureSpec((387 * d).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        // The Bolt band is about 390 dp (from 92 to 477 dp of 891): the summary has to fit it without scrolling.
+        org.junit.Assert.assertTrue("summary is " + (card.measuredHeight / d) + " dp", card.measuredHeight / d <= 340)
+    }
 }

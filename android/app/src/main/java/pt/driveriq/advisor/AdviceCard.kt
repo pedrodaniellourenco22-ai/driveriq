@@ -206,7 +206,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+                setPadding(dp(14), dp(8), dp(14), dp(8))
                 background = GradientDrawable().apply {
                     setColor(accentBg)
                     val r = dp(14).toFloat()
@@ -228,16 +228,15 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(14), dp(12), dp(14), dp(10))
-                addView(text(Engine.eur(o.earningsCents.toLong()), 40f, C.text, bold = true).apply { gravity = Gravity.CENTER_HORIZONTAL })
-                addView(text("Valor total da proposta", 13f, C.muted).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                setPadding(dp(14), dp(4), dp(14), dp(4))
+                addView(text(Engine.eur(o.earningsCents.toLong()), 34f, C.text, bold = true).apply { gravity = Gravity.CENTER_HORIZONTAL })
             })
             rule()
 
             // €/h and €/km against today's minimums
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, dp(10), 0, dp(10))
+                setPadding(0, dp(6), 0, dp(6))
                 val okHour = perHour == null || vd == null || vd.minHourToday <= 0 || perHour >= vd.minHourToday
                 val okKm = perKm == null || vd == null || vd.minKmToday <= 0 || perKm >= vd.minKmToday
                 addView(centered(perHour?.let { "${Engine.eur(Math.round(it))}/h" } ?: "—", "por hora", if (okHour) C.green else C.red), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -250,7 +249,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(10), dp(14), dp(10))
+                setPadding(dp(14), dp(6), dp(14), dp(6))
                 addView(text("⌖", 20f, C.green, bold = true))
                 addView(text(dest ?: "Destino desconhecido", 16f, C.text).apply { maxLines = 2 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
                 addView(text(if (expanded) "⌄" else "›", 20f, C.muted))
@@ -260,7 +259,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             // Chance of a trip at the destination (the main thing after the value)
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(10), dp(14), dp(10))
+                setPadding(dp(14), dp(6), dp(14), dp(6))
                 addView(spread(
                     text("Viagem lá em 10 min", 14f, C.muted),
                     text(pct(a.accept.pNextWithin10), 20f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true),
@@ -279,7 +278,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 val cell = { s: String, color: Int ->
                     text(s, 14f, color, bold = true).apply {
                         gravity = Gravity.CENTER
-                        setPadding(dp(4), dp(10), dp(4), dp(10))
+                        setPadding(dp(4), dp(7), dp(4), dp(7))
                     }
                 }
                 val sep = { View(context).apply { setBackgroundColor(C.line) } }
@@ -430,7 +429,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     }
 
     /** Shows the card at the chosen [level]: "bola" opens the summary on tap, the summary the details. */
-    fun show(v: AdviceView, level: String = "resumido", dotPosition: String = "centro") {
+    fun show(v: AdviceView, level: String = "resumido", dotPosition: String = "centro", band: FreeBand? = null) {
         handler.post {
             dismiss()
             val lp = WindowManager.LayoutParams(
@@ -441,17 +440,20 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 gravity = Gravity.TOP
-                y = dp(44)
+                // Inside the free band: below Bolt's Recusar and above the offer sheet (Aceitar).
+                y = band?.topPx ?: dp(44)
                 horizontalMargin = 0.03f
             }
             fun place(step: Int) {
                 view?.let { runCatching { wm.removeView(it) } }
                 // step 0 = dot, 1 = summary, 2 = complete
-                val box = when (step) {
+                val card = when (step) {
                     0 -> buildDot(v) { place(1) }
                     1 -> build(v, false) { place(2) }
                     else -> build(v, true) { dismiss() }
                 }
+                // A card taller than the free band scrolls inside it instead of covering the app.
+                val box = if (step == 0 || band == null) card else MaxHeightScrollView(context, max(band.heightPx, dp(120))).apply { addView(card) }
                 lp.width = if (step == 0) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT
                 lp.gravity = if (step == 0) {
                     Gravity.TOP or when (dotPosition) {
@@ -469,9 +471,11 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 }
             }
             place(
-                when (level) {
-                    "bola" -> 0
-                    "completo" -> 2
+                when {
+                    level == "bola" -> 0
+                    // No room for a card between Recusar and the sheet: the dot, which opens the card on a tap.
+                    band != null && band.heightPx < dp(150) -> 0
+                    level == "completo" -> 2
                     else -> 1
                 },
             )
@@ -486,4 +490,11 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     }
 
     val showing: Boolean get() = view != null
+}
+
+/** A scroll view that never grows past [maxPx]: the card stays inside the band it was given. */
+class MaxHeightScrollView(context: android.content.Context, private val maxPx: Int) : android.widget.ScrollView(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, android.view.View.MeasureSpec.makeMeasureSpec(maxPx, android.view.View.MeasureSpec.AT_MOST))
+    }
 }

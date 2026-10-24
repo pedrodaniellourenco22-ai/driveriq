@@ -21,6 +21,8 @@ class OfferReaderService : AccessibilityService() {
     private var pendingPackage: String? = null
     /** When the first event of the current burst arrived (to time the card). */
     @Volatile private var burstStart = 0L
+    /** Where the card may go on the current offer screen (below Recusar, above the sheet). */
+    @Volatile private var band: FreeBand? = null
     private val scan = Runnable { scanNow() }
     private val dismissIfGone = Runnable { if (lastSignature == null) card.dismiss() }
     /** The offer in the log still waiting for its outcome, and whether it already left the screen. */
@@ -74,6 +76,7 @@ class OfferReaderService : AccessibilityService() {
         }
         val parsed = OfferParser.parse(platform, texts)
         val prefs = Prefs(this)
+        if (parsed != null) band = probeBand(pkg, platform)
         // Home screens show today's earnings: remember them for the daily goal.
         if (parsed == null) TodayEarnings.parse(texts)?.let { cents -> worker.post { TodayEarnings.remember(this, platform, cents) } }
         if (prefs.captureMode) {
@@ -113,13 +116,23 @@ class OfferReaderService : AccessibilityService() {
             if (parsed.signature == lastSignature) pendingDecision = DecisionLog.record(this, view)
             val verdict = view.verdict
             lastByPlatform[platform] = Triple(now, verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50), verdict?.light ?: view.advice.light)
-            card.show(view, prefs.cardLevel, prefs.dotPosition)
+            card.show(view, prefs.cardLevel, prefs.dotPosition, band)
             Feedback.signal(this, verdict?.light ?: view.advice.light, prefs.vibrate, prefs.sound, big = prefs.bigTripCents > 0 && parsed.earningsCents >= prefs.bigTripCents)
             Engine.logTiming(this, System.currentTimeMillis() - seenAt)
             // Destination not known from the postal codes: ask the geocoder (network) and refresh the card.
             if (view.destination?.lat == null && parsed.destinationAddress != null) {
-                Engine.advise(this, parsed)?.takeIf { parsed.signature == lastSignature }?.let { card.show(it.copy(other = other), prefs.cardLevel, prefs.dotPosition) }
+                Engine.advise(this, parsed)?.takeIf { parsed.signature == lastSignature }?.let { card.show(it.copy(other = other), prefs.cardLevel, prefs.dotPosition, band) }
             }        }
+    }
+
+    /** The free strip of the screen for the card: clear of Bolt's Recusar button and of the offer sheet. */
+    private fun probeBand(pkg: String, platform: String): FreeBand? = try {
+        val roots = windows.mapNotNull { it.root }.filter { it.packageName?.toString() == pkg }.ifEmpty { listOfNotNull(rootInActiveWindow) }
+        val dm = resources.displayMetrics
+        val sb = resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) resources.getDimensionPixelSize(it) else (24 * dm.density).toInt() }
+        ScreenProbe.probe(roots, platform, dm.widthPixels, dm.heightPixels, sb, dm.density)
+    } catch (_: Exception) {
+        null
     }
 
     private fun collect(node: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {
