@@ -149,6 +149,15 @@ class AdvisorModel(
 ) {
     private val parishLookup by lazy { ParishLookup(outlines) }
 
+    /** Usual minutes per km of a trip, by time band of the day (from the trips after each drop-off); null when there are too few. */
+    fun normalMinPerKm(band: String): Double? = minPerKm[band] ?: minPerKm[""]
+
+    private val minPerKm: Map<String, Double> by lazy {
+        val rows = after.mapNotNull { a -> a.next.distanceKm?.takeIf { it >= 1.5 }?.let { km -> a.band to a.next.durationMin / km } }
+        fun med(xs: List<Double>) = xs.sorted()[xs.size / 2]
+        rows.groupBy({ it.first }, { it.second }).filterValues { it.size >= 20 }.mapValues { med(it.value) } + (if (rows.size >= 20) mapOf("" to med(rows.map { it.second })) else emptyMap())
+    }
+
     /** The parish a point is in, from the outlines (null outside all of them). */
     fun parishAt(lat: Double, lng: Double): String? = parishLookup.at(lat, lng)?.name
 

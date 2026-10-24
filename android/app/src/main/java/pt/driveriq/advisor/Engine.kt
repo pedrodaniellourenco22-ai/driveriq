@@ -98,6 +98,8 @@ data class AdviceView(
     val other: OtherOffer? = null,
     /** A big trip (at or above the amount set in the rules): shown in purple instead of the verdict colour. */
     val big: Boolean = false,
+    /** What the offers of the last minutes say (informative, never changes the colour). */
+    val flow: Flow? = null,
 )
 
 /** An offer from the other platform seen a moment ago: its platform and gain over staying. */
@@ -286,7 +288,9 @@ object Engine {
             opts,
         )
         val arrival = java.time.LocalTime.now(Zones.LISBON).plusMinutes(Math.round(pickupMin + tripMin))
-        val base = AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival, day)
+        val nowMs = System.currentTimeMillis()
+        val flow = FlowMeter.read(DayMeter.seen(context), offer, nowMs, m.normalMinPerKm(Zones.timeBand(java.time.LocalTime.now(Zones.LISBON).hour)))
+        val base = AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival, day, flow = flow)
         val earned = TodayEarnings.today(context)
         val now = java.time.LocalTime.now(Zones.LISBON)
         val verdict = Rules.apply(base, rules(context, prefs), now.hour * 60 + now.minute, earned, offer.surge)

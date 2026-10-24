@@ -24,6 +24,7 @@ class DecisionLogTest {
     fun remembersHowTheDestinationWasPlacedAndReadsOldLinesWithoutIt() {
         val d = offer(9, 0, 900, 20.0, "verde", null).copy(locSource = "candidatas")
         assertEquals("candidatas", Decision.fromJson(d.toJson()).locSource)
+        assertEquals("esperar", Decision.fromJson(d.copy(flowHint = "esperar").toJson()).flowHint)
         val old = d.toJson().also { it.remove("loc") }
         assertNull(Decision.fromJson(old).locSource)
     }

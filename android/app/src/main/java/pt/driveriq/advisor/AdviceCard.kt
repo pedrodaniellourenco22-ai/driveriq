@@ -181,6 +181,9 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
             belowMin -> "Abaixo do mínimo" to C.red
+            v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.amber
+            v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.green
+            (v.flow?.traffic ?: 0.0) >= FlowMeter.SLOW_TRAFFIC -> FlowMeter.remark(v.flow)!! to C.amber
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
             v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
             else -> "" to C.muted

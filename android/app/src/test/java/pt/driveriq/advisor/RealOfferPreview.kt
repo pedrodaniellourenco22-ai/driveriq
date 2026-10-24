@@ -130,6 +130,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(10, 35), lisbon), "UberX · 11,00 €",
     )
 
+    // Uber: Amadora to Seixal, 25.9 km, 10,66 €. Wednesday 28/10 at 10:00.
+    private val seixal = Case(
+        "quarta-seixal",
+        listOf(
+            "UberX", "10,66 €", "Após dedução de taxa de serviço", "5 min (2.2 km) de distância", "Praceta Comércio 5A, Amadora",
+            "Viagem de 29 min (25.9 km)", "Rua Dr. Emídio Guilherme Garcia Mendes 30, Seixal", "Corresponder",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-28"), LocalTime.of(10, 0), lisbon), "UberX · 10,66 €",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -232,6 +242,9 @@ class RealOfferPreview {
         File("build/modelo-tempo.txt").writeText("modelo ${text.length / 1000} KB · leitura (ms): " + times.joinToString { "%.0f".format(it) })
     }
 
+    @Test fun seixalReport() = report(seixal)
+    @Test fun seixalResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(seixal, expanded = false, dot = false)) }
+    @Test fun seixalCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(seixal, expanded = true, dot = false)) }
     @Test fun helenReport() = report(helen)
     @Test fun helenResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(helen, expanded = false, dot = false)) }
     @Test fun helenCompacto() { assumeTrue(load() != null); paparazzi.snapshot(screen(helen, expanded = false, dot = false)) }

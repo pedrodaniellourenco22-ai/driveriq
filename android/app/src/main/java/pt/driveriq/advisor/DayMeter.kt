@@ -49,6 +49,9 @@ object DayMeter {
         runCatching { file(context).appendText(line.toString() + "\n") }
     }
 
+    /** Every offer seen so far on this phone. */
+    fun seen(context: Context): List<Seen> = load(context)
+
     private fun load(context: Context): List<Seen> {
         val f = file(context)
         if (!f.exists()) return emptyList()
