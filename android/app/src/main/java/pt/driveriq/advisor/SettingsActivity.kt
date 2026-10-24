@@ -502,7 +502,7 @@ class SettingsActivity : Activity() {
         val tyres = secExp.field("Preço dos 4 pneus", null, "€", "900", true, euros(exp.tyresCents))
         val tyreLife = secExp.field("Duração dos pneus", "Quantos km fazem antes de os trocar. Os teus fazem, no mínimo, 80 000 km.", "km", "80000", true, exp.tyreLifeKm.toString())
         secExp.heading("Desvalorização e limpeza")
-        val deprec = secExp.field("Desvalorização do carro", "O que o carro perde de valor por cada km.", "c/km", "5", true, comma(exp.depreciationCentsPerKm))
+        val deprec = secExp.field("Desvalorização do carro", "O que o carro perde de valor por cada km. Comprado por 28 000 € com 16 000 km e vendido por cerca de 21 500 € aos 160 000 km: 4,5 c/km.", "c/km", "4,5", true, comma(exp.depreciationCentsPerKm))
         val cleaning = secExp.field("Limpeza e pequenas reparações", "Lavagens, consumíveis, arranjos pequenos.", "c/km", "0,4", true, comma(exp.cleaningCentsPerKm))
         secExp.heading("Recibos verdes")
         secExp.note("Segurança Social dos independentes: 21,4% sobre 70% do que faturas, ou seja cerca de 15% do faturado, paga por trimestre. No 1.º ano de atividade estás isento. IRS: no regime simplificado só parte do que faturas é tributada; o valor abaixo é uma estimativa do que pôr de lado. IVA: isento até 15 000 € de faturação por ano. Confirma tudo com o teu contabilista.")
