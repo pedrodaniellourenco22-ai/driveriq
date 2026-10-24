@@ -49,24 +49,24 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val grayBg = Color.parseColor("#2A2E36")
         val purple = Color.parseColor("#A78BFA")
         val purpleBg = Color.parseColor("#2E2150")
-        // The flow of recent offers has its own colours, apart from the verdict: wait = blue, go = white.
+        // The flow of recent offers has its own colours, apart from the verdict: wait = white, go = blue.
         val blue = Color.parseColor("#3B82F6")
         val cyan = Color.parseColor("#F9FAFB")
     }
 
-    private fun flowColor(hint: String?) = if (hint == "esperar") C.blue else C.cyan
+    private fun flowColor(hint: String?) = if (hint == "esperar") C.cyan else C.blue
 
     /** "⏸ Esperar" (blue) or "▶ Avançar" (cyan) next to the verdict, when the flow of offers suggests one. */
     private fun flowPill(v: AdviceView, sp: Float): View? {
         val hint = v.flow?.hint ?: return null
-        return text(if (hint == "esperar") "⏸ Esperar" else "▶ Avançar", sp, Color.WHITE.takeIf { hint == "esperar" } ?: Color.parseColor("#06222B"), bold = true).apply {
+        return text(if (hint == "esperar") "⏸ Esperar" else "▶ Avançar", sp, if (hint == "esperar") Color.parseColor("#06222B") else Color.WHITE, bold = true).apply {
             setPadding(dp(10), dp(2), dp(10), dp(2))
             background = rounded(flowColor(hint), 999)
         }
     }
 
     /** A small round badge on the dot: ⏸ blue or ▶ cyan. */
-    private fun flowBadge(hint: String, sizeDp: Int): View = text(if (hint == "esperar") "⏸" else "▶", sizeDp * 0.55f, if (hint == "esperar") Color.WHITE else Color.parseColor("#06222B"), bold = true).apply {
+    private fun flowBadge(hint: String, sizeDp: Int): View = text(if (hint == "esperar") "⏸" else "▶", sizeDp * 0.55f, if (hint == "esperar") Color.parseColor("#06222B") else Color.WHITE, bold = true).apply {
         gravity = Gravity.CENTER
         background = rounded(flowColor(hint), 999, Color.WHITE, 2)
     }
@@ -201,8 +201,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
             belowMin -> "Abaixo do mínimo" to C.red
-            v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.blue
-            v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.cyan
+            v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.cyan
+            v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.blue
             (v.flow?.traffic ?: 0.0) >= FlowMeter.SLOW_TRAFFIC -> FlowMeter.remark(v.flow)!! to C.amber
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
             v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
