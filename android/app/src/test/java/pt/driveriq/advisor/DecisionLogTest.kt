@@ -21,6 +21,14 @@ class DecisionLogTest {
     )
 
     @Test
+    fun remembersHowTheDestinationWasPlacedAndReadsOldLinesWithoutIt() {
+        val d = offer(9, 0, 900, 20.0, "verde", null).copy(locSource = "candidatas")
+        assertEquals("candidatas", Decision.fromJson(d.toJson()).locSource)
+        val old = d.toJson().also { it.remove("loc") }
+        assertNull(Decision.fromJson(old).locSource)
+    }
+
+    @Test
     fun aDeclinedGreenIsALostChanceAndADeclinedRedIsWellDeclined() {
         val a = DecisionLog.assess(listOf(offer(9, 0, 900, 20.0, "verde", "recusada", gain = 450), offer(9, 30, 400, 20.0, "vermelho", "recusada")))
         assertEquals("perdida", a[0].rating)

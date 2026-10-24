@@ -85,6 +85,10 @@ private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int
         levels += Triple("rua", { history.filter { it.lat != null && it.lng != null && Places.distanceKm(s.lat, s.lng, it.lat, it.lng) <= radiusKm } }, max(minSamples, MIN_STREET_SAMPLES))
     }
     if (!s.freguesia.isNullOrEmpty()) levels += Triple("freguesia", { history.filter { it.freguesia == s.freguesia } }, max(minSamples, MIN_PARISH_SAMPLES))
+    else if (s.freguesias.size >= 2) {
+        val set = s.freguesias.toSet()
+        levels += Triple("freguesias", { history.filter { it.freguesia != null && it.freguesia in set } }, max(minSamples, MIN_PARISH_SAMPLES))
+    }
     // "nome:Lisboa" is not a postal area (the address had no postal code): skipped, the whole locality is used instead.
     levels += Triple("zona", { if (s.zone.startsWith("nome:")) emptyList() else history.filter { it.zone == s.zone } }, minSamples)
     levels += Triple("localidade", { history.filter { it.zoneLabel == s.zoneLabel } }, minSamples)
@@ -170,7 +174,7 @@ object Advisor {
 
         val pools = HashMap<String, Pool>()
         fun poolFor(s: Situation) =
-            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm, far) }
+            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.freguesias.joinToString(",")}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm, far) }
 
         val totals = ArrayList<Long>(opts.runs)
         val kms = ArrayList<Double>(opts.runs)
@@ -212,7 +216,7 @@ object Advisor {
                 km += opts.emptyKmPerTrip + (a.next.distanceKm ?: fallbackKm) * share
                 t += dur
                 // Later steps start from where that past trip ended: its area and parish (no exact point).
-                s = s.copy(zone = a.next.zone ?: s.zone, zoneLabel = a.next.zoneLabel ?: s.zoneLabel, freguesia = a.next.freguesia, lat = null, lng = null)
+                s = s.copy(zone = a.next.zone ?: s.zone, zoneLabel = a.next.zoneLabel ?: s.zoneLabel, freguesia = a.next.freguesia, freguesias = emptyList(), lat = null, lng = null)
             }
             totals.add(jsRound(total))
             kms.add(km)
@@ -247,7 +251,7 @@ object Advisor {
         for (a in history) counts[a.zoneLabel] = (counts[a.zoneLabel] ?: 0) + 1
         return counts.entries
             .filter { it.value >= minZoneSamples }
-            .map { (label, n) -> ZoneRank(label, n, forecast(history, at.copy(zone = "", zoneLabel = label, lat = null, lng = null, freguesia = null), opts = opts)) }
+            .map { (label, n) -> ZoneRank(label, n, forecast(history, at.copy(zone = "", zoneLabel = label, lat = null, lng = null, freguesia = null, freguesias = emptyList()), opts = opts)) }
             .sortedWith(compareByDescending<ZoneRank> { it.forecast.net50 }.thenBy { it.zoneLabel })
     }
 

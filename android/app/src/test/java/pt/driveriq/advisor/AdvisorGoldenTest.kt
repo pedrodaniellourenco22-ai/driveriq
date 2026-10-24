@@ -18,6 +18,7 @@ class AdvisorGoldenTest {
         if (o.has("lat")) o.getDouble("lat") else null,
         if (o.has("lng")) o.getDouble("lng") else null,
         if (o.has("freguesia") && !o.isNull("freguesia")) o.getString("freguesia") else null,
+        if (o.has("freguesias")) o.getJSONArray("freguesias").let { a -> (0 until a.length()).map { a.getString(it) } } else emptyList(),
     )
 
     private val d = SimOptions()

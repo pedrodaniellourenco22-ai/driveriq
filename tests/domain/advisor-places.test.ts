@@ -26,6 +26,17 @@ describe('places', () => {
     expect(places.nearest({ lat: 40, lng: -8 })).toBeNull();
   });
 
+  it('tells the parish of a GPS point from the parish boundaries when it has them, else from the nearest postal code', () => {
+    const point = { lat: 38.733, lng: -9.428 };
+    const withBoundaries = new PlaceIndex([{ cp7: '2645-001', lat: 38.7318, lng: -9.4307, freguesia: 'Alcabideche', concelho: 'Cascais' }]).useParishes((lat) => (lat > 38.7 ? 'Cascais e Estoril' : null));
+    expect(withBoundaries.locate('Rua X, Cascais', point)?.freguesia).toBe('Cascais e Estoril');
+    // outside every boundary: the nearest postal code decides, as before
+    expect(withBoundaries.locate('Rua X, Cascais', { lat: 38.6, lng: -9.4 })?.freguesia ?? null).toBeNull();
+    expect(places.locate('Rua X, Alcabideche, Portugal', point)?.freguesia).toBe('Alcabideche');
+    // a postal code in the address still wins over the boundaries
+    expect(withBoundaries.locate('Rua X, 2645-001 Alcabideche', point)?.freguesia).toBe('Alcabideche');
+  });
+
   it('adds point and parish to each drop-off and to where the next trip ended', () => {
     const trip = (start: string, end: string, dropoff: string): HistoryTrip => ({
       platform: 'bolt',

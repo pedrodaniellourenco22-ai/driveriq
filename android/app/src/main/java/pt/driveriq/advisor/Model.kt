@@ -54,6 +54,8 @@ data class Situation(
     val lat: Double? = null,
     val lng: Double? = null,
     val freguesia: String? = null,
+    /** The destination is in one of these parishes (a street in several) and which one is not known; see simulate.ts. */
+    val freguesias: List<String> = emptyList(),
 )
 
 data class Evidence(val level: String, val samples: Int, val far: Boolean = false)
@@ -140,11 +142,16 @@ class AdvisorModel(
     val places: PlaceIndex = PlaceIndex(emptyList()),
     /** Parish outlines for the plan map. */
     val outlines: List<Outline> = emptyList(),
-    /** Streets the PC could place for sure (key from [Streets.key]), for offers without a postal code. */
-    val streets: Map<String, StreetHit> = emptyMap(),
-    /** Streets that cross parishes, by stretches of door numbers. */
-    val streetsByNumber: Map<String, List<Stretch>> = emptyMap(),
+    /** Parish names, as the street table numbers them. */
+    val parishNames: List<String> = emptyList(),
+    /** Street key (from [Streets.key]) → its compact entry, decoded when needed (see [StreetTable]). */
+    val streetTable: Map<String, String> = emptyMap(),
 ) {
+    private val parishLookup by lazy { ParishLookup(outlines) }
+
+    /** The parish a point is in, from the outlines (null outside all of them). */
+    fun parishAt(lat: Double, lng: Double): String? = parishLookup.at(lat, lng)?.name
+
     companion object {
         fun parse(text: String): AdvisorModel {
             val o = JSONObject(text)
@@ -153,6 +160,9 @@ class AdvisorModel(
                 (0 until a.length()).map { i -> a.getJSONArray(i).let { Triple(it.getInt(0), it.getInt(1), it.getString(2)) } }
             }
             val d = o.optJSONObject("defaults") ?: JSONObject()
+            val dict = o.optJSONObject("dict")
+            val parishNames = dict?.optJSONArray("parishes")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+            val concelhoNames = dict?.optJSONArray("concelhos")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             val rows = o.getJSONArray("after")
             val after = (0 until rows.length()).map { i -> compactRow(rows.getJSONArray(i)) }
             return AdvisorModel(
@@ -162,15 +172,7 @@ class AdvisorModel(
                 zones = ZoneTables(ranges, stringMap(z.getJSONObject("overrides")), stringMap(z.getJSONObject("nameAliases"))),
                 defaultCostPerKmCents = d.optDouble("costPerKmCents", 13.0),
                 emptyKmPerTrip = d.optDouble("emptyKmPerTrip", 6.0),
-                places = PlaceIndex(
-                    o.optJSONArray("places")?.let { a ->
-                        (0 until a.length()).map { i ->
-                            a.getJSONArray(i).let { p ->
-                                PostalPlace(p.getString(0), p.getDouble(1), p.getDouble(2), if (p.isNull(3)) null else p.getString(3), if (p.isNull(4)) null else p.getString(4))
-                            }
-                        }
-                    } ?: emptyList(),
-                ),
+                places = parsePlaces(o, parishNames, concelhoNames),
                 outlines = o.optJSONArray("outlines")?.let { a ->
                     (0 until a.length()).map { i ->
                         val x = a.getJSONObject(i)
@@ -178,17 +180,37 @@ class AdvisorModel(
                         Outline(x.optString("name"), x.optString("concelho"), (0 until rings.length()).map { k -> rings.getJSONArray(k).let { r -> DoubleArray(r.length()) { j -> r.getDouble(j) } } })
                     }
                 } ?: emptyList(),
-                streets = o.optJSONArray("streets")?.let { a ->
-                    (0 until a.length()).associate { i -> a.getJSONArray(i).let { s -> s.getString(0) to StreetHit(s.getString(1), if (s.isNull(2)) null else s.getDouble(2), if (s.isNull(3)) null else s.getDouble(3)) } }
-                } ?: emptyMap(),
-                streetsByNumber = o.optJSONArray("streetsByNumber")?.let { a ->
-                    (0 until a.length()).associate { i ->
-                        a.getJSONArray(i).let { e ->
-                            val list = e.getJSONArray(1)
-                            e.getString(0) to (0 until list.length()).map { k -> list.getJSONArray(k).let { x -> Stretch(x.getString(0), x.getInt(1), x.getInt(2), x.getDouble(3), x.getDouble(4), x.getString(5)) } }
+                parishNames = parishNames,
+                streetTable = o.optJSONArray("streetsC")?.let { a ->
+                    HashMap<String, String>(a.length() * 2).also { m ->
+                        for (i in 0 until a.length()) {
+                            val s = a.getString(i)
+                            val t = s.indexOf('\t')
+                            if (t > 0) m[s.substring(0, t)] = s.substring(t + 1)
                         }
                     }
                 } ?: emptyMap(),
+            )
+        }
+
+        /** Every postal code with its point and parish: the compact list ("1350-092|38.71523|-9.16512|12|0") or the old array form. */
+        private fun parsePlaces(o: JSONObject, parishes: List<String>, concelhos: List<String>): PlaceIndex {
+            o.optJSONArray("placesC")?.let { a ->
+                return PlaceIndex(
+                    (0 until a.length()).map { i ->
+                        val f = a.getString(i).split('|')
+                        PostalPlace(f[0], f[1].toDouble(), f[2].toDouble(), f.getOrNull(3)?.toIntOrNull()?.let { parishes.getOrNull(it) }, f.getOrNull(4)?.toIntOrNull()?.let { concelhos.getOrNull(it) })
+                    },
+                )
+            }
+            return PlaceIndex(
+                o.optJSONArray("places")?.let { a ->
+                    (0 until a.length()).map { i ->
+                        a.getJSONArray(i).let { p ->
+                            PostalPlace(p.getString(0), p.getDouble(1), p.getDouble(2), if (p.isNull(3)) null else p.getString(3), if (p.isNull(4)) null else p.getString(4))
+                        }
+                    }
+                } ?: emptyList(),
             )
         }
 

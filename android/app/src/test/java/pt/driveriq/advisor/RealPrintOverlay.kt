@@ -39,17 +39,11 @@ class RealPrintOverlay {
     private fun view(m: AdvisorModel): AdviceView {
         val offer = OfferParser.parse("bolt", texts)!!
         val zones = Zones(m.zones)
-        fun locate(a: String?): Engine.Located? {
-            KnownPlaces.find(a)?.let { spot -> zones.fromAddress(a)?.let { zone -> return Engine.Located(zone, spot.lat, spot.lng, null) } }
-            val known = m.places.fromAddress(a)
-            val zone = zones.fromAddress(a)
-            if (known != null && zone != null) return Engine.Located(zone, known.lat, known.lng, known.freguesia)
-            if (zone != null) Streets.place(m.streets, m.streetsByNumber, a, zone.label)?.let { return Engine.Located(zone, it.lat, it.lng, it.freguesia) }
-            return zone?.let { Engine.Located(it) }
-        }
-        val dest = locate(offer.destinationAddress)
+        fun locate(a: String?): Engine.Located? = Engine.locateOffline(m, zones, a)
+        val found = locate(offer.destinationAddress)
         val here = locate(offer.pickupAddress) ?: zones.fromAddress("x, 1100-001 Lisboa")?.let { Engine.Located(it) }
-        fun sit(l: Engine.Located?) = Zones.situation(l?.zone ?: Zone("?", "?", "?"), now).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia)
+        val dest = Engine.narrowByTrip(found, offer, if (found != null && found.candidates.size > 1) locate(offer.pickupAddress) else null, here)
+        fun sit(l: Engine.Located?) = Engine.situation(l, now)
         val day = DayView(DayLevel.NORMAL, "Dia normal", "movimento médio · 4.ª viagem", 1.0)
         val opts = SimOptions(costPerKmCents = m.defaultCostPerKmCents, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = 1.0, runs = 1000)
         val pickupMin = offer.pickupMin ?: Engine.estimatePickupMin(offer.pickupKm)

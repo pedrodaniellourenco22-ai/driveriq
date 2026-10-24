@@ -51,6 +51,14 @@ export class PlaceIndex {
     return this;
   }
 
+  /** Parish of a point that has no postal code, from the parish boundaries (see parishes.ts); else the nearest known place decides. */
+  private parishAt: ((lat: number, lng: number) => string | null) | null = null;
+
+  useParishes(parishAt: (lat: number, lng: number) => string | null): this {
+    this.parishAt = parishAt;
+    return this;
+  }
+
   constructor(places: PostalPlace[]) {
     for (const p of places) this.byCode.set(p.cp7, p);
   }
@@ -89,7 +97,7 @@ export class PlaceIndex {
     if (!byCode && !point && address && this.streets) return this.streets(address);
     const at = point ?? (byCode ? { lat: byCode.lat, lng: byCode.lng } : null);
     if (!at) return null;
-    const freguesia = byCode?.freguesia ?? this.nearest(at)?.freguesia ?? null;
+    const freguesia = byCode?.freguesia ?? this.parishAt?.(at.lat, at.lng) ?? this.nearest(at)?.freguesia ?? null;
     return { lat: at.lat, lng: at.lng, freguesia };
   }
 }

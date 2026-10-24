@@ -1,6 +1,7 @@
 // Exports the advisor model for the Android app: the user's "what happened after each
-// drop-off" samples plus the zone tables. The file holds personal data, so it is written
-// outside the repository and copied to the phone over USB (see android/README.md).
+// drop-off" samples plus the zone tables and where every street and postal code is. The file
+// holds personal data, so it is written outside the repository and copied to the phone over
+// USB (see android/README.md).
 //
 // Usage:
 //   npx tsx --require dotenv/config scripts/export-advisor-model.ts --email you@example.com \
@@ -11,45 +12,9 @@ import { prisma } from '@/lib/prisma';
 import { costPerKmCents, loadHistory } from '@/server/advisor/advisor-service';
 import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos';
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
-import { StreetIndex } from '@/domain/advisor/streets';
-
-/**
- * The streets for the phone: the CTT table (every street of the municipalities the driver works in, placed from its postal
- * codes: scripts/ctt-table.ts) and the ones the history alone could place. Where the two disagree on the parish the street is dropped.
- * [byNumber]: streets that cross parishes, by stretches of door numbers.
- */
-async function streetTables(trips: { pickup: string | null; dropoff: string | null }[], geoFile: string, cttFile: string) {
-  const own = await streetTable(trips, geoFile);
-  const merged = new Map<string, (string | number | null)[]>();
-  for (const e of own) merged.set(e[0], e);
-  let byNumber: unknown[] = [];
-  if (existsSync(cttFile)) {
-    const ctt: { streets: (string | number | null)[][]; byNumber: unknown[] } = JSON.parse(readFileSync(cttFile, 'utf8'));
-    for (const e of ctt.streets) {
-      const old = merged.get(e[0] as string);
-      if (old && old[1] !== e[1]) merged.delete(e[0] as string);
-      else if (!old || e[2] != null) merged.set(e[0] as string, e);
-    }
-    for (const e of own) if (merged.has(e[0]) && ctt.streets.some((c) => c[0] === e[0] && c[1] !== e[1])) merged.delete(e[0]);
-    byNumber = ctt.byNumber;
-  }
-  return { streets: [...merged.values()].sort((a, b) => ((a[0] as string) < (b[0] as string) ? -1 : 1)), streetsByNumber: byNumber };
-}
-
-/** Streets that can be placed for sure (history plus the street lists of the postal codes): see domain/advisor/streets.ts. */
-async function streetTable(trips: { pickup: string | null; dropoff: string | null }[], geoFile: string) {
-  const places = await prisma.postalPlace.findMany();
-  const index = new StreetIndex(places);
-  for (const t of trips) {
-    index.addHistory(t.pickup);
-    index.addHistory(t.dropoff);
-  }
-  if (existsSync(geoFile)) {
-    const geo: Record<string, { ruas?: string[] }> = JSON.parse(readFileSync(geoFile, 'utf8'));
-    for (const [cp7, e] of Object.entries(geo)) for (const r of e.ruas ?? []) index.addListed(cp7, r);
-  }
-  return index.table();
-}
+import { ParishIndex } from '@/domain/advisor/parishes';
+import { zoneFromAddress } from '@/domain/advisor/zones';
+import { buildStreetsModel, lookup, parseGeocoderCache, pointSightings } from './ctt-table';
 
 /** Douglas–Peucker simplification of a ring of [lng, lat] points (tolerance in degrees). */
 function simplify(ring: number[][], tol: number): number[][] {
@@ -83,9 +48,12 @@ function simplify(ring: number[][], tol: number): number[][] {
   return ring.filter((_, k) => keep[k]);
 }
 
+/** Simplification of the parish outlines, in degrees (~45 m): fine enough to say which parish a point is in, 99.8% of the time. */
+export const OUTLINE_TOLERANCE = 0.0004;
+
 /**
- * Parish outlines for the plan map (public boundaries saved by tools/collect/geo-parishes.mjs),
- * simplified to ~150 m: [{ name, concelho, rings: [[lat, lng, lat, lng, …]] }].
+ * Parish outlines (public boundaries saved by tools/collect/geo-parishes.mjs), simplified to ~45 m, for the plan map and to tell
+ * which parish a point is in: [{ name, concelho, rings: [[lat, lng, lat, lng, …]] }].
  */
 function outlines(file: string) {
   if (!existsSync(file)) return [];
@@ -94,7 +62,7 @@ function outlines(file: string) {
     list.map((f) => ({
       name: f.nome,
       concelho,
-      rings: f.polygons.map((poly) => simplify(poly[0], 0.0015).flatMap(([lng, lat]) => [Math.round(lat * 1e4) / 1e4, Math.round(lng * 1e4) / 1e4])),
+      rings: f.polygons.map((poly) => simplify(poly[0], OUTLINE_TOLERANCE).flatMap(([lng, lat]) => [Math.round(lat * 1e4) / 1e4, Math.round(lng * 1e4) / 1e4])),
     })),
   );
 }
@@ -107,11 +75,33 @@ function arg(name: string): string | undefined {
 async function main() {
   const email = arg('email')?.toLowerCase();
   const out = arg('out') ?? '../data/advisor-model.json';
+  const dataDir = arg('data') ?? '../data';
   if (!email) throw new Error('Missing --email');
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (!user) throw new Error(`No user with email ${email}`);
 
-  const { trips, after, windows } = await loadHistory(user.id);
+  // Where every postal code and street is: the CTT list with the point of each postal code (see scripts/ctt-table.ts), plus what the
+  // driver's own past addresses place where the list has nothing: addresses with a postal code, GPS drop-offs without one (the parish
+  // of the point, from the parish boundaries) and the answers the phone's geocoder gave (files/geocoder-cache.json, brought by phone.sh).
+  const known = (await prisma.postalPlace.findMany()).map((p) => ({ cp7: p.cp7, lat: p.lat, lng: p.lng, freguesia: p.freguesia, concelho: p.concelho }));
+  const parishFile = arg('outlines') ?? `${dataDir}/freguesias.json`;
+  const boundaries = existsSync(parishFile) ? new ParishIndex(JSON.parse(readFileSync(parishFile, 'utf8'))) : null;
+  const parishAt = (lat: number, lng: number) => boundaries?.at(lat, lng)?.freguesia ?? null;
+  const cacheFile = `${dataDir}/geocoder-cache.json`;
+  let streets!: ReturnType<typeof buildStreetsModel>;
+  const { trips, after, windows } = await loadHistory(user.id, {
+    parishAt: boundaries ? parishAt : undefined,
+    // The history's own addresses without a postal code (nor a point) are placed with the same table as the offers.
+    streets: (history) => {
+      const noCode = history.filter((t) => t.dropoff && !/\b\d{4}-\d{3}\b/.test(t.dropoff) && t.dropoffPoint);
+      const points = [...noCode.map((t) => ({ address: t.dropoff, lat: t.dropoffPoint!.lat, lng: t.dropoffPoint!.lng })), ...(existsSync(cacheFile) ? parseGeocoderCache(readFileSync(cacheFile, 'utf8')) : [])];
+      streets = buildStreetsModel(dataDir, { addresses: history.flatMap((t) => [t.pickup, t.dropoff]), sightings: boundaries ? pointSightings(points, parishAt) : [], morePlaces: known });
+      return (address) => {
+        const c = lookup(streets.entries, address, zoneFromAddress(address)?.label)?.candidates;
+        return c && c.length === 1 && c[0].lat != null && c[0].lng != null ? { lat: c[0].lat, lng: c[0].lng, freguesia: c[0].parish } : null;
+      };
+    },
+  });
   const model = {
     version: 1,
     generatedAt: new Date().toISOString(),
@@ -146,14 +136,18 @@ async function main() {
       a.nextHour?.trips ?? null,
       a.returnKm ?? null,
     ]),
-    // Postal codes seen in the trips: cp7, lat, lng, parish, concelho (to place offers on the phone).
-    outlines: outlines(arg('outlines') ?? '../data/freguesias.json'),
-    places: (await prisma.postalPlace.findMany({ orderBy: { cp7: 'asc' } })).map((p) => [p.cp7, p.lat, p.lng, p.freguesia, p.concelho]),
-    // Streets placed for sure, for offers that show a street but no postal code: key, parish, lat, lng.
-    ...(await streetTables(trips, arg('geo') ?? '../data/geo-cp7.json', arg('ctt') ?? '../data/ctt-table.json')),
+    outlines: outlines(parishFile),
+    // Names of parishes and municipalities, numbered; the two tables below refer to them by number.
+    dict: streets.dict,
+    // Every postal code with its point, parish and municipality: "cp7|lat|lng|parish|concelho".
+    placesC: streets.placesC,
+    // Every street of the municipalities worked in, as "key<TAB>entry": the parish it is in (or the parishes it may be in) and the
+    // stretches by door number (see domain/advisor/streettable.ts).
+    streetsC: streets.streetsC,
   };
   writeFileSync(out, JSON.stringify(model));
   console.log(`${after.length} samples from ${trips.length} trips → ${out}`);
+  console.log(`${streets.placesC.length} postal codes · ${streets.streetsC.length} streets (${streets.learned} learned from the driver's own addresses and the geocoder) · ${model.outlines.length} parish outlines`);
   await prisma.$disconnect();
 }
 

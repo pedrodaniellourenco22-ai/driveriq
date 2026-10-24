@@ -13,10 +13,23 @@ describe('street names', () => {
     expect(normalizeStreet('R. Maj. Neutel de Abreu')).toBe('rua major neutel abreu');
   });
 
+  it('knows the abbreviations Bolt uses for the type of street', () => {
+    expect(normalizeStreet('PCT de Canquelifá')).toBe('praceta canquelifa');
+    expect(normalizeStreet('Az Lameiros')).toBe('azinhaga lameiros');
+    expect(normalizeStreet('Br Gen Afonso Botelho')).toBe('bairro general afonso botelho');
+    expect(normalizeStreet('Imp Joaquim Eleutério Gaspar Gomes')).toBe('impasse joaquim eleuterio gaspar gomes');
+    expect(normalizeStreet('Cpo Grande')).toBe('campo grande');
+  });
+
   it('reads the street and number from the first part of an address', () => {
     expect(parseStreet('Rua Correia Teles 36, Lisboa')).toEqual({ street: 'rua correia teles', number: 36 });
     expect(parseStreet('Av. Cruzeiro Seixas, 5 e 7, Loja 30 / Piso 0, 2650 Amadora, PT')).toEqual({ street: 'avenida cruzeiro seixas', number: null });
     expect(streetKey('Rua Correia Teles 36, Lisboa', 'Lisboa')).toBe('rua correia teles|lisboa');
+  });
+
+  it('cuts a door number with a letter off the name ("36A")', () => {
+    expect(parseStreet('Rua Correia Teles 36A, Lisboa')).toEqual({ street: 'rua correia teles', number: 36 });
+    expect(parseStreet('R. Correia Teles 36 B, Lisboa')).toEqual({ street: 'rua correia teles', number: 36 });
   });
 
   it('refuses what is not a street', () => {

@@ -3,25 +3,18 @@ package pt.driveriq.advisor
 import java.text.Normalizer
 import java.util.Locale
 
-/** A street placed for sure: its parish and a point. */
-/** [lat]/[lng] are null when only the parish is certain (the postal codes of the street lie far apart). */
-data class StreetHit(val freguesia: String, val lat: Double?, val lng: Double?)
-
-/** A stretch of a street by door numbers (parity "P" even, "I" odd, "A" all) with its point and parish. */
-data class Stretch(val parity: String, val from: Int, val to: Int, val lat: Double, val lng: Double, val freguesia: String)
-
 /**
  * Finds where a street is when an offer shows its name but no full postal code ("Rua Correia Teles 36,
- * Lisboa"). The PC works out, from the driver's history, which streets can be placed for sure (see
- * domain/advisor/streets.ts) and puts them in the model; here only the street name is put in the
- * same form and looked up. [normalizeStreet] and [parseStreet] must give exactly what the TypeScript
+ * Lisboa"). The PC works out where every street of the municipalities the driver works in is (the CTT list of postal
+ * codes plus the point of each one, see scripts/ctt-table.ts) and puts it in the model; here only the street name is put
+ * in the same form and looked up. [normalizeStreet] and [parseStreet] must give exactly what the TypeScript
  * copy gives (StreetsTest checks the same examples).
  */
 object Streets {
     private val cp7 = Regex("""\b(\d{4}-\d{3})\b""")
     private val country = Regex("^(PT|PRT|Portugal)$", RegexOption.IGNORE_CASE)
     private val postalStart = Regex("""^\d{4}\b""")
-    private val trailingNumber = Regex("""\b(\d{1,4})\s*$""")
+    private val trailingNumber = Regex("""\b(\d{1,4})\s*[A-Za-z]?\s*$""")
 
     private val abbreviations = mapOf(
         "r" to "rua", "av" to "avenida", "avd" to "avenida", "tv" to "travessa", "trav" to "travessa", "pc" to "praca", "pca" to "praca", "pr" to "praca",
@@ -30,6 +23,8 @@ object Streets {
         "gen" to "general", "cap" to "capitao", "cmdt" to "comandante", "alm" to "almirante", "mal" to "marechal", "cel" to "coronel",
         "ten" to "tenente", "pe" to "padre", "sto" to "santo", "sta" to "santa", "sr" to "senhor", "sra" to "senhora", "s" to "sao", "nsra" to "nossa senhora",
         "vc" to "visconde", "cde" to "conde", "dom" to "dom", "d" to "dom", "ex" to "ex", "cmte" to "comandante", "maj" to "major", "tte" to "tenente",
+        // as Bolt writes them
+        "pct" to "praceta", "az" to "azinhaga", "br" to "bairro", "imp" to "impasse", "ccnh" to "caminho", "cpo" to "campo", "pto" to "patio",
     )
     private val stopwords = setOf("de", "da", "do", "das", "dos", "e", "a", "o", "as", "os")
     private val noise = setOf("n", "no", "lote", "lt", "bloco", "bl", "lj", "loja", "piso", "andar", "esq", "dto", "rc", "fraccao", "fr", "ap", "apt")
@@ -59,23 +54,21 @@ object Streets {
         if (address == null) return null
         val first = address.split(',').map { it.trim() }.firstOrNull { it.isNotEmpty() && !country.matches(it) } ?: return null
         if (cp7.containsMatchIn(first) || postalStart.containsMatchIn(first)) return null
-        val street = normalizeStreet(first)
+        // The door number ("36", "36A") is cut off before the name is put in its fixed form.
+        val num = trailingNumber.find(first)
+        val street = normalizeStreet(if (num != null) first.substring(0, num.range.first) else first)
         if (street.split(' ').size < 2 || street.length < 8) return null
-        return Parsed(street, trailingNumber.find(first)?.groupValues?.get(1)?.toInt())
+        return Parsed(street, num?.groupValues?.get(1)?.toInt())
     }
 
     /**
-     * Where an address is, from the model's tables: its street as a whole, or its door number in a stretch of a street that
-     * crosses parishes. Null when neither says.
+     * Where an address is, from the model's street table: the entry of its street (decoded when needed) and its door number.
+     * Null when the street is not in the table. See [StreetTable.resolve] for what comes back.
      */
-    fun place(streets: Map<String, StreetHit>, byNumber: Map<String, List<Stretch>>, address: String?, concelho: String?): StreetHit? {
+    fun resolve(table: Map<String, String>, parishes: List<String>, address: String?, concelho: String?): StreetResolved? {
         val parsed = parseStreet(address) ?: return null
-        val key = "${parsed.street}|${normalizeConcelho(concelho)}"
-        streets[key]?.let { return it }
-        val n = parsed.number ?: return null
-        val hit = byNumber[key]?.filter { n >= it.from && n <= it.to && (it.parity == "A" || (it.parity == "P") == (n % 2 == 0)) }.orEmpty()
-        if (hit.isEmpty() || hit.map { it.lat to it.lng }.toSet().size != 1) return null
-        return StreetHit(hit[0].freguesia, hit[0].lat, hit[0].lng)
+        val text = table["${parsed.street}|${normalizeConcelho(concelho)}"] ?: return null
+        return StreetTable.resolve(StreetTable.decode(text, parishes), parsed.number)
     }
 
     /** The key under which the model's table stores a street: its words and its municipality. */

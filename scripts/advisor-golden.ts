@@ -73,6 +73,10 @@ const forecasts = [
   { start: { ...sit('2700', 'Amadora', 'tarde'), freguesia: 'Venteira' }, upfront: { cents: 600, minutes: 15 }, opts: {} },
   // A destination without postal code (zone "nome:Lisboa"): that pseudo-zone is skipped and the locality is used.
   { start: clock(sit('nome:Lisboa', 'Lisboa', 'manha'), 9 * 60 + 15, 4, 10), upfront: { cents: 1500, minutes: 30, km: 14 }, opts: { costPerKmCents: 13 } },
+  // A street in several parishes (which one is not known): the past drop-offs in any of them; too few of them falls back to the zone.
+  { start: { ...clock(sit('1600', 'Lisboa', 'manha'), 9 * 60 + 15, 4, 10), freguesias: ['Benfica', 'Venteira'] }, upfront: { cents: 1200, minutes: 25, km: 9 }, opts: { costPerKmCents: 13 } },
+  { start: { ...sit('2700', 'Amadora', 'tarde'), freguesias: ['Arroios', 'Algueirão'] }, upfront: { cents: 0, minutes: 0 }, opts: {} },
+  { start: { ...sit('2700', 'Amadora', 'tarde'), freguesias: ['Mina de Água', 'Odivelas'] }, upfront: { cents: 0, minutes: 0 }, opts: {} },
   // Far places: Setúbal borrows the other far places (own ones count 3x), Sesimbra has enough of its own.
   { start: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60 + 40, 1, 10), upfront: { cents: 2300, minutes: 46, km: 55 }, opts: { costPerKmCents: 13, returnToLabel: 'Amadora' } },
   { start: clock(sit('2970', 'Sesimbra', 'tarde'), 15 * 60, 4, 10), upfront: { cents: 1500, minutes: 40, km: 40 }, opts: { costPerKmCents: 13, horizonMin: 120 } },
@@ -82,6 +86,8 @@ const advices = [
   { offer: { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: sit('2700', 'Amadora', 'tarde') }, current: sit('1600', 'Lisboa', 'tarde'), opts: { costPerKmCents: 10 } },
   { offer: { earningsCents: 1600, pickupMin: 6, tripMin: 40, tripKm: 30, destination: sit('2710', 'Sintra', 'manha') }, current: sit('1000', 'Lisboa', 'manha'), opts: { costPerKmCents: 25 } },
   { offer: { earningsCents: 1450, pickupMin: 5, tripMin: 35, pickupKm: 1.5, tripKm: 25, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13 } },
+  // A destination in one of two parishes (a street in both): the pool is the drop-offs of both.
+  { offer: { earningsCents: 1300, pickupMin: 4, tripMin: 20, pickupKm: 1.1, tripKm: 8, destination: { ...clock(sit('1600', 'Lisboa', 'tarde'), 15 * 60, 2, 10), freguesias: ['Benfica', 'Venteira'] } }, current: clock(sit('2700', 'Amadora', 'tarde'), 15 * 60, 2, 10), opts: { costPerKmCents: 13 } },
   // A far destination with few drop-offs of its own: little history, green drops to amber.
   { offer: { earningsCents: 4200, pickupMin: 4, tripMin: 45, pickupKm: 1, tripKm: 55, destination: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('2700', 'Amadora', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
   // A far destination with no history at all (Faro): counted as there and back, then work as usual.

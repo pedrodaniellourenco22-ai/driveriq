@@ -31,7 +31,17 @@ export async function loadPlaces(): Promise<PlaceIndex> {
   return new PlaceIndex(rows);
 }
 
-export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[]; after: AfterDropoff[]; windows: DayWindow[]; places: PlaceIndex }> {
+/** Where an address without a postal code is, when the model's street table knows it: point and parish. */
+export type StreetFinder = (address: string) => { lat: number; lng: number; freguesia: string } | null;
+
+export type HistoryOptions = {
+  /** Finds the streets of addresses without a postal code from the trips (default: the streets the history alone knows for sure). */
+  streets?: (trips: HistoryTrip[]) => StreetFinder;
+  /** Parish of a point without a postal code (a GPS drop-off), from the parish boundaries. */
+  parishAt?: (lat: number, lng: number) => string | null;
+};
+
+export async function loadHistory(userId: string, opts: HistoryOptions = {}): Promise<{ trips: HistoryTrip[]; after: AfterDropoff[]; windows: DayWindow[]; places: PlaceIndex }> {
   const rows = await new TripsRepository(userId).findAll({ demo: false });
   const trips: HistoryTrip[] = [];
   for (const r of rows) {
@@ -50,13 +60,17 @@ export async function loadHistory(userId: string): Promise<{ trips: HistoryTrip[
   }
   const windows = completeWindows();
   const places = await loadPlaces();
-  // Addresses without a postal code: the street, when the history knows it for sure, gives parish and point.
-  const streets = new StreetIndex(await prisma.postalPlace.findMany());
-  for (const t of trips) {
-    streets.addHistory(t.dropoff);
-    streets.addHistory(t.pickup);
+  // Addresses without a postal code: the street, when it is known for sure, gives parish and point.
+  if (opts.streets) places.useStreets(opts.streets(trips));
+  else {
+    const streets = new StreetIndex(await prisma.postalPlace.findMany());
+    for (const t of trips) {
+      streets.addHistory(t.dropoff);
+      streets.addHistory(t.pickup);
+    }
+    places.useStreets((a) => streets.resolve(a, zoneFromAddress(a)?.label));
   }
-  places.useStreets((a) => streets.resolve(a, zoneFromAddress(a)?.label));
+  if (opts.parishAt) places.useParishes(opts.parishAt);
   return { trips, after: afterDropoffs(onCompleteDays(trips, windows), 60, DEFAULT_LUNCH, places), windows, places };
 }
 

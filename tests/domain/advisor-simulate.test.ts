@@ -337,3 +337,34 @@ describe('destinations written without postal code', () => {
     expect(forecast(rows, at('centro')).evidence).toEqual({ level: 'zona', samples: 10, far: false });
   });
 });
+
+describe('a street that is in several parishes', () => {
+  // Eight drop-offs in each of three parishes of Lisbon, with very different waits.
+  const inParish = (parish: string, waitMin: number): AfterDropoff => ({ ...drop('centro', waitMin, 1000, 'centro'), freguesia: parish });
+  const rows = [
+    ...history,
+    ...Array.from({ length: 8 }, () => inParish('Benfica', 5)),
+    ...Array.from({ length: 8 }, () => inParish('Venteira', 45)),
+    ...Array.from({ length: 8 }, () => inParish('Alvalade', 90)),
+  ];
+  const where = (extra: Partial<Situation>): Situation => ({ ...at('centro'), ...extra });
+
+  it('pools the past drop-offs of all of its parishes, and says so', () => {
+    expect(forecast(rows, where({ freguesias: ['Benfica', 'Venteira'] })).evidence).toEqual({ level: 'freguesias', samples: 16, far: false });
+  });
+
+  it('follows the parishes it may be in: slow parishes make the wait longer', () => {
+    const quick = forecast(rows, where({ freguesias: ['Benfica', 'Venteira'] }));
+    const slow = forecast(rows, where({ freguesias: ['Venteira', 'Alvalade'] }));
+    expect(slow.firstWait50).toBeGreaterThan(quick.firstWait50);
+  });
+
+  it('uses the one parish when it is known, whatever the set says', () => {
+    expect(forecast(rows, where({ freguesia: 'Benfica', freguesias: ['Benfica', 'Venteira'] })).evidence).toEqual({ level: 'freguesia', samples: 8, far: false });
+  });
+
+  it('falls back to the zone when the parishes have too few drop-offs, or when the set is a single parish', () => {
+    expect(forecast(rows, where({ freguesias: ['Mina de Água', 'Odivelas'] })).evidence.level).toBe('zona');
+    expect(forecast(rows, where({ freguesias: ['Benfica'] })).evidence.level).toBe('zona');
+  });
+});

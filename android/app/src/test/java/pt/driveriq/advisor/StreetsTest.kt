@@ -17,6 +17,15 @@ class StreetsTest {
     }
 
     @Test
+    fun knowsTheAbbreviationsBoltUsesForTheTypeOfStreet() {
+        assertEquals("praceta canquelifa", Streets.normalizeStreet("PCT de Canquelifá"))
+        assertEquals("azinhaga lameiros", Streets.normalizeStreet("Az Lameiros"))
+        assertEquals("bairro general afonso botelho", Streets.normalizeStreet("Br Gen Afonso Botelho"))
+        assertEquals("impasse joaquim eleuterio gaspar gomes", Streets.normalizeStreet("Imp Joaquim Eleutério Gaspar Gomes"))
+        assertEquals("campo grande", Streets.normalizeStreet("Cpo Grande"))
+    }
+
+    @Test
     fun readsTheStreetAndNumber() {
         assertEquals(Streets.Parsed("rua correia teles", 36), Streets.parseStreet("Rua Correia Teles 36, Lisboa"))
         assertEquals(Streets.Parsed("avenida cruzeiro seixas", null), Streets.parseStreet("Av. Cruzeiro Seixas, 5 e 7, Loja 30 / Piso 0, 2650 Amadora, PT"))
@@ -33,22 +42,23 @@ class StreetsTest {
         assertNull(Streets.parseStreet(null))
     }
 
-    private val whole = mapOf("rua correia teles|lisboa" to StreetHit("Estrela", 38.7151, -9.1651), "rua longa|lisboa" to StreetHit("Alvalade", null, null))
-    private val byNumber = mapOf("avenida liberdade|lisboa" to listOf(Stretch("I", 1, 99, 38.72, -9.14, "Santo António"), Stretch("I", 101, 199, 38.74, -9.15, "Avenidas Novas")))
-
     @Test
-    fun placesAStreetAsAWholeOrOnlyByItsParish() {
-        assertEquals(StreetHit("Estrela", 38.7151, -9.1651), Streets.place(whole, byNumber, "Rua Correia Teles 36, Lisboa", "Lisboa"))
-        assertEquals(StreetHit("Alvalade", null, null), Streets.place(whole, byNumber, "Rua Longa 3, Lisboa", "Lisboa"))
-        assertNull(Streets.place(whole, byNumber, "Rua Correia Teles 36, Sintra", "Sintra"))
+    fun readsADoorNumberWithALetter() {
+        assertEquals(Streets.Parsed("rua correia teles", 36), Streets.parseStreet("Rua Correia Teles 36A, Lisboa"))
     }
 
     @Test
-    fun placesAStreetThatCrossesParishesByDoorNumber() {
-        assertEquals("Santo António", Streets.place(whole, byNumber, "Av. da Liberdade 51, Lisboa", "Lisboa")?.freguesia)
-        assertEquals("Avenidas Novas", Streets.place(whole, byNumber, "Av. da Liberdade 151, Lisboa", "Lisboa")?.freguesia)
-        // an even number is not in an odd stretch; without a number nothing is said
-        assertNull(Streets.place(whole, byNumber, "Av. da Liberdade 50, Lisboa", "Lisboa"))
-        assertNull(Streets.place(whole, byNumber, "Av. da Liberdade, Lisboa", "Lisboa"))
+    fun looksAStreetUpInTheCompactTable() {
+        val parishes = listOf("Estrela", "Santo António", "Avenidas Novas")
+        val table = mapOf(
+            "rua correia teles|lisboa" to "W,0:38.7151:-9.1651",
+            "avenida liberdade|lisboa" to "S,1:38.72:-9.14;2:38.74:-9.15#N,I:1:99:1:38.72:-9.14;I:101:199:2:38.74:-9.15",
+        )
+        val whole = Streets.resolve(table, parishes, "Rua Correia Teles 36, Lisboa", "Lisboa")!!
+        assertEquals("rua", whole.how)
+        assertEquals(listOf(ParishCand("Estrela", 38.7151, -9.1651)), whole.candidates)
+        assertEquals("Avenidas Novas", Streets.resolve(table, parishes, "Av. da Liberdade 151, Lisboa", "Lisboa")!!.candidates[0].parish)
+        assertEquals("candidatas", Streets.resolve(table, parishes, "Av. da Liberdade, Lisboa", "Lisboa")!!.how)
+        assertNull(Streets.resolve(table, parishes, "Rua Correia Teles 36, Sintra", "Sintra"))
     }
 }

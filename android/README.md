@@ -5,8 +5,15 @@ um cartão por cima: 🟢 compensa · 🟡 no limite · 🔴 não compensa, com 
 2 horas se aceitar vs. se recusar, já descontando o custo dos km.
 
 - **Só leitura.** O serviço de acessibilidade não faz gestos nem ações: não aceita, não recusa, não toca.
-- **Sem internet para o cálculo.** O modelo (o teu histórico) vem do PC num ficheiro; a internet só é usada
-  pelo geocoder do telemóvel quando uma morada não traz código postal.
+- **Sem internet para o cálculo.** O modelo (o teu histórico) vem do PC num ficheiro. A internet só é usada
+  pelo geocoder do telemóvel (Google recebe o texto da morada) quando a rua não está na tabela do modelo; a
+  resposta fica guardada no telemóvel (`geocoder-cache.json`) e há um interruptor nas definições para o desligar.
+- **Onde fica uma morada** (`Engine.locateOffline`, por esta ordem): sítio conhecido (terminais do aeroporto) →
+  código postal da morada (ponto e freguesia) → rua na tabela do modelo (`StreetTable`: a freguesia, ou o
+  conjunto de freguesias onde a rua existe, e os troços por número de porta) → só o concelho. Quando a rua está em
+  várias freguesias, o comprimento da viagem corta as que ficam longe de mais (`narrowByTrip`) e o histórico de
+  todas as que sobram forma o grupo de comparação (nível `freguesias`). A freguesia de um ponto (GPS, geocoder)
+  vem dos contornos do modelo (`ParishLookup`). Cada proposta guarda no registo como foi colocada (`loc`).
 - **O motor é uma cópia exata** de `domain/advisor/simulate.ts`: `AdvisorGoldenTest` compara com resultados
   gerados por `scripts/advisor-golden.ts`. Se mudar o motor em TypeScript, gere de novo os resultados e
   ajuste o Kotlin.

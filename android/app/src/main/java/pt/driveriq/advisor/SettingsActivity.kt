@@ -131,6 +131,14 @@ class SettingsActivity : Activity() {
             setOnCheckedChangeListener { _, v -> prefs.captureMode = v; refresh() }
         })
 
+        col.addView(Switch(this).apply {
+            text = "Procurar moradas desconhecidas na internet"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.geocoder
+            setOnCheckedChangeListener { _, v -> prefs.geocoder = v }
+        })
+        col.addView(text("Só quando a rua não está no modelo. O serviço de moradas do telemóvel (normalmente a Google) recebe o texto da morada da proposta, sem valores nem nomes, e a resposta fica guardada no telemóvel. Desligado, a morada conta só ao nível do concelho.", 12f, Color.parseColor("#9CA3AF")))
+
         col.addView(text("Custo por km (combustível/energia e desgaste), em €", 13f))
         val cost = input("0,13", true, if (prefs.costPerKmCents >= 0) (prefs.costPerKmCents / 100).toString() else "")
         col.addView(cost)
@@ -333,6 +341,7 @@ class SettingsActivity : Activity() {
                 appendLine(if (OfferReaderService.instance != null) "✅ Leitura das propostas ativa" else "❌ Leitura das propostas desligada (passo 1)")
                 appendLine(if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) "✅ Localização permitida" else "⚠️ Sem localização (usa a morada de recolha)")
                 appendLine(m?.let { "✅ Modelo: ${it.after.size} fins de viagem de ${it.trips} viagens (gerado ${it.generatedAt.take(10)})" } ?: "❌ ${Engine.loadError}")
+                m?.let { appendLine("Moradas: ${it.places.size} códigos postais · ${it.streetTable.size} ruas no modelo") }
                 appendLine("Capturas guardadas: $captures")
                 append(Engine.timings(this@SettingsActivity)?.let { (med, p90) -> "Tempo até ao cartão: $med ms (9 em 10 até $p90 ms)" } ?: "Tempo até ao cartão: ainda sem propostas")
             }

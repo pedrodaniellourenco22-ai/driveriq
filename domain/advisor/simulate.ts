@@ -32,13 +32,18 @@ export type Situation = {
   lat?: number;
   lng?: number;
   freguesia?: string | null;
+  /**
+   * When the destination is in one of SEVERAL parishes and which one is not known (a street that exists in each): all of them. The
+   * pool is then the past drop-offs in any of them (level 'freguesias'). Not used when [freguesia] is known.
+   */
+  freguesias?: string[];
   /** Lisbon clock (minutes after midnight), weekday (0 = Sunday) and month, when known. */
   minuteOfDay?: number;
   weekday?: number;
   month?: number;
 };
 
-export type EvidenceLevel = 'rua' | 'freguesia' | 'zona' | 'localidade' | 'longe' | 'geral' | 'sem-dados';
+export type EvidenceLevel = 'rua' | 'freguesia' | 'freguesias' | 'zona' | 'localidade' | 'longe' | 'geral' | 'sem-dados';
 
 export type Forecast = {
   runs: number;
@@ -171,6 +176,10 @@ function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, ra
     levels.push(['rua', () => history.filter((a) => a.lat != null && a.lng != null && distanceKm(here, { lat: a.lat, lng: a.lng }) <= radiusKm), Math.max(minSamples, MIN_STREET_SAMPLES)]);
   }
   if (s.freguesia) levels.push(['freguesia', () => history.filter((a) => a.freguesia === s.freguesia), Math.max(minSamples, MIN_PARISH_SAMPLES)]);
+  else if (s.freguesias && s.freguesias.length >= 2) {
+    const set = new Set(s.freguesias);
+    levels.push(['freguesias', () => history.filter((a) => a.freguesia != null && set.has(a.freguesia)), Math.max(minSamples, MIN_PARISH_SAMPLES)]);
+  }
   // "nome:Lisboa" is not a postal area: it only says the address had no postal code. Those drop-offs are a mixed bag, not
   // the destination, so this level is skipped for them and the whole locality is used instead.
   levels.push(['zona', () => (s.zone.startsWith('nome:') ? [] : history.filter((a) => a.zone === s.zone)), minSamples]);
@@ -276,7 +285,7 @@ export function forecast(
 
   const pools = new Map<string, Pool>();
   const poolFor = (s: Situation) => {
-    const k = `${s.zone}|${s.zoneLabel}|${s.freguesia ?? ""}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
+    const k = `${s.zone}|${s.zoneLabel}|${s.freguesia ?? ""}|${(s.freguesias ?? []).join(',')}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
     if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples, radiusKm, far));
     return pools.get(k)!;
   };
@@ -321,7 +330,7 @@ export function forecast(
       km += emptyKm + (a.next.distanceKm ?? fallbackKm) * share;
       t += dur;
       // Later steps start from where that past trip ended: its area and parish (no exact point).
-      s = { ...s, zone: a.next.zone ?? s.zone, zoneLabel: a.next.zoneLabel ?? s.zoneLabel, freguesia: a.next.freguesia ?? null, lat: undefined, lng: undefined };
+      s = { ...s, zone: a.next.zone ?? s.zone, zoneLabel: a.next.zoneLabel ?? s.zoneLabel, freguesia: a.next.freguesia ?? null, freguesias: undefined, lat: undefined, lng: undefined };
     }
     totals.push(Math.round(total));
     kms.push(km);

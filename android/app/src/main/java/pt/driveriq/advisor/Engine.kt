@@ -72,6 +72,10 @@ class Prefs(context: Context) {
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()
+    /** Look an address the model does not know up with the phone's geocoder (Google receives the address text); off = municipality only. */
+    var geocoder: Boolean
+        get() = p.getBoolean("geocoder", true)
+        set(v) = p.edit().putBoolean("geocoder", v).apply()
 }
 
 /** What the card shows for one offer. [offerMin] = minutes to pick up and drive; [arrival] = Lisbon time of arrival. */
@@ -142,41 +146,69 @@ object Engine {
 
     fun zones(context: Context): Zones? = model(context)?.let { zones }
 
-    /** Zone of an address: rules on the text first, the phone's geocoder as a fallback. */
-    /** A place at street level: its zone (CP4 + concelho) and, when known, point and parish. */
-    data class Located(val zone: Zone, val lat: Double? = null, val lng: Double? = null, val freguesia: String? = null)
+    /**
+     * A place at street level: its zone (CP4 + concelho) and, when known, point and parish. [candidates] when the street is in SEVERAL
+     * parishes (the place is one of them, see [StreetTable]); [source] says how it was found ("cp7", "rua", "freguesia", "numero",
+     * "candidatas", "viagem", "ponto", "gps", "geocoder", "concelho").
+     */
+    data class Located(val zone: Zone, val lat: Double? = null, val lng: Double? = null, val freguesia: String? = null, val candidates: List<ParishCand> = emptyList(), val source: String = "")
 
-    private fun located(z: Zones, places: PlaceIndex, zone: Zone?, lat: Double?, lng: Double?, cp7: PostalPlace?): Located? {
-        val p = cp7 ?: if (lat != null && lng != null) places.nearest(lat, lng) else null
+    /**
+     * A place from a point (a geocoder answer, the GPS): the parish whose outline holds it, else the parish of the nearest known postal code.
+     * [cp7]: the postal code of the address, when it has one (its point and parish are then the place's).
+     */
+    private fun located(m: AdvisorModel, z: Zones, zone: Zone?, lat: Double?, lng: Double?, cp7: PostalPlace?, source: String): Located? {
+        val p = cp7 ?: if (lat != null && lng != null) m.places.nearest(lat, lng) else null
         val zz = zone ?: p?.let { z.fromAddress("x, ${it.cp7} ${it.concelho ?: ""}") } ?: return null
-        return Located(zz, lat ?: p?.lat, lng ?: p?.lng, p?.freguesia)
+        val parish = cp7?.freguesia ?: if (lat != null && lng != null) m.parishAt(lat, lng) ?: p?.freguesia else p?.freguesia
+        return Located(zz, lat ?: p?.lat, lng ?: p?.lng, parish, source = source)
     }
 
     /**
-     * Where an address is: its full postal code in the trip history first (centroid and parish),
-     * then the phone geocoder (point; network, so only when [allowNetwork]), then the text rules (area only).
+     * Where an address is, from the model alone (no phone, no network): a well-known place (an airport terminal, with its real point),
+     * the full postal code of the address (point and parish), the street in the model's table (its parish, or the parishes it may be
+     * in, and its point), or only the municipality, from the text rules.
+     */
+    internal fun locateOffline(m: AdvisorModel, z: Zones, address: String?): Located? {
+        // A well-known place named in the address: its real point, even when the address has a postal code
+        // ("1700-111" is the airport as a whole, both terminals).
+        KnownPlaces.find(address)?.let { spot -> z.fromAddress(address)?.let { zone -> return Located(zone, spot.lat, spot.lng, null, source = "conhecido") } }
+        val zone = z.fromAddress(address)
+        val known = m.places.fromAddress(address)
+        if (known != null) return located(m, z, zone, known.lat, known.lng, known, "cp7")
+        // No postal code on the offer: the street, at once and offline.
+        if (zone != null) Streets.resolve(m.streetTable, m.parishNames, address, zone.label)?.let { r ->
+            val c = r.candidates
+            return if (c.size == 1) Located(zone, c[0].lat, c[0].lng, c[0].parish, source = r.how) else Located(zone, null, null, null, candidates = c, source = r.how)
+        }
+        return zone?.let { Located(it, source = "concelho") }
+    }
+
+    /**
+     * Where an address is: [locateOffline] first and, when that gives no more than the municipality, the phone geocoder (point; network,
+     * so only when [allowNetwork]; answers are kept, see [GeocodeCache]).
      */
     fun locate(context: Context, address: String?, allowNetwork: Boolean = true): Located? {
         val m = model(context) ?: return null
         val z = zones(context) ?: return null
-        // A well-known place named in the address (an airport terminal): its real point, even when the address has a postal code.
-        KnownPlaces.find(address)?.let { spot -> z.fromAddress(address)?.let { zone -> return Located(zone, spot.lat, spot.lng, null) } }
-        val known = m.places.fromAddress(address)
-        if (known != null) return located(z, m.places, z.fromAddress(address), known.lat, known.lng, known)
-        // A well-known place named without postal code (the airport): its real point.
-        // (checked before the postal code: "1700-111" is the airport as a whole, both terminals)
-        // A street the history knows for sure (no postal code on the offer): its parish and point, at once and offline.
-        val zone = z.fromAddress(address)
-        if (zone != null) Streets.place(m.streets, m.streetsByNumber, address, zone.label)?.let { h -> return Located(zone, h.lat, h.lng, h.freguesia) }
-        if (allowNetwork && !address.isNullOrBlank() && Geocoder.isPresent()) {
+        val offline = locateOffline(m, z, address)
+        if (offline != null && offline.source != "concelho") return offline
+        if (address.isNullOrBlank()) return offline
+        // An address the geocoder answered before: at once and offline (even when asking is off or there is no network now).
+        GeocodeCache.get(context, address)?.let { c -> located(m, z, offline?.zone ?: z.fromPostalCode(c.postalCode, c.locality), c.lat, c.lng, null, "geocoder")?.let { return it } }
+        if (!allowNetwork || !Prefs(context).geocoder) return offline
+        if (Geocoder.isPresent()) {
             try {
                 @Suppress("DEPRECATION")
                 val a = Geocoder(context, Locale("pt", "PT")).getFromLocationName("$address, Portugal", 1)?.firstOrNull()
-                if (a != null) return located(z, m.places, z.fromAddress(address) ?: z.fromPostalCode(a.postalCode, a.locality), a.latitude, a.longitude, null)
+                if (a != null) {
+                    GeocodeCache.put(context, address, GeocodeStore.Hit(a.latitude, a.longitude, a.postalCode, a.locality))
+                    located(m, z, offline?.zone ?: z.fromPostalCode(a.postalCode, a.locality), a.latitude, a.longitude, null, "geocoder")?.let { return it }
+                }
             } catch (_: Exception) {
             }
         }
-        return z.fromAddress(address)?.let { Located(it) }
+        return offline
     }
 
     /** Where the driver is now, from the last known location (needs the location permission). */
@@ -196,14 +228,28 @@ object Engine {
                 val a = Geocoder(context, Locale("pt", "PT")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
                 a?.let { z.fromPostalCode(it.postalCode, it.locality) }
             } ?: return null
-            Located(zone, loc.latitude, loc.longitude, near?.freguesia)
+            Located(zone, loc.latitude, loc.longitude, m.parishAt(loc.latitude, loc.longitude) ?: near?.freguesia, source = "gps")
         } catch (e: Exception) {
             null
         }
     }
 
-    private fun situation(l: Located?): Situation =
-        Zones.situation(l?.zone ?: Zone("?", "?", "?")).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia)
+    internal fun situation(l: Located?, now: java.time.ZonedDateTime = java.time.ZonedDateTime.now(Zones.LISBON)): Situation =
+        Zones.situation(l?.zone ?: Zone("?", "?", "?"), now).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia, freguesias = l?.candidates?.map { it.parish }.orEmpty())
+
+    /**
+     * A destination in several parishes, narrowed by the length of the trip: a parish farther from where the trip starts than the trip is
+     * long is ruled out (the road is never shorter than the straight line). If one is left, that is the place.
+     */
+    internal fun narrowByTrip(dest: Located?, offer: ParsedOffer, pickup: Located?, here: Located?): Located? {
+        if (dest == null || dest.candidates.size < 2) return dest
+        // From the pickup when it is a known point (the trip is at most tripKm long from there); else from the driver, up to pickupKm away from it.
+        val fromPickup = pickup != null && pickup.lat != null && pickup.lng != null
+        val from = if (fromPickup) pickup else here
+        val reach = offer.tripKm?.let { it + if (fromPickup) 0.0 else (offer.pickupKm ?: 0.0) }
+        val kept = StreetTable.filterByTrip(dest.candidates, from?.lat, from?.lng, reach)
+        return if (kept.size == 1) dest.copy(lat = kept[0].lat, lng = kept[0].lng, freguesia = kept[0].parish, candidates = emptyList(), source = "viagem") else dest.copy(candidates = kept)
+    }
 
     /**
      * Full advice for an offer read on screen. Runs the simulation: call off the main thread.
@@ -215,11 +261,12 @@ object Engine {
         val prefs = Prefs(context)
         val cost = prefs.costPerKmCents.takeIf { it >= 0 } ?: m.defaultCostPerKmCents
         val net = !fast
-        val dest = locate(context, offer.destinationAddress, net)
+        val found = locate(context, offer.destinationAddress, net)
         // Where the driver is: the GPS first; else the pickup (it is close by); else central Lisbon.
         // A test offer typed in the app uses the place typed there.
         val typed = if (offer.platform == "teste") locate(context, offer.pickupAddress, net) else null
         val here = typed ?: currentPlace(context, net) ?: locate(context, offer.pickupAddress, net) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
+        val dest = narrowByTrip(found, offer, if (found != null && found.candidates.size > 1) locate(context, offer.pickupAddress, false) else null, here)
         val day = DayMeter.today(context, prefs.dayMode)
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
         val pickupMin = offer.pickupMin ?: estimatePickupMin(offer.pickupKm)

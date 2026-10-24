@@ -2458,6 +2458,146 @@
   },
   {
    "start": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 555,
+    "weekday": 4,
+    "month": 10,
+    "freguesias": [
+     "Benfica",
+     "Venteira"
+    ]
+   },
+   "upfront": {
+    "cents": 1200,
+    "minutes": 25,
+    "km": 9
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "runs": 2000,
+    "p25": 1200,
+    "p50": 1697,
+    "p75": 2189,
+    "km50": 19.4,
+    "net50": 1336,
+    "pNextWithin10": 0.2735,
+    "pNextWithin20": 0.5195,
+    "nextTop": [
+     {
+      "zoneLabel": "Amadora",
+      "share": 0.528
+     },
+     {
+      "zoneLabel": "Lisboa",
+      "share": 0.472
+     }
+    ],
+    "pWaitOver30": 0.3085,
+    "firstWait50": 19,
+    "pReturn": null,
+    "evidence": {
+     "level": "freguesias",
+     "samples": 24,
+     "far": false
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "band": "tarde",
+    "day": "util",
+    "season": "escolar",
+    "freguesias": [
+     "Arroios",
+     "Algueirão"
+    ]
+   },
+   "upfront": {
+    "cents": 0,
+    "minutes": 0
+   },
+   "opts": {},
+   "expected": {
+    "runs": 2000,
+    "p25": 691,
+    "p50": 1171,
+    "p75": 1519,
+    "km50": 23.1,
+    "net50": 1171,
+    "pNextWithin10": 0.339,
+    "pNextWithin20": 0.5465,
+    "nextTop": [
+     {
+      "zoneLabel": "Lisboa",
+      "share": 0.504
+     },
+     {
+      "zoneLabel": "Sintra",
+      "share": 0.496
+     }
+    ],
+    "pWaitOver30": 0.251,
+    "firstWait50": 19,
+    "pReturn": null,
+    "evidence": {
+     "level": "freguesias",
+     "samples": 24,
+     "far": false
+    }
+   }
+  },
+  {
+   "start": {
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "band": "tarde",
+    "day": "util",
+    "season": "escolar",
+    "freguesias": [
+     "Mina de Água",
+     "Odivelas"
+    ]
+   },
+   "upfront": {
+    "cents": 0,
+    "minutes": 0
+   },
+   "opts": {},
+   "expected": {
+    "runs": 2000,
+    "p25": 594,
+    "p50": 982,
+    "p75": 1474,
+    "km50": 18,
+    "net50": 982,
+    "pNextWithin10": 0.2285,
+    "pNextWithin20": 0.431,
+    "nextTop": [
+     {
+      "zoneLabel": "Lisboa",
+      "share": 1
+     }
+    ],
+    "pWaitOver30": 0.3825,
+    "firstWait50": 26,
+    "pReturn": null,
+    "evidence": {
+     "level": "zona",
+     "samples": 15,
+     "far": false
+    }
+   }
+  },
+  {
+   "start": {
     "zone": "2900",
     "zoneLabel": "Setúbal",
     "band": "manha",
@@ -2811,6 +2951,103 @@
      }
     },
     "stuckRisk": true,
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
+   }
+  },
+  {
+   "offer": {
+    "earningsCents": 1300,
+    "pickupMin": 4,
+    "tripMin": 20,
+    "pickupKm": 1.1,
+    "tripKm": 8,
+    "destination": {
+     "zone": "1600",
+     "zoneLabel": "Lisboa",
+     "band": "tarde",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 900,
+     "weekday": 2,
+     "month": 10,
+     "freguesias": [
+      "Benfica",
+      "Venteira"
+     ]
+    }
+   },
+   "current": {
+    "zone": "2700",
+    "zoneLabel": "Amadora",
+    "band": "tarde",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 900,
+    "weekday": 2,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "light": "verde",
+    "accept": {
+     "runs": 2000,
+     "p25": 1894,
+     "p50": 2341,
+     "p75": 2774,
+     "km50": 30,
+     "net50": 1892,
+     "pNextWithin10": 0.141,
+     "pNextWithin20": 0.4725,
+     "nextTop": [
+      {
+       "zoneLabel": "Lisboa",
+       "share": 0.564
+      },
+      {
+       "zoneLabel": "Amadora",
+       "share": 0.436
+      }
+     ],
+     "pWaitOver30": 0.235,
+     "firstWait50": 21,
+     "pReturn": 0.436,
+     "evidence": {
+      "level": "freguesias",
+      "samples": 24,
+      "far": false
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 762,
+     "p50": 1536,
+     "p75": 1877,
+     "km50": 28.3,
+     "net50": 1128,
+     "pNextWithin10": 0.207,
+     "pNextWithin20": 0.531,
+     "nextTop": [
+      {
+       "zoneLabel": "Lisboa",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.274,
+     "firstWait50": 19,
+     "pReturn": null,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "stuckRisk": false,
     "fewData": false,
     "noZone": false,
     "roundTrip": false,

@@ -281,7 +281,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val windowMin = v.offerMin.roundToInt() + 60
         val window = "${windowMin / 60}h${String.format("%02d", windowMin % 60)}"
         val tripTime = (o.tripMin ?: v.offerMin).roundToInt().let { if (it >= 60) "${it / 60}h${String.format("%02d", it % 60)}" else "$it min" }
-        val where = mapOf("rua" to "nesta rua", "freguesia" to "nesta freguesia", "zona" to "neste código postal", "localidade" to "neste concelho", "longe" to "em destinos longe do centro", "geral" to "em todo o histórico")
+        val where = mapOf("rua" to "nesta rua", "freguesia" to "nesta freguesia", "freguesias" to "nestas freguesias", "zona" to "neste código postal", "localidade" to "neste concelho", "longe" to "em destinos longe do centro", "geral" to "em todo o histórico")
         val ev = a.accept.evidence
         val weak = ev.samples < 10 || ev.level == "geral" || a.fewData
         val platformName = { p: String -> p.replaceFirstChar { it.uppercase() } }

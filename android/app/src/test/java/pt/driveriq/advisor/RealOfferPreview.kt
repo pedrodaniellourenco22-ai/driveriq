@@ -135,21 +135,15 @@ class RealOfferPreview {
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
     }
 
-    /** Like Engine.locate without the phone: the full postal code in the model's places first, then the text rules. */
-    private fun locate(m: AdvisorModel, zones: Zones, address: String?): Engine.Located? {
-        KnownPlaces.find(address)?.let { spot -> zones.fromAddress(address)?.let { zone -> return Engine.Located(zone, spot.lat, spot.lng, null) } }
-        val known = m.places.fromAddress(address)
-        val zone = zones.fromAddress(address)
-        if (known != null && zone != null) return Engine.Located(zone, known.lat, known.lng, known.freguesia)
-        if (zone != null) Streets.place(m.streets, m.streetsByNumber, address, zone.label)?.let { return Engine.Located(zone, it.lat, it.lng, it.freguesia) }
-        return zone?.let { Engine.Located(it) }
-    }
+    /** Like Engine.locate without the phone (no GPS, no network): the same lookups, from the model alone. */
+    private fun locate(m: AdvisorModel, zones: Zones, address: String?): Engine.Located? = Engine.locateOffline(m, zones, address)
 
     private fun advise(m: AdvisorModel, offer: ParsedOffer, now: ZonedDateTime): AdviceView {
         val zones = Zones(m.zones)
-        val dest = locate(m, zones, offer.destinationAddress)
+        val found = locate(m, zones, offer.destinationAddress)
         val here = locate(m, zones, offer.pickupAddress) ?: zones.fromAddress("x, 1100-001 Lisboa")?.let { Engine.Located(it) }
-        fun sit(l: Engine.Located?) = Zones.situation(l?.zone ?: Zone("?", "?", "?"), now).copy(lat = l?.lat, lng = l?.lng, freguesia = l?.freguesia)
+        val dest = Engine.narrowByTrip(found, offer, if (found != null && found.candidates.size > 1) locate(m, zones, offer.pickupAddress) else null, here)
+        fun sit(l: Engine.Located?) = Engine.situation(l, now)
         val cost = m.defaultCostPerKmCents
         val day = DayView(DayLevel.A_APRENDER, "A aprender o dia", "primeira proposta do dia", 1.0)
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = 1000)
@@ -183,7 +177,7 @@ class RealOfferPreview {
         File("build/proposta-${c.name}.txt").writeText(buildString {
             appendLine("Lido: ${offer.earningsCents / 100.0} € · recolha ${offer.pickupMin} min ${offer.pickupKm} km · viagem ${offer.tripMin} min ${offer.tripKm} km")
             appendLine("Recolha: ${offer.pickupAddress} · Destino: ${offer.destinationAddress}")
-            appendLine("Zona de destino: ${v.destination?.zone?.label} · freguesia ${v.destination?.freguesia} · ponto ${v.destination?.lat}")
+            appendLine("Zona de destino: ${v.destination?.zone?.label} · freguesia ${v.destination?.freguesia} · ponto ${v.destination?.lat} · fonte ${v.destination?.source}" + (v.destination?.candidates?.takeIf { it.isNotEmpty() }?.let { c -> " · candidatas ${c.joinToString { it.parish }}" } ?: ""))
             appendLine("Onde estás (recolha): ${v.current?.zone?.label} · freguesia ${v.current?.freguesia}")
             appendLine("€/km (proposta): ${"%.2f".format(offer.earningsCents / 100.0 / km)} · €/h (proposta): ${"%.2f".format(offer.earningsCents / 100.0 / (v.offerMin / 60))}")
             appendLine("Luz do advisor: ${a.light} · luz depois das regras: ${verdict.light} · stuckRisk=${a.stuckRisk}")

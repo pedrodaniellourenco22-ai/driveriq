@@ -18,6 +18,8 @@ const ABBREVIATIONS: Record<string, string> = {
   gen: 'general', cap: 'capitao', cmdt: 'comandante', alm: 'almirante', mal: 'marechal', cel: 'coronel',
   ten: 'tenente', pe: 'padre', sto: 'santo', sta: 'santa', sr: 'senhor', sra: 'senhora', s: 'sao', nsra: 'nossa senhora',
   vc: 'visconde', cde: 'conde', dom: 'dom', d: 'dom', ex: 'ex', cmte: 'comandante', maj: 'major', tte: 'tenente',
+  // as Bolt writes them
+  pct: 'praceta', az: 'azinhaga', br: 'bairro', imp: 'impasse', ccnh: 'caminho', cpo: 'campo', pto: 'patio',
 };
 const STOPWORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os']);
 const NOISE = new Set(['n', 'no', 'lote', 'lt', 'bloco', 'bl', 'lj', 'loja', 'piso', 'andar', 'esq', 'dto', 'rc', 'fraccao', 'fr', 'ap', 'apt']);
@@ -45,10 +47,11 @@ export function parseStreet(address: string | null | undefined): { street: strin
   if (!address) return null;
   const first = address.split(',').map((p) => p.trim()).find((p) => p && !COUNTRY.test(p));
   if (!first || CP7.test(first) || /^\d{4}\b/.test(first)) return null;
-  const street = normalizeStreet(first);
+  // The door number ("36", "36A") is cut off before the name is put in its fixed form.
+  const num = /\b(\d{1,4})\s*[A-Za-z]?\s*$/.exec(first);
+  const street = normalizeStreet(num ? first.slice(0, num.index) : first);
   // At least two words and a few letters: "lisbon" or "n10" say nothing about where we are.
   if (street.split(' ').length < 2 || street.length < 8) return null;
-  const num = /\b(\d{1,4})\s*$/.exec(first);
   return { street, number: num ? Number(num[1]) : null };
 }
 

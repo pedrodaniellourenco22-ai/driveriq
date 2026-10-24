@@ -1,0 +1,1550 @@
+{
+ "parishes": [
+  "Estrela",
+  "Campo de Ourique",
+  "Santo António",
+  "Avenidas Novas",
+  "Alvalade",
+  "Benfica"
+ ],
+ "encoded": [
+  "W,0:38.7151:-9.1651",
+  "W,4::",
+  "S,0:38.715:-9.165;1:38.72:-9.16;5:38.75:-9.2",
+  "S,0::;2:38.72:-9.15",
+  "S,2:38.72:-9.14;3:38.74:-9.15#N,I:1:99:2:38.72:-9.14;P:2:100:2:38.7205:-9.1402;I:101:199:3:38.74:-9.15",
+  "W,0:38.7:-9.1#N,A:1:50:0:38.7:-9.1;A:40:90:0:38.71:-9.11;A:40:90:5:38.75:-9.2"
+ ],
+ "resolved": [
+  {
+   "entry": 0,
+   "number": null,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 1,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 2,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 3,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 36,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 51,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 99,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 100,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 101,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 150,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 151,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 199,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 0,
+   "number": 200,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7151,
+      "lng": -9.1651
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": null,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 1,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 2,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 3,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 36,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 51,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 99,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 100,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 101,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 150,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 151,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 199,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 1,
+   "number": 200,
+   "expected": {
+    "how": "freguesia",
+    "candidates": [
+     {
+      "parish": "Alvalade",
+      "lat": null,
+      "lng": null
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": null,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 1,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 2,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 3,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 36,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 51,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 99,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 100,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 101,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 150,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 151,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 199,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 2,
+   "number": 200,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.715,
+      "lng": -9.165
+     },
+     {
+      "parish": "Campo de Ourique",
+      "lat": 38.72,
+      "lng": -9.16
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": null,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 1,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 2,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 3,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 36,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 51,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 99,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 100,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 101,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 150,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 151,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 199,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 3,
+   "number": 200,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": null,
+      "lng": null
+     },
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": null,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     },
+     {
+      "parish": "Avenidas Novas",
+      "lat": 38.74,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 1,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 2,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.7205,
+      "lng": -9.1402
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 3,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 36,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.7205,
+      "lng": -9.1402
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 51,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 99,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 100,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.7205,
+      "lng": -9.1402
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 101,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Avenidas Novas",
+      "lat": 38.74,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 150,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     },
+     {
+      "parish": "Avenidas Novas",
+      "lat": 38.74,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 151,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Avenidas Novas",
+      "lat": 38.74,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 199,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Avenidas Novas",
+      "lat": 38.74,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 4,
+   "number": 200,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Santo António",
+      "lat": 38.72,
+      "lng": -9.14
+     },
+     {
+      "parish": "Avenidas Novas",
+      "lat": 38.74,
+      "lng": -9.15
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": null,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 1,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 2,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 3,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 36,
+   "expected": {
+    "how": "numero",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 51,
+   "expected": {
+    "how": "candidatas",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.71,
+      "lng": -9.11
+     },
+     {
+      "parish": "Benfica",
+      "lat": 38.75,
+      "lng": -9.2
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 99,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 100,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 101,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 150,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 151,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 199,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  },
+  {
+   "entry": 5,
+   "number": 200,
+   "expected": {
+    "how": "rua",
+    "candidates": [
+     {
+      "parish": "Estrela",
+      "lat": 38.7,
+      "lng": -9.1
+     }
+    ]
+   }
+  }
+ ],
+ "cands": [
+  {
+   "parish": "Estrela",
+   "lat": 38.715,
+   "lng": -9.165
+  },
+  {
+   "parish": "Campo de Ourique",
+   "lat": 38.72,
+   "lng": -9.16
+  },
+  {
+   "parish": "Benfica",
+   "lat": 38.75,
+   "lng": -9.2
+  },
+  {
+   "parish": "Alvalade",
+   "lat": null,
+   "lng": null
+  }
+ ],
+ "filters": [
+  {
+   "tripKm": null,
+   "from": {
+    "lat": 38.716,
+    "lng": -9.163
+   },
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Benfica",
+     "lat": 38.75,
+     "lng": -9.2
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 0.5,
+   "from": {
+    "lat": 38.716,
+    "lng": -9.163
+   },
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 1.5,
+   "from": {
+    "lat": 38.716,
+    "lng": -9.163
+   },
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 3,
+   "from": {
+    "lat": 38.716,
+    "lng": -9.163
+   },
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 6,
+   "from": {
+    "lat": 38.716,
+    "lng": -9.163
+   },
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Benfica",
+     "lat": 38.75,
+     "lng": -9.2
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 15,
+   "from": {
+    "lat": 38.716,
+    "lng": -9.163
+   },
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Benfica",
+     "lat": 38.75,
+     "lng": -9.2
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 2,
+   "from": null,
+   "expected": [
+    {
+     "parish": "Estrela",
+     "lat": 38.715,
+     "lng": -9.165
+    },
+    {
+     "parish": "Campo de Ourique",
+     "lat": 38.72,
+     "lng": -9.16
+    },
+    {
+     "parish": "Benfica",
+     "lat": 38.75,
+     "lng": -9.2
+    },
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  },
+  {
+   "tripKm": 0.01,
+   "from": {
+    "lat": 38,
+    "lng": -8
+   },
+   "expected": [
+    {
+     "parish": "Alvalade",
+     "lat": null,
+     "lng": null
+    }
+   ]
+  }
+ ]
+}

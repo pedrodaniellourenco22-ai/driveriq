@@ -48,6 +48,12 @@ data class Decision(
     val stayCents: Long? = null,
     /** What the PC found afterwards (files/outcomes.json); never written to decisions.jsonl. */
     val real: RealOutcome? = null,
+    /**
+     * How the destination was placed: "cp7" (postal code on the offer), "rua" / "numero" / "freguesia" / "candidatas" (the street in the
+     * model's table), "viagem" (candidates narrowed by the trip length), "geocoder", "conhecido" (an airport terminal), or "concelho":
+     * nothing finer than the municipality, the address the PC lists to be resolved (tools/collect/moradas-por-resolver.mjs).
+     */
+    val locSource: String? = null,
 ) {
     val totalKm: Double? get() = listOfNotNull(pickupKm, tripKm).takeIf { it.isNotEmpty() }?.sum()
     val totalMin: Double? get() = listOfNotNull(pickupMin, tripMin).takeIf { it.isNotEmpty() }?.sum()
@@ -61,7 +67,7 @@ data class Decision(
         .put("dest", destination).put("zone", zone).put("parish", parish).put("arr", arrival)
         .put("light", light).put("gain", gainCents).put("day", dayLabel).put("surge", surge)
         .put("out", outcome).put("hand", byHand).put("conf", confirmed).put("rc", realCents).put("rmin", realMin)
-        .put("p10", pNext10).put("stuck", stuck).put("stay", stayCents)
+        .put("p10", pNext10).put("stuck", stuck).put("stay", stayCents).put("loc", locSource)
         // Derived, for reading the log on the PC.
         .put("ekm", perKm?.let { Math.round(it * 100) / 100.0 }).put("eh", perHour?.let { Math.round(it * 10) / 10.0 })
 
@@ -76,6 +82,7 @@ data class Decision(
             o.getString("light"), o.optLong("gain"), o.str("day"), o.optBoolean("surge"),
             o.str("out"), o.optBoolean("hand"), o.optBoolean("conf"), if (o.isNull("rc") || !o.has("rc")) null else o.getInt("rc"), o.dbl("rmin"),
             o.dbl("p10"), o.optBoolean("stuck"), if (o.isNull("stay") || !o.has("stay")) null else o.getLong("stay"),
+            locSource = o.str("loc"),
         )
     }
 }
@@ -145,6 +152,7 @@ object DecisionLog {
             gainCents = v.verdict?.gainCents ?: (v.advice.accept.net50 - v.advice.decline.net50),
             dayLabel = v.day?.label, surge = o.surge,
             pNext10 = v.advice.accept.pNextWithin10, stuck = v.advice.stuckRisk, stayCents = v.advice.decline.net50,
+            locSource = v.destination?.source?.takeIf { it.isNotEmpty() },
         )
         synchronized(lock) { runCatching { file(context).appendText(d.toJson().toString() + "\n") } }
         return d.id

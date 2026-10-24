@@ -3,7 +3,7 @@
 #   ./android/phone.sh install   build the APK, install it and copy the advisor model
 #   ./android/phone.sh model     export the model again from the database and copy it
 #   ./android/phone.sh captures  bring the saved offer screens to ../data/captures
-#   ./android/phone.sh decisions bring the offers log to ../data/decisions.jsonl and match it with the real trips
+#   ./android/phone.sh decisions bring the offers log to ../data/decisions.jsonl and match it with the real trips (also the geocoder answers, and a list of addresses still unresolved)
 #   ./android/phone.sh outcomes  judge the accepted offers (good / bad choice) and send ../data/outcomes.json to the phone
 # Run from the app/ folder. EMAIL defaults to the local test account.
 set -euo pipefail
@@ -53,6 +53,12 @@ case "${1:-}" in
     "$ADB" exec-out "run-as $PKG cat files/decisions.jsonl" > "$PULLED" || true
     node "$ROOT/tools/collect/merge-decisions.mjs" "$PULLED" "$ROOT/data"
     rm -f "$PULLED"
+    # The addresses the phone had to ask its geocoder about: the next model learns the streets they agree on.
+    ANSWERS="$(mktemp)"
+    "$ADB" exec-out "run-as $PKG cat files/geocoder-cache.json" > "$ANSWERS" || true
+    node "$ROOT/tools/collect/merge-geocoder.mjs" "$ANSWERS" "$ROOT/data"
+    rm -f "$ANSWERS"
+    node "$ROOT/tools/collect/moradas-por-resolver.mjs" "$ROOT/data" || true
     node "$ROOT/tools/collect/match-decisions.mjs" "$ROOT/data"
     if [ -s "$ROOT/data/decisions-resolved.jsonl" ]; then
       "$ADB" push "$ROOT/data/decisions-resolved.jsonl" /data/local/tmp/decisions-resolved.jsonl

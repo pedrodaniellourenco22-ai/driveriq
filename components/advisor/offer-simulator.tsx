@@ -17,6 +17,7 @@ const LIGHT = {
 const EVIDENCE = {
   rua: 'esta rua (até 1 km)',
   freguesia: 'esta freguesia',
+  freguesias: 'estas freguesias',
   zona: 'esta zona (código postal)',
   localidade: 'este concelho',
   longe: 'destinos longe do centro',
