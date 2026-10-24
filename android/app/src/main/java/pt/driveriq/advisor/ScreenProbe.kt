@@ -14,15 +14,19 @@ data class FreeBand(val topPx: Int, val bottomPx: Int) {
  * Where on the screen the card can go without covering the driver app: below Bolt's "Recusar" button
  * (top right) and above the offer sheet at the bottom (where Aceitar is). The two are read from the
  * screen itself, so it follows each app's layout; when they cannot be found, fixed fractions of the
- * screen are used (Recusar ends by 15% of the height, the sheet starts after 46%).
+ * screen are used (Bolt: never above 18% of the height, the sheet starts after 46%).
  */
 object ScreenProbe {
+    /** Bolt's card never starts above this fraction of the screen height (Recusar ends near 10.5%). */
+    const val BOLT_MIN_TOP = 0.18
+
     /** The band from the positions of the two things to keep clear (null = not found). Pure, for the tests. */
     fun band(platform: String, recusarBottomPx: Int?, sheetTopPx: Int?, screenH: Int, statusBarPx: Int, density: Float): FreeBand {
         val gap = (8 * density).toInt()
         var top = statusBarPx + gap
-        if (recusarBottomPx != null) top = max(top, recusarBottomPx + gap)
-        else if (platform == "bolt") top = max(top, (screenH * 0.15).toInt())
+        // Bolt: well clear of Recusar (20 dp under it) and never above 18% of the screen, found or not: covering it is the worst mistake.
+        if (platform == "bolt") top = max(top, max(recusarBottomPx?.let { it + (20 * density).toInt() } ?: 0, (screenH * BOLT_MIN_TOP).toInt()))
+        else if (recusarBottomPx != null) top = max(top, recusarBottomPx + gap)
         val bottom = min((screenH * 0.62).toInt(), (sheetTopPx ?: (screenH * 0.46).toInt()) - gap)
         return FreeBand(top, max(top, bottom))
     }

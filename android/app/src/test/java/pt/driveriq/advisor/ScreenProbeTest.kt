@@ -15,14 +15,21 @@ class ScreenProbeTest {
         val sheetTop = 1290
         val b = ScreenProbe.band("bolt", recusarBottom, sheetTop, h, sb, density)
         val gap = (8 * density).toInt()
-        assertEquals(recusarBottom + gap, b.topPx)
+        assertTrue(b.topPx >= recusarBottom + (20 * density).toInt())
         assertEquals(sheetTop - gap, b.bottomPx)
     }
 
     @Test
     fun withoutRecusarFoundBoltKeepsClearOfItAnyway() {
         val b = ScreenProbe.band("bolt", null, 1290, h, sb, density)
-        assertTrue(b.topPx >= (h * 0.15).toInt())
+        assertTrue(b.topPx >= (h * 0.18).toInt())
+    }
+
+    @Test
+    fun boltNeverStartsAboveEighteenPercentEvenIfRecusarIsFoundHigher() {
+        assertTrue(ScreenProbe.band("bolt", 100, 1290, h, sb, density).topPx >= (h * 0.18).toInt())
+        // a Recusar found lower than that still wins, with 20 dp to spare
+        assertEquals(700 + (20 * density).toInt(), ScreenProbe.band("bolt", 700, 1290, h, sb, density).topPx)
     }
 
     @Test
