@@ -141,7 +141,7 @@ const MIN_CENTROID = 3;
 /** Below this many samples a far destination is "little history": the card says so and green drops to amber. */
 export const FEW_SAMPLES = 20;
 
-/** Localities whose centre (mean of their drop-offs with a point) is more than 30 km from central Lisbon. */
+/** Localities whose centre (mean of their drop-offs with a point) is more than 25 km from central Lisbon. */
 function farLabels(history: AfterDropoff[]): Set<string> {
   const acc = new Map<string, { lat: number; lng: number; n: number }>();
   for (const a of history) {

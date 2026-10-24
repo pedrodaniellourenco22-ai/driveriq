@@ -10,7 +10,7 @@ object Places {
     /** Central Lisbon (Marquês de Pombal) and the distance from it beyond which a place is "far" (as in places.ts). */
     private const val CENTRE_LAT = 38.7253
     private const val CENTRE_LNG = -9.15
-    private const val FAR_KM = 30.0
+    private const val FAR_KM = 25.0
 
     fun isFar(lat: Double, lng: Double): Boolean = distanceKm(lat, lng, CENTRE_LAT, CENTRE_LNG) > FAR_KM
 

@@ -44,4 +44,12 @@ class FarPlacesTest {
         val b = Advisor.adviseOffer(history, offer.copy(destination = Situation("1000", "Lisboa", "tarde", "util", "escolar")), at("Lisboa"), SimOptions(costPerKmCents = 13.0))
         assertFalse(b.fewData)
     }
+
+    @Test
+    fun farStartsAt25KmFromCentralLisbon() {
+        assertTrue(Places.isFar(38.94, -9.33)) // Mafra, ~28 km
+        assertTrue(Places.isFar(38.52, -8.89)) // Setúbal, ~31 km
+        assertFalse(Places.isFar(38.7, -9.42)) // Cascais, ~24 km
+        assertFalse(Places.isFar(38.8, -9.38)) // Sintra, ~22 km
+    }
 }

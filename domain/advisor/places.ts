@@ -20,8 +20,8 @@ export function distanceKm(a: Point, b: Point): number {
 
 /** Central Lisbon (Marquês de Pombal): where "far" is measured from. */
 export const LISBON_CENTRE: Point = { lat: 38.7253, lng: -9.15 };
-/** A drop-off farther than this from central Lisbon (Setúbal, Sesimbra…) is "far": coming back is a long empty drive. */
-export const FAR_KM = 30;
+/** A drop-off farther than this from central Lisbon (Setúbal, Mafra, Sesimbra…) is "far": coming back is a long empty drive. */
+export const FAR_KM = 25;
 /** Road distance from a straight line (the same factor as Rules.ROAD_FACTOR in the app). */
 export const ROAD_FACTOR = 1.3;
 

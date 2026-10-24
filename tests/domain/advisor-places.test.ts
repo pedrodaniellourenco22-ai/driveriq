@@ -79,3 +79,14 @@ describe('street and parish levels in the forecast', () => {
     expect(forecast(hist, at({})).evidence).toEqual({ level: 'zona', samples: 16, far: false });
   });
 });
+
+describe('far from Lisbon', () => {
+  it('counts a place as far from 25 km from central Lisbon', async () => {
+    const { isFar, FAR_KM } = await import('@/domain/advisor/places');
+    expect(FAR_KM).toBe(25);
+    expect(isFar({ lat: 38.94, lng: -9.33 })).toBe(true); // Mafra, ~28 km
+    expect(isFar({ lat: 38.52, lng: -8.89 })).toBe(true); // Setúbal, ~31 km
+    expect(isFar({ lat: 38.7, lng: -9.42 })).toBe(false); // Cascais, ~24 km
+    expect(isFar({ lat: 38.8, lng: -9.38 })).toBe(false); // Sintra, ~22 km
+  });
+});

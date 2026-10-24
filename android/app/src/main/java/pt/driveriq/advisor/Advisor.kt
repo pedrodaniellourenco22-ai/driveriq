@@ -54,7 +54,7 @@ private const val LOCAL_WEIGHT = 3
 private const val MIN_CENTROID = 3
 const val FEW_SAMPLES = 20
 
-/** Localities whose centre (mean of their drop-offs with a point) is more than 30 km from central Lisbon. */
+/** Localities whose centre (mean of their drop-offs with a point) is more than 25 km from central Lisbon. */
 private fun farLabels(history: List<AfterDropoff>): Set<String> {
     val lat = LinkedHashMap<String, Double>()
     val lng = LinkedHashMap<String, Double>()

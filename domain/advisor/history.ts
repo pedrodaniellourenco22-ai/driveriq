@@ -122,8 +122,8 @@ function lunchGaps(sorted: HistoryTrip[], rule: LunchRule): Set<number> {
  * A gap longer than `maxGapMin` is treated as a break or going offline (we cannot tell which),
  * and so is each day's lunch break (see `DEFAULT_LUNCH`); neither is counted as waiting.
  * Overlapping trips (two platforms at once) give a 0-minute wait.
- * One exception to the first rule: after a FAR drop-off (more than 30 km from central Lisbon: Setúbal,
- * Sesimbra…) a long gap on the same day, up to [MAX_FAR_GAP_MIN], is the drive back empty and the wait
+ * One exception to the first rule: after a FAR drop-off (more than 25 km from central Lisbon: Setúbal,
+ * Mafra, Sesimbra…) a long gap on the same day, up to [MAX_FAR_GAP_MIN], is the drive back empty and the wait
  * for work there, not a break; it counts as a wait, with the empty km driven back (returnKm). Without it,
  * only the lucky cases of a far place would remain and it would look easier than it is.
  */
