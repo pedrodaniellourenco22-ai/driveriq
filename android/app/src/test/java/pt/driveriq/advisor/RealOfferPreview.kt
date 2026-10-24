@@ -110,6 +110,16 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-26"), LocalTime.of(9, 0), lisbon), "Bolt · 4,17 €", "bolt",
     )
 
+    // Uber: Lisbon to Peniche, 74.6 km, 29,19 € ("Viagem longa" tag). No clock on the picture: Monday morning 09:00 assumed.
+    private val peniche = Case(
+        "peniche",
+        listOf(
+            "UberX", "Exclusivo", "29,19 €", "Após dedução de taxa de serviço", "4 min (2.3 km) de distância", "Rua Actor António Silva 9, Lisboa",
+            "Viagem de 1 h 1 min (74.6 km)", "Rua Rei Dom Dinis 16, Peniche", "Viagem longa (mais de 30 min)", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-26"), LocalTime.of(9, 0), lisbon), "UberX · 29,19 €",
+    )
+
     private fun load(): AdvisorModel? {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return null
         return File(path).takeIf { it.exists() }?.let { AdvisorModel.parse(it.readText()) }
@@ -207,6 +217,10 @@ class RealOfferPreview {
 
     @Test fun aveiroReport() = report(aveiro)
     @Test fun aveiroResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(aveiro, expanded = false, dot = false)) }
+
+    @Test fun penicheReport() = report(peniche)
+    @Test fun penicheResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(peniche, expanded = false, dot = false)) }
+    @Test fun penicheCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(peniche, expanded = true, dot = false)) }
 
     @Test fun boltReport() = report(bolt)
     @Test fun boltBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(bolt, expanded = false, dot = true)) }
