@@ -141,6 +141,7 @@ class RealOfferPreview {
         val known = m.places.fromAddress(address)
         val zone = zones.fromAddress(address)
         if (known != null && zone != null) return Engine.Located(zone, known.lat, known.lng, known.freguesia)
+        if (zone != null) Streets.place(m.streets, m.streetsByNumber, address, zone.label)?.let { return Engine.Located(zone, it.lat, it.lng, it.freguesia) }
         return zone?.let { Engine.Located(it) }
     }
 

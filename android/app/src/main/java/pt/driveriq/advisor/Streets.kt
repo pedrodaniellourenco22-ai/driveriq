@@ -4,7 +4,11 @@ import java.text.Normalizer
 import java.util.Locale
 
 /** A street placed for sure: its parish and a point. */
-data class StreetHit(val freguesia: String, val lat: Double, val lng: Double)
+/** [lat]/[lng] are null when only the parish is certain (the postal codes of the street lie far apart). */
+data class StreetHit(val freguesia: String, val lat: Double?, val lng: Double?)
+
+/** A stretch of a street by door numbers (parity "P" even, "I" odd, "A" all) with its point and parish. */
+data class Stretch(val parity: String, val from: Int, val to: Int, val lat: Double, val lng: Double, val freguesia: String)
 
 /**
  * Finds where a street is when an offer shows its name but no full postal code ("Rua Correia Teles 36,
@@ -57,6 +61,20 @@ object Streets {
         val street = normalizeStreet(first)
         if (street.split(' ').size < 2 || street.length < 8) return null
         return Parsed(street, trailingNumber.find(first)?.groupValues?.get(1)?.toInt())
+    }
+
+    /**
+     * Where an address is, from the model's tables: its street as a whole, or its door number in a stretch of a street that
+     * crosses parishes. Null when neither says.
+     */
+    fun place(streets: Map<String, StreetHit>, byNumber: Map<String, List<Stretch>>, address: String?, concelho: String?): StreetHit? {
+        val parsed = parseStreet(address) ?: return null
+        val key = "${parsed.street}|${normalizeConcelho(concelho)}"
+        streets[key]?.let { return it }
+        val n = parsed.number ?: return null
+        val hit = byNumber[key]?.filter { n >= it.from && n <= it.to && (it.parity == "A" || (it.parity == "P") == (n % 2 == 0)) }.orEmpty()
+        if (hit.isEmpty() || hit.map { it.lat to it.lng }.toSet().size != 1) return null
+        return StreetHit(hit[0].freguesia, hit[0].lat, hit[0].lng)
     }
 
     /** The key under which the model's table stores a street: its words and its municipality. */

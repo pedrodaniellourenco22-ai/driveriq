@@ -13,6 +13,29 @@ import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos'
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
 import { StreetIndex } from '@/domain/advisor/streets';
 
+/**
+ * The streets for the phone: the CTT table (every street of the municipalities the driver works in, placed from its postal
+ * codes: scripts/ctt-table.ts) and the ones the history alone could place. Where the two disagree on the parish the street is dropped.
+ * [byNumber]: streets that cross parishes, by stretches of door numbers.
+ */
+async function streetTables(trips: { pickup: string | null; dropoff: string | null }[], geoFile: string, cttFile: string) {
+  const own = await streetTable(trips, geoFile);
+  const merged = new Map<string, (string | number | null)[]>();
+  for (const e of own) merged.set(e[0], e);
+  let byNumber: unknown[] = [];
+  if (existsSync(cttFile)) {
+    const ctt: { streets: (string | number | null)[][]; byNumber: unknown[] } = JSON.parse(readFileSync(cttFile, 'utf8'));
+    for (const e of ctt.streets) {
+      const old = merged.get(e[0] as string);
+      if (old && old[1] !== e[1]) merged.delete(e[0] as string);
+      else if (!old || e[2] != null) merged.set(e[0] as string, e);
+    }
+    for (const e of own) if (merged.has(e[0]) && ctt.streets.some((c) => c[0] === e[0] && c[1] !== e[1])) merged.delete(e[0]);
+    byNumber = ctt.byNumber;
+  }
+  return { streets: [...merged.values()].sort((a, b) => ((a[0] as string) < (b[0] as string) ? -1 : 1)), streetsByNumber: byNumber };
+}
+
 /** Streets that can be placed for sure (history plus the street lists of the postal codes): see domain/advisor/streets.ts. */
 async function streetTable(trips: { pickup: string | null; dropoff: string | null }[], geoFile: string) {
   const places = await prisma.postalPlace.findMany();
@@ -127,7 +150,7 @@ async function main() {
     outlines: outlines(arg('outlines') ?? '../data/freguesias.json'),
     places: (await prisma.postalPlace.findMany({ orderBy: { cp7: 'asc' } })).map((p) => [p.cp7, p.lat, p.lng, p.freguesia, p.concelho]),
     // Streets placed for sure, for offers that show a street but no postal code: key, parish, lat, lng.
-    streets: await streetTable(trips, arg('geo') ?? '../data/geo-cp7.json'),
+    ...(await streetTables(trips, arg('geo') ?? '../data/geo-cp7.json', arg('ctt') ?? '../data/ctt-table.json')),
   };
   writeFileSync(out, JSON.stringify(model));
   console.log(`${after.length} samples from ${trips.length} trips → ${out}`);

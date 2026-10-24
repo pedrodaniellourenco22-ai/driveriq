@@ -29,4 +29,23 @@ class StreetsTest {
         assertNull(Streets.parseStreet("2840 Seixal"))
         assertNull(Streets.parseStreet(null))
     }
+
+    private val whole = mapOf("rua correia teles|lisboa" to StreetHit("Estrela", 38.7151, -9.1651), "rua longa|lisboa" to StreetHit("Alvalade", null, null))
+    private val byNumber = mapOf("avenida liberdade|lisboa" to listOf(Stretch("I", 1, 99, 38.72, -9.14, "Santo António"), Stretch("I", 101, 199, 38.74, -9.15, "Avenidas Novas")))
+
+    @Test
+    fun placesAStreetAsAWholeOrOnlyByItsParish() {
+        assertEquals(StreetHit("Estrela", 38.7151, -9.1651), Streets.place(whole, byNumber, "Rua Correia Teles 36, Lisboa", "Lisboa"))
+        assertEquals(StreetHit("Alvalade", null, null), Streets.place(whole, byNumber, "Rua Longa 3, Lisboa", "Lisboa"))
+        assertNull(Streets.place(whole, byNumber, "Rua Correia Teles 36, Sintra", "Sintra"))
+    }
+
+    @Test
+    fun placesAStreetThatCrossesParishesByDoorNumber() {
+        assertEquals("Santo António", Streets.place(whole, byNumber, "Av. da Liberdade 51, Lisboa", "Lisboa")?.freguesia)
+        assertEquals("Avenidas Novas", Streets.place(whole, byNumber, "Av. da Liberdade 151, Lisboa", "Lisboa")?.freguesia)
+        // an even number is not in an odd stretch; without a number nothing is said
+        assertNull(Streets.place(whole, byNumber, "Av. da Liberdade 50, Lisboa", "Lisboa"))
+        assertNull(Streets.place(whole, byNumber, "Av. da Liberdade, Lisboa", "Lisboa"))
+    }
 }

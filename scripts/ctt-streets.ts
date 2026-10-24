@@ -8,7 +8,18 @@ import { distanceKm, type PostalPlace } from '@/domain/advisor/places';
 import { MAX_SPREAD_KM, normalizeConcelho, normalizeStreet } from '@/domain/advisor/streets';
 
 /** A street the list lets us place for sure: all its postal codes are known, in one parish, and close together. */
-export type CttHit = { freguesia: string; lat: number; lng: number; cp7s: string[] };
+/** [lat]/[lng] are null when the postal codes of the street lie far apart (only the parish is certain). */
+export type CttHit = { freguesia: string; lat: number | null; lng: number | null; cp7s: string[] };
+
+export type TableOptions = {
+  /** Share of the street's postal codes that must have coordinates (1 = all). */
+  minKnownShare?: number;
+  /** A street in one parish whose postal codes lie far apart is kept with the parish only. */
+  parishOnlyWhenSpread?: boolean;
+};
+
+/** A stretch of a street by door numbers ("Impares de 3 a 15") with where it is. */
+export type NumberedStretch = { parity: 'P' | 'I' | 'A'; from: number; to: number; lat: number; lng: number; freguesia: string };
 
 export type Segment = { cp7: string; parity: 'P' | 'I' | 'A' | null; from: number; to: number };
 
@@ -97,28 +108,63 @@ export class CttStreets {
    * within [MAX_SPREAD_KM] of each other. Streets with a postal code we know nothing about, or running
    * through several parishes, are left out.
    */
-  table(known: Map<string, PostalPlace>, concelhos?: Set<string>): Map<string, CttHit> {
+  table(known: Map<string, PostalPlace>, concelhos?: Set<string>, opts: TableOptions = {}): Map<string, CttHit> {
+    const minShare = opts.minKnownShare ?? 1;
     const out = new Map<string, CttHit>();
     const keys = new Set([...this.full.keys(), ...this.plain.keys()]);
     for (const key of keys) {
       if (concelhos && !concelhos.has(key.split('|')[1])) continue;
       const cp7s = [...new Set([...(this.full.get(key) ?? []), ...(this.plain.get(key) ?? [])].map((x) => x.cp7))];
-      const places = cp7s.map((c) => known.get(c));
-      if (places.some((p) => !p || !p.freguesia)) continue;
-      const ps = places as PostalPlace[];
+      const ps = cp7s.map((c) => known.get(c)).filter((p): p is PostalPlace => !!p && !!p.freguesia);
+      if (ps.length === 0 || ps.length / cp7s.length < minShare) continue;
       if (new Set(ps.map((p) => p.freguesia)).size > 1) continue;
       let spread = 0;
       for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) spread = Math.max(spread, distanceKm(ps[a], ps[b]));
-      if (spread > MAX_SPREAD_KM) continue;
+      const far = spread > MAX_SPREAD_KM;
+      if (far && !opts.parishOnlyWhenSpread) continue;
       out.set(key, {
         freguesia: ps[0].freguesia as string,
-        lat: ps.reduce((x, p) => x + p.lat, 0) / ps.length,
-        lng: ps.reduce((x, p) => x + p.lng, 0) / ps.length,
+        lat: far ? null : ps.reduce((x, p) => x + p.lat, 0) / ps.length,
+        lng: far ? null : ps.reduce((x, p) => x + p.lng, 0) / ps.length,
         cp7s,
       });
     }
     return out;
   }
+  /**
+   * What the phone needs: [whole] the streets that can be placed as a whole (as table()), and [byNumber] for the rest
+   * (several parishes, or postal codes far apart) the stretches by door number, each with its point. A street
+   * qualifies for [byNumber] only if every one of its postal codes is a stretch with door numbers and is placed.
+   */
+  tables(known: Map<string, PostalPlace>, concelhos?: Set<string>, opts: TableOptions = {}): { whole: Map<string, CttHit>; byNumber: Map<string, NumberedStretch[]> } {
+    const whole = this.table(known, concelhos, opts);
+    const byNumber = new Map<string, NumberedStretch[]>();
+    const keys = new Set([...this.full.keys(), ...this.plain.keys()]);
+    for (const key of keys) {
+      if (whole.has(key) || (concelhos && !concelhos.has(key.split('|')[1]))) continue;
+      const segs = [...(this.full.get(key) ?? []), ...(this.plain.get(key) ?? [])];
+      const out: NumberedStretch[] = [];
+      let ok = segs.length > 0;
+      const seen = new Set<string>();
+      for (const sg of segs) {
+        const p = known.get(sg.cp7);
+        if (sg.parity == null || !p || !p.freguesia) { ok = false; break; }
+        const k = sg.cp7 + sg.parity + sg.from + '-' + sg.to;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push({ parity: sg.parity, from: sg.from, to: sg.to, lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5, freguesia: p.freguesia });
+      }
+      if (ok && out.length > 0) byNumber.set(key, out);
+    }
+    return { whole, byNumber };
+  }
+
+  /** The stretches of a street (full name or without titles) in a municipality, to look at why it cannot be placed. */
+  segmentsOf(street: string, concelho: string | null | undefined): Segment[] {
+    const ck = normalizeConcelho(concelho);
+    return [...(this.full.get(`${street}|${ck}`) ?? []), ...(this.plain.get(`${withoutTitles(street)}|${ck}`) ?? [])];
+  }
+
   /** Every postal code the street has (for the parish check when no number is known). */
   allCp7(street: string, concelho: string | null | undefined): string[] {
     const ck = normalizeConcelho(concelho);

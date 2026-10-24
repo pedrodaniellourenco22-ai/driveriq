@@ -167,7 +167,7 @@ object Engine {
         // (checked before the postal code: "1700-111" is the airport as a whole, both terminals)
         // A street the history knows for sure (no postal code on the offer): its parish and point, at once and offline.
         val zone = z.fromAddress(address)
-        Streets.key(address, zone?.label)?.let { m.streets[it] }?.let { h -> if (zone != null) return Located(zone, h.lat, h.lng, h.freguesia) }
+        if (zone != null) Streets.place(m.streets, m.streetsByNumber, address, zone.label)?.let { h -> return Located(zone, h.lat, h.lng, h.freguesia) }
         if (allowNetwork && !address.isNullOrBlank() && Geocoder.isPresent()) {
             try {
                 @Suppress("DEPRECATION")

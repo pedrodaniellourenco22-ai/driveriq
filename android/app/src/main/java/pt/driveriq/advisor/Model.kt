@@ -142,6 +142,8 @@ class AdvisorModel(
     val outlines: List<Outline> = emptyList(),
     /** Streets the PC could place for sure (key from [Streets.key]), for offers without a postal code. */
     val streets: Map<String, StreetHit> = emptyMap(),
+    /** Streets that cross parishes, by stretches of door numbers. */
+    val streetsByNumber: Map<String, List<Stretch>> = emptyMap(),
 ) {
     companion object {
         fun parse(text: String): AdvisorModel {
@@ -177,7 +179,15 @@ class AdvisorModel(
                     }
                 } ?: emptyList(),
                 streets = o.optJSONArray("streets")?.let { a ->
-                    (0 until a.length()).associate { i -> a.getJSONArray(i).let { s -> s.getString(0) to StreetHit(s.getString(1), s.getDouble(2), s.getDouble(3)) } }
+                    (0 until a.length()).associate { i -> a.getJSONArray(i).let { s -> s.getString(0) to StreetHit(s.getString(1), if (s.isNull(2)) null else s.getDouble(2), if (s.isNull(3)) null else s.getDouble(3)) } }
+                } ?: emptyMap(),
+                streetsByNumber = o.optJSONArray("streetsByNumber")?.let { a ->
+                    (0 until a.length()).associate { i ->
+                        a.getJSONArray(i).let { e ->
+                            val list = e.getJSONArray(1)
+                            e.getString(0) to (0 until list.length()).map { k -> list.getJSONArray(k).let { x -> Stretch(x.getString(0), x.getInt(1), x.getInt(2), x.getDouble(3), x.getDouble(4), x.getString(5)) } }
+                        }
+                    }
                 } ?: emptyMap(),
             )
         }
