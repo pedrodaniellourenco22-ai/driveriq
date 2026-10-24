@@ -107,14 +107,14 @@ export function situationAt(locality: string, at: Date): Situation {
 }
 
 /**
- * Running cost per km for the advisor, from ADVISOR_COST_PER_KM_CENTS; 13 cents by default:
+ * Running cost per km for the advisor, from ADVISOR_COST_PER_KM_CENTS; 15 cents by default (set by the driver; the parts below add up to 13.2):
  * electricity 6.8 (14 kWh/100 km + 10% charging loss at 0.44 €/kWh, what the driver really pays per kWh, taxes included: his
  * PowerDot/Atlante sessions of Oct 2026 average 0.437), tyres 1.0, cleaning and small
  * repairs 0.4, and the car losing value with the km (~5; Tesla Model 3 2022 listings).
  */
 export function costPerKmCents(raw = process.env.ADVISOR_COST_PER_KM_CENTS): number {
-  const v = Number(raw ?? 13);
-  return Number.isFinite(v) && v >= 0 ? v : 13;
+  const v = Number(raw ?? 15);
+  return Number.isFinite(v) && v >= 0 ? v : 15;
 }
 
 /** Parishes the driver has ended trips in, most frequent first, with their locality. */
