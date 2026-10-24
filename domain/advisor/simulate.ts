@@ -19,7 +19,7 @@
 // The Android app runs a Kotlin copy of this file (android/.../Advisor.kt); keep them in step.
 
 import type { AfterDropoff } from './history';
-import { distanceKm } from './places';
+import { distanceKm, isFar } from './places';
 import { timeBand, type DayType, type Season, type TimeBand } from './zones';
 
 export type Situation = {
@@ -38,7 +38,7 @@ export type Situation = {
   month?: number;
 };
 
-export type EvidenceLevel = 'rua' | 'freguesia' | 'zona' | 'localidade' | 'geral' | 'sem-dados';
+export type EvidenceLevel = 'rua' | 'freguesia' | 'zona' | 'localidade' | 'longe' | 'geral' | 'sem-dados';
 
 export type Forecast = {
   runs: number;
@@ -62,7 +62,7 @@ export type Forecast = {
   /** Probability that the first next trip ends in `returnToLabel` (null when not asked). */
   pReturn: number | null;
   /** Where the first step's samples came from, and how many there were. */
-  evidence: { level: EvidenceLevel; samples: number };
+  evidence: { level: EvidenceLevel; samples: number; far: boolean };
 };
 
 export type SimOptions = {
@@ -126,18 +126,43 @@ function weight(a: AfterDropoff, s: Situation): number {
   return time * day * season;
 }
 
-type Pool = { items: AfterDropoff[]; cumulative: number[]; level: EvidenceLevel };
+type Pool = { items: AfterDropoff[]; cumulative: number[]; level: EvidenceLevel; far: boolean };
 
 /** Fewest past drop-offs needed to trust the street and parish levels. */
 export const MIN_STREET_SAMPLES = 8;
 export const MIN_PARISH_SAMPLES = 6;
+
+/** Fewest past drop-offs a far place needs of its own; below it the pool is all the far places (see buildPool). */
+export const FAR_LOCAL_MIN = 20;
+/** The place's own drop-offs count this many times more than those of the other far places. */
+const LOCAL_WEIGHT = 3;
+/** Fewest drop-offs with a point for a locality to have a centre. */
+const MIN_CENTROID = 3;
+/** Below this many samples a far destination is "little history": the card says so and green drops to amber. */
+export const FEW_SAMPLES = 20;
+
+/** Localities whose centre (mean of their drop-offs with a point) is more than 30 km from central Lisbon. */
+function farLabels(history: AfterDropoff[]): Set<string> {
+  const acc = new Map<string, { lat: number; lng: number; n: number }>();
+  for (const a of history) {
+    if (a.lat == null || a.lng == null) continue;
+    const v = acc.get(a.zoneLabel) ?? { lat: 0, lng: 0, n: 0 };
+    v.lat += a.lat;
+    v.lng += a.lng;
+    v.n += 1;
+    acc.set(a.zoneLabel, v);
+  }
+  const out = new Set<string>();
+  for (const [label, v] of acc) if (v.n >= MIN_CENTROID && isFar({ lat: v.lat / v.n, lng: v.lng / v.n })) out.add(label);
+  return out;
+}
 
 /**
  * Past drop-offs like this situation, from the finest level with enough of them: within
  * `radiusKm` of the point (street), same parish, same postal-code area (CP4), same locality,
  * else everything.
  */
-function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, radiusKm: number): Pool {
+function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, radiusKm: number, far: Set<string>): Pool {
   const levels: [EvidenceLevel, () => AfterDropoff[], number][] = [];
   if (s.lat != null && s.lng != null) {
     const here = { lat: s.lat, lng: s.lng };
@@ -157,9 +182,20 @@ function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, ra
       break;
     }
   }
+  // A destination far from Lisbon (Setúbal, Sesimbra…) with fewer than FAR_LOCAL_MIN drop-offs of its own borrows
+  // those of all the far places, its own counting LOCAL_WEIGHT times more: what happens next there (waiting, the
+  // empty drive back) is alike, and a few cases alone say little.
+  const startFar = (s.lat != null && s.lng != null && isFar({ lat: s.lat, lng: s.lng })) || far.has(s.zoneLabel);
+  if (startFar && !(level !== 'geral' && level !== 'sem-dados' && items.length >= FAR_LOCAL_MIN)) {
+    const farRows = history.filter((a) => far.has(a.zoneLabel));
+    if (farRows.length >= Math.max(minSamples, 5)) {
+      level = 'longe';
+      items = farRows;
+    }
+  }
   let acc = 0;
-  const cumulative = items.map((a) => (acc += weight(a, s)));
-  return { items, cumulative, level };
+  const cumulative = items.map((a) => (acc += weight(a, s) * (level === 'longe' && a.zoneLabel === s.zoneLabel ? LOCAL_WEIGHT : 1)));
+  return { items, cumulative, level, far: startFar };
 }
 
 function pick(pool: Pool, r: number): AfterDropoff {
@@ -213,7 +249,8 @@ export function forecast(
   const random = rng(opts.seed ?? 1);
   const waitFactor = opts.waitFactor ?? 1;
 
-  const first = buildPool(history, start, minSamples, radiusKm);
+  const far = farLabels(history);
+  const first = buildPool(history, start, minSamples, radiusKm, far);
   if (first.level === 'sem-dados') {
     return {
       runs: 0,
@@ -228,7 +265,7 @@ export function forecast(
       pWaitOver30: 0,
       firstWait50: 0,
       pReturn: null,
-      evidence: { level: 'sem-dados', samples: 0 },
+      evidence: { level: 'sem-dados', samples: 0, far: false },
     };
   }
   const fallbackKm = typicalKm(history);
@@ -236,7 +273,7 @@ export function forecast(
   const pools = new Map<string, Pool>();
   const poolFor = (s: Situation) => {
     const k = `${s.zone}|${s.zoneLabel}|${s.freguesia ?? ""}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
-    if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples, radiusKm));
+    if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples, radiusKm, far));
     return pools.get(k)!;
   };
 
@@ -306,7 +343,7 @@ export function forecast(
     pWaitOver30: stuckFirst / runs,
     firstWait50: firstWaits.length ? percentile(firstWaits, 0.5) : 0,
     pReturn: opts.returnToLabel != null ? returned / runs : null,
-    evidence: { level: first.level, samples: first.items.length },
+    evidence: { level: first.level, samples: first.items.length, far: first.far },
   };
 }
 
@@ -345,6 +382,8 @@ export type Advice = {
   decline: Forecast;
   /** The destination often leaves the driver waiting (more than 30 min in at least 1 of 4 cases). */
   stuckRisk: boolean;
+  /** A far destination known from fewer than FEW_SAMPLES past drop-offs: the card warns and green drops to amber. */
+  fewData: boolean;
 };
 
 /** Share of first waits over 30 minutes from which the destination is flagged as "no return". */
@@ -378,11 +417,13 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
   const stuckRisk = accept.evidence.level !== 'sem-dados' && accept.pWaitOver30 >= STUCK_THRESHOLD;
   if (accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
-    return { light: 'sem-dados', accept, decline, stuckRisk };
+    return { light: 'sem-dados', accept, decline, stuckRisk, fewData: false };
   }
   const gain = accept.net50 - decline.net50;
   // Green when the typical outcome is clearly better; red when clearly worse.
   const margin = Math.max(200, decline.net50 * 0.1);
-  const light = gain >= margin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
-  return { light, accept, decline, stuckRisk };
+  const fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES;
+  const raw = gain >= margin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
+  const light = fewData && raw === 'verde' ? 'amarelo' : raw;
+  return { light, accept, decline, stuckRisk, fewData };
 }

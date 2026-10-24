@@ -42,7 +42,21 @@ function drop(i: number): AfterDropoff {
     },
   };
 }
-const history = Array.from({ length: 60 }, (_, i) => drop(i));
+// Far places (more than 30 km from central Lisbon): Setúbal with few drop-offs of its own, Sesimbra with enough.
+function farDrop(i: number, label: 'Setúbal' | 'Sesimbra'): AfterDropoff {
+  const base = drop(i);
+  const [zone, lat, lng] = label === 'Setúbal' ? (['2900', 38.52, -8.89] as const) : (['2970', 38.44, -9.1] as const);
+  return {
+    ...base, zone, zoneLabel: label, lat: lat + (i % 7) * 0.002, lng: lng + (i % 5) * 0.002, freguesia: null,
+    waitMin: label === 'Setúbal' ? (i * 5) % 25 : 20 + ((i * 11) % 70),
+    ...(i % 4 === 0 && label === 'Sesimbra' ? { returnKm: 12 + (i % 9) } : {}),
+  };
+}
+const history = [
+  ...Array.from({ length: 60 }, (_, i) => drop(i)),
+  ...Array.from({ length: 12 }, (_, i) => farDrop(100 + i, 'Setúbal')),
+  ...Array.from({ length: 22 }, (_, i) => farDrop(200 + i, 'Sesimbra')),
+];
 
 const sit = (zone: string, zoneLabel: string, band: Situation['band'], day: Situation['day'] = 'util', season: Situation['season'] = 'escolar'): Situation => ({ zone, zoneLabel, band, day, season });
 /** With the clock: minute of day, weekday and month. */
@@ -57,12 +71,17 @@ const forecasts = [
   // Street level (point within 1 km) and parish level.
   { start: { ...clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 2, 3), lat: 38.73, lng: -9.2, freguesia: 'Benfica' }, upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, radiusKm: 2 } },
   { start: { ...sit('2700', 'Amadora', 'tarde'), freguesia: 'Venteira' }, upfront: { cents: 600, minutes: 15 }, opts: {} },
+  // Far places: Setúbal borrows the other far places (own ones count 3x), Sesimbra has enough of its own.
+  { start: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60 + 40, 1, 10), upfront: { cents: 2300, minutes: 46, km: 55 }, opts: { costPerKmCents: 13, returnToLabel: 'Amadora' } },
+  { start: clock(sit('2970', 'Sesimbra', 'tarde'), 15 * 60, 4, 10), upfront: { cents: 1500, minutes: 40, km: 40 }, opts: { costPerKmCents: 13, horizonMin: 120 } },
 ].map((c) => ({ ...c, expected: forecast(history, c.start, c.upfront, c.opts) }));
 
 const advices = [
   { offer: { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: sit('2700', 'Amadora', 'tarde') }, current: sit('1600', 'Lisboa', 'tarde'), opts: { costPerKmCents: 10 } },
   { offer: { earningsCents: 1600, pickupMin: 6, tripMin: 40, tripKm: 30, destination: sit('2710', 'Sintra', 'manha') }, current: sit('1000', 'Lisboa', 'manha'), opts: { costPerKmCents: 25 } },
   { offer: { earningsCents: 1450, pickupMin: 5, tripMin: 35, pickupKm: 1.5, tripKm: 25, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13 } },
+  // A far destination with few drop-offs of its own: little history, green drops to amber.
+  { offer: { earningsCents: 4200, pickupMin: 4, tripMin: 45, pickupKm: 1, tripKm: 55, destination: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('2700', 'Amadora', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
   // A slow day: waits 1.7x the usual.
   { offer: { earningsCents: 2000, pickupMin: 5, tripMin: 64, tripKm: 26, destination: clock(sit('1000', 'Lisboa', 'manha'), 8 * 60, 1, 10) }, current: clock(sit('2780', 'Oeiras', 'manha'), 8 * 60, 1, 10), opts: { costPerKmCents: 13, waitFactor: 1.7 } },
 ].map((c) => ({ ...c, expected: adviseOffer(history, c.offer, c.current, c.opts) }));

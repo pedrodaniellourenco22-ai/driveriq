@@ -173,9 +173,9 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val windowMin = v.offerMin.roundToInt() + 60
         val window = "${windowMin / 60}h${String.format("%02d", windowMin % 60)}"
         val tripTime = (o.tripMin ?: v.offerMin).roundToInt().let { if (it >= 60) "${it / 60}h${String.format("%02d", it % 60)}" else "$it min" }
-        val where = mapOf("rua" to "nesta rua", "freguesia" to "nesta freguesia", "zona" to "neste código postal", "localidade" to "neste concelho", "geral" to "em todo o histórico")
+        val where = mapOf("rua" to "nesta rua", "freguesia" to "nesta freguesia", "zona" to "neste código postal", "localidade" to "neste concelho", "longe" to "em destinos longe do centro", "geral" to "em todo o histórico")
         val ev = a.accept.evidence
-        val weak = ev.samples < 10 || ev.level == "geral"
+        val weak = ev.samples < 10 || ev.level == "geral" || a.fewData
         val platformName = { p: String -> p.replaceFirstChar { it.uppercase() } }
         val better = v.other?.let { if (gain >= it.gainCents) o.platform else it.platform }
         val title = when {
@@ -189,6 +189,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
         val (remark, remarkColor) = when {
             a.stuckRisk -> "⚠ Sem retorno" to C.red
+            a.fewData -> "Pouco histórico (${ev.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
             belowMin -> "Abaixo do mínimo" to C.red
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber

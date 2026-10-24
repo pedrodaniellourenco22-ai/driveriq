@@ -56,7 +56,7 @@ data class Situation(
     val freguesia: String? = null,
 )
 
-data class Evidence(val level: String, val samples: Int)
+data class Evidence(val level: String, val samples: Int, val far: Boolean = false)
 
 data class NextShare(val zoneLabel: String, val share: Double)
 
@@ -88,7 +88,7 @@ data class Offer(
     val tripKm: Double? = null,
 )
 
-data class Advice(val light: String, val accept: Forecast, val decline: Forecast, val stuckRisk: Boolean = false)
+data class Advice(val light: String, val accept: Forecast, val decline: Forecast, val stuckRisk: Boolean = false, val fewData: Boolean = false)
 
 data class SimOptions(
     /** Minutes looked at; for an offer, after arriving at the destination. */

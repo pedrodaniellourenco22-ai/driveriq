@@ -19,6 +19,7 @@ const EVIDENCE = {
   freguesia: 'esta freguesia',
   zona: 'esta zona (código postal)',
   localidade: 'este concelho',
+  longe: 'destinos longe do centro',
   geral: 'todo o seu histórico',
   'sem-dados': 'sem dados',
 } as const;

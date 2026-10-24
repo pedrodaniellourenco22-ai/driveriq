@@ -127,6 +127,12 @@ object Rules {
             }
         }
 
+        // A far destination known from few past drop-offs: never green, and say why.
+        if (a.fewData) {
+            if (light == "verde") light = "amarelo"
+            notes += Note("Pouco histórico neste destino (${a.accept.evidence.samples} viagens)", true)
+        }
+
         if (surge) notes += Note("⚡ Tarifa dinâmica nesta proposta", false)
         return Verdict(light, gain, notes, minKm, minHour, why)
     }

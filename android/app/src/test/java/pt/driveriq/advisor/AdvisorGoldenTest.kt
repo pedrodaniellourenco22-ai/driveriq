@@ -55,6 +55,7 @@ class AdvisorGoldenTest {
         val ev = expected.getJSONObject("evidence")
         assertEquals("$what level", ev.getString("level"), actual.evidence.level)
         assertEquals("$what samples", ev.getInt("samples"), actual.evidence.samples)
+        assertEquals("$what far", ev.getBoolean("far"), actual.evidence.far)
     }
 
     @Test
@@ -86,6 +87,7 @@ class AdvisorGoldenTest {
             val e = c.getJSONObject("expected")
             assertEquals("advice $i light", e.getString("light"), a.light)
             assertEquals("advice $i stuckRisk", e.getBoolean("stuckRisk"), a.stuckRisk)
+            assertEquals("advice $i fewData", e.getBoolean("fewData"), a.fewData)
             check(e.getJSONObject("accept"), a.accept, "advice $i accept")
             check(e.getJSONObject("decline"), a.decline, "advice $i decline")
         }

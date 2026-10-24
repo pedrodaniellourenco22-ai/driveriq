@@ -45,7 +45,7 @@ describe('forecast', () => {
   });
 
   it('reports the evidence used and falls back from zone to locality to general', () => {
-    expect(forecast(history, at('centro')).evidence).toEqual({ level: 'zona', samples: 10 });
+    expect(forecast(history, at('centro')).evidence).toEqual({ level: 'zona', samples: 10, far: false });
     const unknownZoneSameCity = { ...at('centro'), zone: '1100' };
     expect(forecast(history, unknownZoneSameCity).evidence.level).toBe('localidade');
     const nowhere = { ...at('centro'), zone: '9999', zoneLabel: 'Faro' };
@@ -199,5 +199,47 @@ describe('the empty drive back after a far place', () => {
     // A wait of 80 min against a 60-min horizon: the driver has not come back yet.
     const f = forecast(rows(40), start, { cents: 0, minutes: 0 }, { costPerKmCents: 13, horizonMin: 60 });
     expect(f.km50).toBe(0);
+  });
+});
+
+describe('far places with little history of their own', () => {
+  // Far places have a centre more than 30 km from central Lisbon (lat/lng on their rows).
+  const farRow = (label: string, lat: number, lng: number, waitMin: number, cents: number): AfterDropoff => ({
+    ...drop('periferia', waitMin, cents, 'centro'), zone: label === 'Setúbal' ? '2900' : '2970', zoneLabel: label, lat, lng,
+  });
+  const setubal = Array.from({ length: 6 }, (_, i) => farRow('Setúbal', 38.52 + i * 0.001, -8.89, 5, 2500));
+  const sesimbra = Array.from({ length: 11 }, (_, i) => farRow('Sesimbra', 38.44 + i * 0.001, -9.1, 90, 900));
+  const bigFar = Array.from({ length: 22 }, (_, i) => farRow('Sesimbra', 38.44 + i * 0.001, -9.1, 90, 900));
+  const start = (label: string): Situation => ({ zone: '', zoneLabel: label, band: 'tarde', day: 'util', season: 'escolar' });
+
+  it('borrows the drop-offs of all far places when its own are fewer than 20, and says so', () => {
+    const f = forecast([...history, ...setubal, ...sesimbra], start('Setúbal'));
+    expect(f.evidence).toEqual({ level: 'longe', samples: 17, far: true });
+  });
+
+  it('counts its own drop-offs three times more than the others', () => {
+    // Setúbal: 6 rows, waits of 5 min; Sesimbra: 11 rows, waits of 90 min. Unweighted 35% would be quick; weighted 3x: 18/29 = 62%.
+    const f = forecast([...history, ...setubal, ...sesimbra], start('Setúbal'), { cents: 0, minutes: 0 }, { runs: 4000 });
+    expect(f.pNextWithin10).toBeGreaterThan(0.55);
+    expect(f.pNextWithin10).toBeLessThan(0.7);
+  });
+
+  it('keeps its own level when it has 20 drop-offs or more', () => {
+    const f = forecast([...history, ...bigFar, ...setubal], start('Sesimbra'));
+    expect(f.evidence).toMatchObject({ level: 'localidade', samples: 22, far: true });
+  });
+
+  it('leaves places near Lisbon exactly as they were', () => {
+    expect(forecast([...history, ...setubal, ...sesimbra], at('centro')).evidence).toEqual({ level: 'zona', samples: 10, far: false });
+  });
+
+  it('warns about little history and never gives green on it', () => {
+    const rich = [...history, ...setubal, ...sesimbra];
+    const offer = { earningsCents: 6000, pickupMin: 3, tripMin: 40, destination: start('Setúbal'), pickupKm: 1, tripKm: 50 };
+    const a = adviseOffer(rich, offer, at('centro'), { costPerKmCents: 13 });
+    expect(a.fewData).toBe(true);
+    expect(a.light).not.toBe('verde');
+    const b = adviseOffer(history, { ...offer, destination: at('centro') }, at('periferia'), { costPerKmCents: 13 });
+    expect(b.fewData).toBe(false);
   });
 });

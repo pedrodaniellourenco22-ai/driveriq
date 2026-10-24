@@ -42,14 +42,36 @@ private fun weight(a: AfterDropoff, s: Situation): Int {
     return time * day * season
 }
 
-private class Pool(val items: List<AfterDropoff>, val cumulative: IntArray, val level: String)
+private class Pool(val items: List<AfterDropoff>, val cumulative: IntArray, val level: String, val far: Boolean)
 
 /** Fewest past drop-offs needed to trust the street and parish levels (as in simulate.ts). */
 private const val MIN_STREET_SAMPLES = 8
 private const val MIN_PARISH_SAMPLES = 6
 
+/** Far places (as in simulate.ts): fewer own drop-offs than FAR_LOCAL_MIN borrow those of all far places, own ones x3. */
+private const val FAR_LOCAL_MIN = 20
+private const val LOCAL_WEIGHT = 3
+private const val MIN_CENTROID = 3
+const val FEW_SAMPLES = 20
+
+/** Localities whose centre (mean of their drop-offs with a point) is more than 30 km from central Lisbon. */
+private fun farLabels(history: List<AfterDropoff>): Set<String> {
+    val lat = LinkedHashMap<String, Double>()
+    val lng = LinkedHashMap<String, Double>()
+    val n = LinkedHashMap<String, Int>()
+    for (a in history) {
+        if (a.lat == null || a.lng == null) continue
+        lat[a.zoneLabel] = (lat[a.zoneLabel] ?: 0.0) + a.lat
+        lng[a.zoneLabel] = (lng[a.zoneLabel] ?: 0.0) + a.lng
+        n[a.zoneLabel] = (n[a.zoneLabel] ?: 0) + 1
+    }
+    val out = LinkedHashSet<String>()
+    for ((label, count) in n) if (count >= MIN_CENTROID && Places.isFar(lat[label]!! / count, lng[label]!! / count)) out.add(label)
+    return out
+}
+
 /** Finest level with enough past drop-offs: street (within radius), parish, CP4 area, locality, everything. */
-private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int, radiusKm: Double): Pool {
+private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int, radiusKm: Double, far: Set<String>): Pool {
     val levels = mutableListOf<Triple<String, () -> List<AfterDropoff>, Int>>()
     if (s.lat != null && s.lng != null) {
         levels += Triple("rua", { history.filter { it.lat != null && it.lng != null && Places.distanceKm(s.lat, s.lng, it.lat, it.lng) <= radiusKm } }, max(minSamples, MIN_STREET_SAMPLES))
@@ -68,9 +90,18 @@ private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int
             break
         }
     }
+    val startFar = (s.lat != null && s.lng != null && Places.isFar(s.lat, s.lng)) || s.zoneLabel in far
+    if (startFar && !(level != "geral" && level != "sem-dados" && items.size >= FAR_LOCAL_MIN)) {
+        val farRows = history.filter { it.zoneLabel in far }
+        if (farRows.size >= max(minSamples, 5)) {
+            level = "longe"
+            items = farRows
+        }
+    }
     var acc = 0
-    val cumulative = IntArray(items.size) { i -> acc += weight(items[i], s); acc }
-    return Pool(items, cumulative, level)
+    val longe = level == "longe"
+    val cumulative = IntArray(items.size) { i -> acc += weight(items[i], s) * (if (longe && items[i].zoneLabel == s.zoneLabel) LOCAL_WEIGHT else 1); acc }
+    return Pool(items, cumulative, level, startFar)
 }
 
 private fun pick(pool: Pool, r: Double): AfterDropoff {
@@ -120,13 +151,14 @@ object Advisor {
     ): Forecast {
         val horizon = opts.horizonMin
         val random = Mulberry32(opts.seed)
-        val first = buildPool(history, start, opts.minSamples, opts.radiusKm)
-        if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, emptyList(), null, Evidence("sem-dados", 0))
+        val far = farLabels(history)
+        val first = buildPool(history, start, opts.minSamples, opts.radiusKm, far)
+        if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, emptyList(), null, Evidence("sem-dados", 0, false))
         val fallbackKm = typicalKm(history)
 
         val pools = HashMap<String, Pool>()
         fun poolFor(s: Situation) =
-            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm) }
+            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm, far) }
 
         val totals = ArrayList<Long>(opts.runs)
         val kms = ArrayList<Double>(opts.runs)
@@ -191,7 +223,7 @@ object Advisor {
             pWaitOver30 = stuckFirst.toDouble() / opts.runs,
             firstWait50 = if (firstWaits.isEmpty()) 0.0 else percentile(firstWaits, 0.5),
             pReturn = if (opts.returnToLabel != null) returned.toDouble() / opts.runs else null,
-            evidence = Evidence(first.level, first.items.size),
+            evidence = Evidence(first.level, first.items.size, first.far),
         )
     }
 
@@ -220,10 +252,12 @@ object Advisor {
         val accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel))
         val decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizon))
         val stuckRisk = accept.evidence.level != "sem-dados" && accept.pWaitOver30 >= STUCK_THRESHOLD
-        if (accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, stuckRisk)
+        if (accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, stuckRisk, false)
         val gain = accept.net50 - decline.net50
         val margin = max(200.0, decline.net50 * 0.1)
-        val light = if (gain >= margin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
-        return Advice(light, accept, decline, stuckRisk)
+        val fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES
+        val raw = if (gain >= margin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
+        val light = if (fewData && raw == "verde") "amarelo" else raw
+        return Advice(light, accept, decline, stuckRisk, fewData)
     }
 }

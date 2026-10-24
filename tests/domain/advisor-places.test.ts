@@ -68,14 +68,14 @@ describe('street and parish levels in the forecast', () => {
 
   it('uses the drop-offs within 1 km of the point first', () => {
     const f = forecast(hist, at({ lat: 38.6979, lng: -9.4215, freguesia: 'Cascais e Estoril' }));
-    expect(f.evidence).toEqual({ level: 'rua', samples: 8 });
+    expect(f.evidence).toEqual({ level: 'rua', samples: 8, far: false });
     expect(f.pWaitOver30).toBe(1);
   });
 
   it('falls back to the parish, then to the postal-code area', () => {
     const parish = forecast(hist, at({ freguesia: 'Alcabideche' }));
-    expect(parish.evidence).toEqual({ level: 'freguesia', samples: 8 });
+    expect(parish.evidence).toEqual({ level: 'freguesia', samples: 8, far: false });
     expect(parish.pWaitOver30).toBe(0);
-    expect(forecast(hist, at({})).evidence).toEqual({ level: 'zona', samples: 16 });
+    expect(forecast(hist, at({})).evidence).toEqual({ level: 'zona', samples: 16, far: false });
   });
 });
