@@ -53,8 +53,8 @@ class SettingsSnapshotTest {
         activity.openOnly = "Ferramentas"
         val root = activity.buildContent()
         activity.showPreview(sample(), step)
-        for (i in 0 until root.childCount) if (i != 9) root.getChildAt(i).visibility = View.GONE
-        val body = (root.getChildAt(9) as android.widget.LinearLayout).getChildAt(1) as android.widget.LinearLayout
+        for (i in 0 until root.childCount) if (i != 10) root.getChildAt(i).visibility = View.GONE
+        val body = (root.getChildAt(10) as android.widget.LinearLayout).getChildAt(1) as android.widget.LinearLayout
         val keep = body.childCount - 3 // the preview box is third from the end
         for (i in 0 until body.childCount) if (i != keep) body.getChildAt(i).visibility = View.GONE
         return FrameLayout(paparazzi.context).apply {
@@ -79,6 +79,9 @@ class SettingsSnapshotTest {
     @Test fun rules3() = paparazzi.snapshot(slice(4, 25, 60, "As tuas regras"))
     @Test fun car1() = paparazzi.snapshot(slice(5, 0, 14, "Carro, custos e portagens"))
     @Test fun car2() = paparazzi.snapshot(slice(5, 14, 60, "Carro, custos e portagens"))
-    @Test fun tools1() = paparazzi.snapshot(slice(9, 0, 8, "Ferramentas"))
-    @Test fun tools2() = paparazzi.snapshot(slice(9, 8, 60, "Ferramentas"))
+    @Test fun expenses1() = paparazzi.snapshot(slice(6, 0, 13, "Despesas e impostos"))
+    @Test fun expenses2() = paparazzi.snapshot(slice(6, 13, 27, "Despesas e impostos"))
+    @Test fun expenses3() = paparazzi.snapshot(slice(6, 27, 80, "Despesas e impostos"))
+    @Test fun tools1() = paparazzi.snapshot(slice(10, 0, 8, "Ferramentas"))
+    @Test fun tools2() = paparazzi.snapshot(slice(10, 8, 60, "Ferramentas"))
 }

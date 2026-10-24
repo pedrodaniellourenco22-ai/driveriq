@@ -118,7 +118,17 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
 
     private fun eur(c: Int) = Engine.eur(c.toLong())
     private fun eurShort(c: Int) = "${(c / 100.0).roundToInt()} €"
-    private fun hours(h: Double) = String.format(pt, "%.1f h", h)
+    /** Hours as "1 h 10 min" (never "1,2 h"). */
+    private fun hours(h: Double): String {
+        val total = (h * 60).roundToInt().coerceAtLeast(0)
+        val hh = total / 60
+        val mm = total % 60
+        return when {
+            hh == 0 -> "$mm min"
+            mm == 0 -> "$hh h"
+            else -> "$hh h $mm min"
+        }
+    }
     private fun perHour(c: Int, h: Double) = if (h >= 0.5) String.format(pt, "%.1f €/h", c / 100.0 / h) else "–"
 
     /** One tab of the app: [NavBar.HOME], [NavBar.ROUTE] or [NavBar.EARNINGS]. */
@@ -130,8 +140,8 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         }
         when (tab) {
             NavBar.ROUTE -> {
-                col.addView(text("Percurso", 24f, C.text, bold = true))
-                if (s.plan != null) col.below(planCard(s.plan, s.outlines), 16)
+                col.addView(text("Conselho", 24f, C.text, bold = true))
+                if (s.plan != null) col.below(planPage(s.plan, s.outlines), 4)
                 else col.below(card().apply { addView(text("A preparar o conselho do dia… Precisa do histórico carregado (Definições).", 14f, C.muted)) }, 16)
             }
             NavBar.OFFERS -> {
@@ -140,7 +150,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             }
             NavBar.EARNINGS -> {
                 col.addView(text("Ganhos", 24f, C.text, bold = true))
-                col.below(historyCard(s.history), 16)
+                col.below(earningsPage(s.history), 12)
             }
             else -> {
                 col.addView(text("DriverIQ", 24f, C.text, bold = true))
@@ -159,7 +169,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
         val next = plan.blocks.firstOrNull { !it.lunch && it.to > now } ?: return null
         val c = card()
-        c.addView(spread(title("A seguir"), text("Ver percurso ›", 12f, C.green, bold = true)))
+        c.addView(spread(title("A seguir"), text("Ver conselho ›", 12f, C.green, bold = true)))
         val where = next.zone + (next.parish?.let { " · $it" } ?: "")
         c.below(text(where, 18f, C.text, bold = true), 8)
         c.addView(text("${hhmm(next.from)} – ${hhmm(next.to)} · ~${(next.grossPerHourCents / 100.0).roundToInt()} €/h", 13f, C.muted))
@@ -343,14 +353,15 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             c.below(pill("Começar o dia", C.green, Color.parseColor("#0B0F17"), actions.dayButton), 14)
             return c
         }
-        c.below(text("Líquido", 13f, C.muted), 10)
-        c.addView(text(eur(d.netCents), 40f, C.green, bold = true))
+        c.below(text("Líquido real", 13f, C.muted), 10)
+        c.addView(text(eur(d.realNetCents), 40f, if (d.realNetCents >= 0) C.green else C.red, bold = true))
+        c.addView(text("o que sobra depois de todas as despesas e impostos", 12f, C.faint))
         // Hours, km and net per hour: small but always there, under the net.
         val stats = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(
             hours(d.hours) to if (d.pausedMs > 0) "a trabalhar · pausas ${d.pausedMs / 60000} min" else "a trabalhar",
             String.format(pt, "%.0f km", d.km) to "percorridos",
-            perHour(d.netCents, d.hours) to "líquido por hora",
+            perHour(d.realNetCents, d.hours) to "líquido real por hora",
         ).forEachIndexed { i, (value, label) ->
             stats.addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -373,12 +384,17 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val row = { label: String, value: String, color: Int, bold: Boolean ->
             c.below(spread(text(label, 14f, if (bold) C.text else C.muted, bold), text(value, 14f, color, bold = true)), 8)
         }
-        row("Bruto (Uber + Bolt)", eur(d.grossCents), C.text, false)
+        row("Faturado (Uber + Bolt)", eur(d.grossCents), C.text, false)
         row("Carregamento · ${String.format(pt, "%.0f km", d.km)}", "− " + eur(d.chargingCents), C.red, false)
         row("Portagens", "− " + eur(d.tollsCents), C.red, false)
+        row("Pneus, desvalorização e limpeza", "− " + eur(d.costs.wearCents), C.red, false)
+        row("Seguro (parte do dia)", "− " + eur(d.costs.insuranceCents), C.red, false)
+        if (d.costs.otherCents > 0) row("Outras despesas", "− " + eur(d.costs.otherCents), C.red, false)
+        if (d.costs.socialCents > 0) row("Segurança Social (reserva)", "− " + eur(d.costs.socialCents), C.red, false)
+        row("IRS (reserva)", "− " + eur(d.costs.irsCents), C.red, false)
         c.divider(10)
-        row("Líquido", eur(d.netCents), C.green, true)
-        row("Real (sem pneus e desvalorização)", eur(d.realNetCents), C.text, false)
+        row("Líquido real", eur(d.realNetCents), if (d.realNetCents >= 0) C.green else C.red, true)
+        c.below(text("Estimativa: o seguro, o desgaste e os impostos são repartidos pelos dias. Muda-os em Definições → Despesas e impostos.", 11f, C.faint), 8)
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         if (s.running) {
             buttons.addView(pill(if (s.paused) "Retomar" else "Pausa", C.grayBg, C.text, actions.pauseButton), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -419,39 +435,62 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
 
     private fun hhmm(m: Int) = String.format("%02d:%02d", m / 60, m % 60)
 
-    /** The advice of the day: the map with the route, then the stops as a list ("Percurso do dia"). */
-    private fun planCard(plan: DayPlan.Plan, outlines: List<Outline>): View {
-        val c = card()
-        c.addView(spread(title("Conselho do dia"), text(if (plan.goalCents > 0) "meta ${plan.goalCents / 100} €" else "", 12f, C.muted, bold = true)))
-        if (plan.blocks.none { !it.lunch }) {
-            c.below(text(plan.text(), 14f, C.muted), 10)
-            return c
-        }
-        c.below(PlanMap.MapView(context, plan, outlines, legend = false).apply { clipToOutline = true; background = rounded(C.page, 14) }, 12)
-        c.below(text("Percurso do dia", 20f, C.text, bold = true), 16)
-        c.addView(text(plan.title, 13f, C.muted))
-        // Same numbers and colours as the pins on the map.
-        val mapped = plan.blocks.filter { !it.lunch && it.lat != null && it.lng != null }
-        for (b in plan.blocks) {
-            val k = mapped.indexOf(b)
-            c.below(stopRow(b, k), 8)
-        }
-        return c
+    // ---- Conselho: where to be along the day ----
+
+    /** A number with its label under it, side by side with others. */
+    private fun statColumn(value: String, label: String, valueColor: Int = C.text) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(value, 20f, valueColor, bold = true))
+        addView(text(label, 11f, C.muted))
     }
 
-    /** One stretch of the plan: colour bar, number, hours and place, €/h; a tap shows the notes. */
-    private fun stopRow(b: DayPlan.Block, k: Int): View {
+    /** The advice of the day: a summary, the map, and the stretches of the day as a timeline. */
+    private fun planPage(plan: DayPlan.Plan, outlines: List<Outline>): View {
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(text(plan.title, 14f, C.muted))
+        val work = plan.blocks.filter { !it.lunch }
+        if (work.isEmpty()) {
+            col.below(card().apply { addView(text(plan.text(), 14f, C.muted)) }, 14)
+            return col
+        }
+        val minutes = max(1, work.sumOf { it.to - it.from })
+        val average = work.sumOf { it.grossPerHourCents * (it.to - it.from) } / minutes
+        val summary = card()
+        val stats = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        stats.addView(statColumn("${hhmm(plan.blocks.first().from)} – ${hhmm(plan.blocks.last().to)}", "do dia"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f))
+        stats.addView(statColumn("~${(average / 100.0).roundToInt()} €/h", "média prevista", C.green), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        stats.addView(
+            statColumn(if (plan.goalCents > 0) "${plan.goalCents / 100} €" else "${work.size}", if (plan.goalCents > 0) "meta do dia" else "zonas"),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        summary.addView(stats)
+        col.below(summary, 14)
+
+        val map = card()
+        map.addView(spread(title("Mapa"), text("${work.size} zonas", 12f, C.muted, bold = true)))
+        map.below(PlanMap.MapView(context, plan, outlines, legend = false).apply { clipToOutline = true; background = rounded(C.page, 14) }, 12)
+        col.below(map, 12)
+
+        col.below(text("Onde estar", 18f, C.text, bold = true), 20)
+        col.addView(text("Toca numa zona para ver o porquê.", 12f, C.muted))
+        val mapped = work.filter { it.lat != null && it.lng != null }
+        val best = work.maxOf { it.grossPerHourCents }.coerceAtLeast(1)
+        for ((i, b) in plan.blocks.withIndex()) col.below(timelineRow(b, mapped.indexOf(b), best, first = i == 0, last = i == plan.blocks.lastIndex), 8)
+        return col
+    }
+
+    /** One stretch of the plan on a vertical rail: the number (colour of its pin on the map), the hours, the place and the €/h. */
+    private fun timelineRow(b: DayPlan.Block, k: Int, best: Long, first: Boolean, last: Boolean): View {
         val color = if (k >= 0) PlanMap.colorOf(k) else C.faint
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(Color.parseColor("#1C212A"), 12, C.border)
-        }
-        val line = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10), dp(10), dp(10))
-        }
-        line.addView(View(context).apply { background = rounded(color, 2) }, LinearLayout.LayoutParams(dp(4), dp(36)).apply { leftMargin = dp(8) })
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val rail = FrameLayout(context)
+        rail.addView(
+            View(context).apply { setBackgroundColor(C.line) },
+            FrameLayout.LayoutParams(max(2, dp(2)), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = if (first) dp(20) else 0
+                bottomMargin = if (last) dp(80) else -dp(8)
+            },
+        )
         val badge = if (b.lunch) {
             FrameLayout(context).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(C.grayBg) }
@@ -463,26 +502,38 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
             }
         }
-        line.addView(badge, LinearLayout.LayoutParams(dp(30), dp(30)).apply { leftMargin = dp(10) })
+        rail.addView(badge, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(8) })
+        row.addView(rail, LinearLayout.LayoutParams(dp(34), LinearLayout.LayoutParams.MATCH_PARENT))
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(Color.parseColor("#1C212A"), 14, C.border)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val words = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            val hours = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(icon(0, C.muted),LinearLayout.LayoutParams(dp(12), dp(12)).apply { rightMargin = dp(5) })
-                addView(text("${hhmm(b.from)} – ${hhmm(b.to)}", 12f, C.muted))
-            }
-            addView(hours)
-            addView(text(if (b.lunch) "Almoço" else b.zone, 15f, if (b.lunch) C.muted else C.text, bold = true))
+            addView(text("${hhmm(b.from)} – ${hhmm(b.to)}", 12f, C.muted, bold = true))
+            addView(text(if (b.lunch) "Almoço" else b.zone, 17f, if (b.lunch) C.muted else C.text, bold = true))
             if (!b.lunch) b.parish?.let { addView(text(it, 12f, C.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
         }
-        line.addView(words, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
+        line.addView(words, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (!b.lunch) {
-            line.addView(icon(1, C.muted),LinearLayout.LayoutParams(dp(13), dp(13)).apply { rightMargin = dp(5) })
-            line.addView(text("~${(b.grossPerHourCents / 100.0).roundToInt()} €/h", 14f, C.text, bold = true))
-            line.addView(text("›", 20f, C.faint), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+            // The €/h as a pill: green when it is close to the best stretch of the day, amber when less, grey at the bottom.
+            val share = b.grossPerHourCents.toDouble() / best
+            val (fg, bg) = when {
+                share >= 0.9 -> C.green to C.greenBg
+                share >= 0.7 -> C.amber to C.amberBg
+                else -> C.muted to C.grayBg
+            }
+            line.addView(
+                text("~${(b.grossPerHourCents / 100.0).roundToInt()} €/h", 15f, fg, bold = true).apply {
+                    background = rounded(bg, 10)
+                    setPadding(dp(10), dp(5), dp(10), dp(5))
+                },
+            )
         }
-        row.addView(line)
+        box.addView(line)
         if (!b.lunch) {
             val notes = listOfNotNull(
                 "${(b.netPerHourCents / 100.0).roundToInt()} €/h já sem o custo dos km",
@@ -492,70 +543,153 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             val detail = text(notes, 13f, C.muted).apply {
                 visibility = View.GONE
                 setLineSpacing(0f, 1.2f)
-                setPadding(dp(62), 0, dp(12), dp(12))
+                setPadding(0, dp(10), 0, 0)
             }
-            row.addView(detail)
-            row.setOnClickListener { detail.visibility = if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+            box.addView(detail)
+            box.setOnClickListener { detail.visibility = if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
         } else {
-            row.alpha = 0.75f
+            box.alpha = 0.75f
         }
+        row.addView(box, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         return row
     }
 
-    /** Finished days, weeks and months: net in big, gross, km and hours under it. */
-    private fun historyCard(days: List<DaySummary>): View {
+    // ---- Ganhos: by week and by month, with everything taken off ----
+
+    private fun weekKey(d: DaySummary) = "${d.date.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR)}-S${String.format("%02d", d.date.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR))}"
+
+    /** What a period earned: the real net in big, the invoiced and the time under it. */
+    private fun summaryTile(label: String, t: Totals?): View {
         val c = card()
-        c.addView(title("Histórico de ganhos"))
-        if (days.isEmpty()) {
-            c.below(text("Ainda sem dias terminados. Cada dia que terminas fica aqui, com o líquido, e somado por semana e por mês.", 14f, C.muted), 10)
+        c.addView(title(label))
+        if (t == null || t.days == 0) {
+            c.below(text("–", 26f, C.faint, bold = true), 6)
+            c.addView(text("sem dias terminados", 12f, C.muted))
             return c
         }
+        c.below(text(eur(t.realNetCents), 24f, if (t.realNetCents >= 0) C.green else C.red, bold = true), 6)
+        c.addView(text("líquido real", 11f, C.muted))
+        c.below(text("${eur(t.grossCents)} faturado", 12f, C.text), 6)
+        c.addView(text("${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", 12f, C.muted))
+        return c
+    }
+
+    /** Every line of a period: what was invoiced, each expense taken off, and the real net. */
+    private fun breakdown(t: Totals): View {
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        fun line(k: String, v: Int, minus: Boolean = true, color: Int = C.red, bold: Boolean = false) {
+            if (minus && v == 0) return
+            box.below(spread(text(k, 13f, if (bold) C.text else C.muted, bold), text((if (minus) "− " else "") + eur(v), 13f, color, bold = true)), 5)
+        }
+        line("Faturado (Uber + Bolt)", t.grossCents, minus = false, color = C.text)
+        line("Carregamento", t.chargingCents)
+        line("Portagens", t.tollsCents)
+        line("Pneus, desvalorização e limpeza", t.costs.wearCents)
+        line("Seguro", t.costs.insuranceCents)
+        line("Outras despesas", t.costs.otherCents)
+        line("Segurança Social (reserva)", t.costs.socialCents)
+        line("IRS (reserva)", t.costs.irsCents)
+        box.divider(8)
+        line("Líquido real", t.realNetCents, minus = false, color = if (t.realNetCents >= 0) C.green else C.red, bold = true)
+        box.below(text("${String.format(pt, "%.0f km", t.km)} · ${hours(t.hours)} · ${perHour(t.realNetCents, t.hours)} líquido real", 12f, C.faint), 6)
+        return box
+    }
+
+    /** A week, a month or a day: the name and the real net; a tap opens the lines and, for a week or a month, its days. */
+    private fun periodRow(label: String, sub: String, t: Totals, days: List<DaySummary> = emptyList()): View {
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(C.card, 14, C.border)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        val left = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(label, 15f, C.text, bold = true))
+            addView(text(sub, 12f, C.muted))
+        }
+        val right = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
+            addView(text(eur(t.realNetCents), 18f, if (t.realNetCents >= 0) C.green else C.red, bold = true))
+            addView(text(perHour(t.realNetCents, t.hours), 12f, C.muted))
+        }
+        box.addView(spread(left, right))
+        val detail = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        detail.divider(10)
+        detail.below(breakdown(t), 6)
+        if (days.size > 1) {
+            val dayFmt = DateTimeFormatter.ofPattern("EEE d", pt)
+            detail.below(text("Dias", 12f, C.faint, bold = true), 12)
+            for (d in days.sortedBy { it.date }) {
+                detail.below(spread(text(d.date.format(dayFmt).replace(".", ""), 13f, C.muted), text("${eur(d.realNetCents)} · ${hours(d.hours)}", 13f, C.text, bold = true)), 5)
+            }
+        }
+        box.addView(detail)
+        box.setOnClickListener { detail.visibility = if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        return box
+    }
+
+    /** Earnings by week and by month (and by day): this week and this month on top, then the list, each with every expense taken off. */
+    private fun earningsPage(days: List<DaySummary>): View {
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        if (days.isEmpty()) {
+            col.addView(card().apply {
+                addView(title("Ainda sem dias terminados"))
+                below(text("Cada dia que terminas fica aqui, com o líquido real (depois do seguro, dos pneus, da desvalorização e dos impostos), somado por semana e por mês.", 14f, C.muted), 10)
+            })
+            return col
+        }
+        val today = LocalDate.now()
+        val thisWeek = days.filter { weekKey(it) == weekKey(DaySummary.of(today, 0L, null, 0.0, 0, CarCosts())) }
+        val thisMonth = days.filter { it.date.year == today.year && it.date.month == today.month }
+        val pair = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        pair.addView(summaryTile("Esta semana", Workday.totals(thisWeek)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        pair.addView(summaryTile("Este mês", Workday.totals(thisMonth)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+        col.addView(pair)
+
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val tabs = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(C.page, 12)
-            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = rounded(C.card, 14, C.border)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", pt)
+        val dayFmt = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", pt)
+        val shortFmt = DateTimeFormatter.ofPattern("d MMM", pt)
         val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", pt)
-        val rows: List<() -> List<Pair<String, Totals>>> = listOf(
-            { days.takeLast(7).reversed().map { it.date.format(dayFmt).replace(".", "") to Workday.totals(listOf(it)) } },
-            { Workday.byWeek(days).take(8).map { (k, t) -> "Semana ${k.substringAfter("-S").trimStart('0')}" to t } },
-            { Workday.byMonth(days).take(12).map { (k, t) -> LocalDate.parse("$k-01").format(monthFmt).replaceFirstChar { it.uppercase(pt) } to t } },
-        )
         fun show(k: Int) {
             for (i in 0 until tabs.childCount) (tabs.getChildAt(i) as TextView).apply {
                 background = if (i == k) rounded(C.grayBg, 10) else null
                 setTextColor(if (i == k) C.text else C.faint)
             }
             list.removeAllViews()
-            for ((n, pair) in rows[k]().withIndex()) {
-                val (label, t) = pair
-                if (n > 0) list.divider(10)
-                val left = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(text(label, 15f, C.text, bold = true))
-                    addView(text("${eur(t.grossCents)} bruto · ${String.format(pt, "%.0f km", t.km)} · ${hours(t.hours)}" + if (t.days > 1) " · ${t.days} dias" else "", 12f, C.muted))
+            when (k) {
+                0 -> for ((key, t) in Workday.byWeek(days).take(12)) {
+                    val inWeek = days.filter { weekKey(it) == key }
+                    val first = inWeek.minOf { it.date }.with(java.time.DayOfWeek.MONDAY)
+                    val range = "${first.format(shortFmt).replace(".", "")} – ${first.plusDays(6).format(shortFmt).replace(".", "")}"
+                    list.below(periodRow("Semana ${key.substringAfter("-S").trimStart('0')}", "$range · ${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inWeek), 8)
                 }
-                val right = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.END
-                    addView(text(eur(t.netCents), 17f, C.green, bold = true))
-                    addView(text(perHour(t.netCents, t.hours), 12f, C.muted))
+                1 -> for ((key, t) in Workday.byMonth(days).take(12)) {
+                    val inMonth = days.filter { it.date.toString().startsWith(key) }
+                    val label = LocalDate.parse("$key-01").format(monthFmt).replaceFirstChar { it.uppercase(pt) }
+                    list.below(periodRow(label, "${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inMonth), 8)
                 }
-                list.below(spread(left, right), 10)
+                else -> for (d in days.takeLast(14).reversed()) {
+                    val t = Workday.totals(listOf(d))
+                    list.below(periodRow(d.date.format(dayFmt).replaceFirstChar { it.uppercase(pt) }, "${String.format(pt, "%.0f km", d.km)} · ${hours(d.hours)}", t), 8)
+                }
             }
         }
-        listOf("Dias", "Semanas", "Meses").forEachIndexed { i, label ->
+        listOf("Semanas", "Meses", "Dias").forEachIndexed { i, label ->
             tabs.addView(text(label, 14f, C.faint, bold = true).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, dp(8))
+                setPadding(0, dp(9), 0, dp(9))
                 setOnClickListener { show(i) }
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
-        c.below(tabs, 12)
-        c.below(list, 4)
+        col.below(tabs, 14)
+        col.below(list, 4)
         show(0)
-        return c
+        return col
     }
 }

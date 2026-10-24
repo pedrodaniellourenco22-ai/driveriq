@@ -368,6 +368,7 @@ class SettingsActivity : Activity() {
         val secCard = section("🎛️", "Cartão e sons", "Tamanho do cartão, posição da bola, vibração e som")
         val secRules = section("📏", "As tuas regras", "Mínimos, Exclusivo da Uber, casa, objetivo do dia, viagem grande")
         val secCar = section("🚗", "Carro, custos e portagens", "Custo por km, consumo, preço da eletricidade, portagens")
+        val secExp = section("🧾", "Despesas e impostos", "Seguro, pneus, desvalorização, recibos verdes e outras despesas")
         val secDay = section("🌅", "Dia e avisos", "Dia de hoje, conselho diário, GPS e zona melhor")
         val secAddr = section("📍", "Moradas", "Procura de moradas na internet")
         val secPerm = section("🔑", "Permissões e leitura", "Acessibilidade, localização, bateria, captura de ecrãs")
@@ -487,6 +488,118 @@ class SettingsActivity : Activity() {
             },
             lp(top = 12),
         )
+
+        // ---- Despesas e impostos
+        val exp = ExpensePlan.load(this)
+        val comma = { v: Double -> String.format("%.1f", v).replace('.', ',') }
+        secExp.note("O líquido do dia desconta tudo isto ao que faturas, para veres o que sobra mesmo. São estimativas: muda-as quando souberes os valores certos.")
+        secExp.heading("Seguro do carro")
+        val insurance = secExp.field("Valor do seguro", "Por agora uma estimativa (perto de 1000 €). Muda quando souberes o valor certo.", "€", "1000", true, euros(exp.insuranceCents))
+        var insuranceYear = exp.insurancePerYear
+        secExp.segmented(listOf("ano" to "Por ano", "mes" to "Por mês"), if (insuranceYear) "ano" else "mes") { insuranceYear = it == "ano" }
+        val workDays = secExp.field("Dias que trabalhas por mês", "Serve para repartir o seguro e as outras despesas pelos dias de trabalho.", "dias", "24", true, exp.workDaysPerMonth.toString())
+        secExp.heading("Pneus")
+        val tyres = secExp.field("Preço dos 4 pneus", null, "€", "900", true, euros(exp.tyresCents))
+        val tyreLife = secExp.field("Duração dos pneus", "Quantos km fazem antes de os trocar. Num Tesla costumam durar 30 000 a 50 000 km.", "km", "40000", true, exp.tyreLifeKm.toString())
+        secExp.heading("Desvalorização e limpeza")
+        val deprec = secExp.field("Desvalorização do carro", "O que o carro perde de valor por cada km.", "c/km", "5", true, comma(exp.depreciationCentsPerKm))
+        val cleaning = secExp.field("Limpeza e pequenas reparações", "Lavagens, consumíveis, arranjos pequenos.", "c/km", "0,4", true, comma(exp.cleaningCentsPerKm))
+        secExp.heading("Recibos verdes")
+        secExp.note("Segurança Social dos independentes: 21,4% sobre 70% do que faturas, ou seja cerca de 15% do faturado, paga por trimestre. No 1.º ano de atividade estás isento. IRS: no regime simplificado só parte do que faturas é tributada; o valor abaixo é uma estimativa do que pôr de lado. IVA: isento até 15 000 € de faturação por ano. Confirma tudo com o teu contabilista.")
+        var socialOn = exp.socialSecurity
+        secExp.toggle("Pôr de lado a Segurança Social", "Desconta 14,98% do faturado. Desliga durante o 1.º ano de atividade (isento).", socialOn) { socialOn = it }
+        val irs = secExp.field("Pôr de lado para o IRS", "Parte do faturado a reservar. Depende do regime e do teu contabilista: entre cerca de 3% e 12%. Por defeito 10%.", "%", "10", true, comma(exp.irsPct))
+        secExp.heading("Outras despesas")
+        secExp.help("Despesas que não estão previstas: lavagens, telemóvel, inspeção, multas, o que for.")
+        val others = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val summary = text("", 12.5f, cText).apply {
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(cTile, 12)
+        }
+        fun periodWord(p: String) = when (p) { "dia" -> "por dia"; "ano" -> "por ano"; else -> "por mês" }
+        fun refreshSummary() {
+            val p = ExpensePlan.load(this)
+            summary.text = "Por dia de trabalho: seguro " + Engine.eur(Math.round(p.insurancePerDayCents)) + " + outras " + Engine.eur(Math.round(p.otherPerDayCents)) +
+                ".\nPor km: " + comma(p.wearCentsPerKm) + " c (pneus " + comma(p.tyreCentsPerKm) + " + desvalorização " + comma(p.depreciationCentsPerKm) + " + limpeza " + comma(p.cleaningCentsPerKm) +
+                ").\nImpostos: " + comma(p.socialShare * 100) + "% (Segurança Social) + " + comma(p.irsPct) + "% (IRS) do faturado."
+        }
+        fun renderOthers() {
+            others.removeAllViews()
+            val list = ExpensePlan.load(this).other
+            if (list.isEmpty()) others.addView(text("Ainda sem outras despesas.", 12.5f, cMuted), lp(top = 8))
+            list.forEachIndexed { i, o ->
+                val words = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(text(o.name, 14f, Color.WHITE, bold = true))
+                    addView(text(Engine.eur(o.cents.toLong()) + " " + periodWord(o.period), 12.5f, cMuted))
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    background = rounded(cInput, 12, cStroke)
+                    addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(text("Remover", 13f, cRed, bold = true).apply {
+                        setPadding(dp(8), dp(8), 0, dp(8))
+                        setOnClickListener {
+                            val p = ExpensePlan.load(this@SettingsActivity)
+                            ExpensePlan.save(this@SettingsActivity, p.copy(other = p.other.filterIndexed { j, _ -> j != i }))
+                            renderOthers()
+                            refreshSummary()
+                        }
+                    })
+                }
+                others.addView(row, lp(top = 8))
+            }
+        }
+        secExp.addView(others)
+        renderOthers()
+        val otherName = secExp.field("Nome da despesa", null, null, "ex. Lavagem", false)
+        val otherValue = secExp.field("Valor", null, "€", "0,00", true)
+        var otherPeriod = "mes"
+        secExp.segmented(listOf("dia" to "Por dia", "mes" to "Por mês", "ano" to "Por ano"), otherPeriod) { otherPeriod = it }
+        secExp.addView(
+            secondary("Adicionar despesa") {
+                val name = otherName.text.toString().trim()
+                val cents = otherValue.text.toString().replace(',', '.').toDoubleOrNull()?.let { Math.round(it * 100).toInt() } ?: 0
+                if (name.isEmpty() || cents <= 0) {
+                    Toast.makeText(this, "Indica o nome e o valor.", Toast.LENGTH_SHORT).show()
+                } else {
+                    val p = ExpensePlan.load(this)
+                    ExpensePlan.save(this, p.copy(other = p.other + OtherExpense(name, cents, otherPeriod)))
+                    otherName.setText("")
+                    otherValue.setText("")
+                    renderOthers()
+                    refreshSummary()
+                    saved("Despesa adicionada")
+                }
+            },
+            lp(top = 12),
+        )
+        secExp.heading("Resumo")
+        secExp.addView(summary, lp(top = 8))
+        refreshSummary()
+        secExp.save("Guardar despesas") {
+            val num = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull() }
+            val cents = { e: EditText -> num(e)?.let { Math.round(it * 100).toInt() } ?: 0 }
+            val old = ExpensePlan.load(this)
+            ExpensePlan.save(
+                this,
+                old.copy(
+                    insuranceCents = cents(insurance),
+                    insurancePerYear = insuranceYear,
+                    workDaysPerMonth = (num(workDays)?.toInt() ?: old.workDaysPerMonth).coerceIn(1, 31),
+                    tyresCents = cents(tyres),
+                    tyreLifeKm = (num(tyreLife)?.toInt() ?: old.tyreLifeKm).coerceAtLeast(1000),
+                    depreciationCentsPerKm = (num(deprec) ?: old.depreciationCentsPerKm).coerceIn(0.0, 50.0),
+                    cleaningCentsPerKm = (num(cleaning) ?: old.cleaningCentsPerKm).coerceIn(0.0, 50.0),
+                    socialSecurity = socialOn,
+                    irsPct = (num(irs) ?: old.irsPct).coerceIn(0.0, 60.0),
+                ),
+            )
+            refreshSummary()
+            saved("Despesas guardadas")
+        }
 
         // ---- Dia e avisos
         secDay.heading("Conselho do dia")

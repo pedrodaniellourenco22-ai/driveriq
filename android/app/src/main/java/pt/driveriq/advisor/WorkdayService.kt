@@ -64,7 +64,7 @@ class WorkdayService : Service(), LocationListener {
 
     private fun notification(): Notification {
         val day = Workday.current(this)
-        val text = day?.let { String.format(Locale("pt", "PT"), "%.1f km · bruto %s · líquido %s", it.km, Engine.eur(it.grossCents.toLong()), Engine.eur(it.netCents.toLong())) } ?: "GPS ligado (zona melhor quando parado)"
+        val text = day?.let { String.format(Locale("pt", "PT"), "%.1f km · faturado %s · líquido real %s", it.km, Engine.eur(it.grossCents.toLong()), Engine.eur(it.realNetCents.toLong())) } ?: "GPS ligado (zona melhor quando parado)"
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setContentTitle(if (day != null) "Dia de trabalho" else "DriverIQ")

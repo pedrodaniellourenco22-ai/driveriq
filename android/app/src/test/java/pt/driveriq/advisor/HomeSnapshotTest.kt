@@ -27,7 +27,7 @@ class HomeSnapshotTest {
         val d = LocalDate.parse(date)
         val start = d.atTime(startH, 0).atZone(ZoneId.of("Europe/Lisbon")).toInstant().toEpochMilli()
         val end = start + ((endH - startH) * 3_600_000).toLong()
-        return DaySummary.of(d, start, end, km, gross, car, tolls).copy(pausedMs = pausedMin * 60_000L)
+        return DaySummary.of(d, start, end, km, gross, car, tolls, ExpensePlan()).copy(pausedMs = pausedMin * 60_000L)
     }
 
     private val history = listOf(
@@ -89,19 +89,27 @@ class HomeSnapshotTest {
 
     @Test
     fun ganhos_dias() {
-        paparazzi.snapshot(screen(running, NavBar.EARNINGS, 640))
+        val v = screen(running, NavBar.EARNINGS, 900)
+        click(v, "Dias")
+        paparazzi.snapshot(v)
     }
 
     @Test
     fun ganhos_semanas() {
-        val v = screen(running, NavBar.EARNINGS, 640)
-        click(v, "Semanas")
+        paparazzi.snapshot(screen(running, NavBar.EARNINGS, 900))
+    }
+
+    /** The first week opened: every line taken off the invoiced. */
+    @Test
+    fun ganhos_semanaAberta() {
+        val v = screen(running, NavBar.EARNINGS, 1100)
+        open(v, "Semana 43")
         paparazzi.snapshot(v)
     }
 
     @Test
     fun ganhos_meses() {
-        val v = screen(running, NavBar.EARNINGS, 640)
+        val v = screen(running, NavBar.EARNINGS, 900)
         click(v, "Meses")
         paparazzi.snapshot(v)
     }

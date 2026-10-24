@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 /**
  * The bottom navigation bar, the same on every screen: four places, always in reach of the thumb.
- * Início (switch and the money of the day), Percurso (the advice of the day on the map), Ganhos
+ * Início (switch and the money of the day), Conselho (the advice of the day on the map), Ganhos
  * (history) and Definições. The active one is lit green with a pill behind its icon.
  */
 class NavBar(private val context: Context, private val selected: Int, private val onSelect: (Int) -> Unit) {
@@ -30,7 +30,7 @@ class NavBar(private val context: Context, private val selected: Int, private va
         const val OFFERS = 2
         const val EARNINGS = 3
         const val SETTINGS = 4
-        private val LABELS = listOf("Início", "Percurso", "Propostas", "Ganhos", "Definições")
+        private val LABELS = listOf("Início", "Conselho", "Propostas", "Ganhos", "Definições")
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).roundToInt()
