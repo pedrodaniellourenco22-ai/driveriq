@@ -43,6 +43,10 @@ class Prefs(context: Context) {
     var dailyGoalCents: Int
         get() = p.getInt("goal", 0)
         set(v) = p.edit().putInt("goal", v).apply()
+    /** A trip paying this much or more (cents) gets its own loud alert; 0 = off. */
+    var bigTripCents: Int
+        get() = p.getInt("bigTrip", 3000)
+        set(v) = p.edit().putInt("bigTrip", v).apply()
     var vibrate: Boolean
         get() = p.getBoolean("vibrate", true)
         set(v) = p.edit().putBoolean("vibrate", v).apply()

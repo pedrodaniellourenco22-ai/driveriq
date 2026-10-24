@@ -28,4 +28,16 @@ class FeedbackSoundTest {
             wav(File("build/sons/$name"), pcm)
         }
     }
+
+    @Test
+    fun theBigTripCallIsLongerLouderAndComesBeforeTheVerdictSound() {
+        val call = Feedback.bigTripCall()
+        assertTrue(call.sumOf { it.ms } > Feedback.melody("verde").sumOf { it.ms })
+        assertTrue(call.filter { it.hz > 0 }.all { it.volume == 1.0 })
+        val seq = Feedback.sequence("amarelo", big = true)
+        assertTrue(seq.take(call.size) == call && seq.drop(call.size) == Feedback.melody("amarelo"))
+        assertTrue(Feedback.sequence("amarelo", big = false) == Feedback.melody("amarelo"))
+        wav(File("build/sons/som-viagem-grande-verde.wav"), Feedback.pcm(Feedback.sequence("verde", big = true)))
+        wav(File("build/sons/som-viagem-grande-vermelho.wav"), Feedback.pcm(Feedback.sequence("vermelho", big = true)))
+    }
 }

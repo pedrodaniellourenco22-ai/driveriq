@@ -170,6 +170,9 @@ class SettingsActivity : Activity() {
         col.addView(text("Objetivo do dia: perto dele (90%), as zonas sem retorno descem um nível.", 13f, Color.parseColor("#9CA3AF")))
         val goal = input("Objetivo do dia em € (vazio = desligado), ex. 150", true, euros(prefs.dailyGoalCents))
         col.addView(goal)
+        col.addView(text("Viagem grande: a partir deste valor, o aviso começa com um som e uma vibração só dela (mais fortes), seguidos do som da cor.", 13f, Color.parseColor("#9CA3AF")))
+        val bigTrip = input("Valor da viagem grande em € (vazio = desligado), ex. 30", true, euros(prefs.bigTripCents))
+        col.addView(bigTrip)
         col.addView(text("Carro: consumo e preço do carregamento (para o líquido do dia).", 13f, Color.parseColor("#9CA3AF")))
         val car = Workday.car(this)
         val kwh = input("Consumo kWh/100 km, ex. 14", true, String.format("%.1f", car.kwhPer100).replace('.', ','))
@@ -189,6 +192,7 @@ class SettingsActivity : Activity() {
             prefs.homeAddress = home.text.toString().trim()
             prefs.homeFrom = homeFrom.text.toString().trim()
             prefs.dailyGoalCents = cents(goal)
+            prefs.bigTripCents = cents(bigTrip)
             val num = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull() }
             getSharedPreferences("driveriq", MODE_PRIVATE).edit().apply {
                 num(kwh)?.takeIf { it in 5.0..40.0 }?.let { putFloat("kwhPer100", it.toFloat()) }

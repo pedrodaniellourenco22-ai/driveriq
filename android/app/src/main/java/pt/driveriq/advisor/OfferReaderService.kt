@@ -114,7 +114,7 @@ class OfferReaderService : AccessibilityService() {
             val verdict = view.verdict
             lastByPlatform[platform] = Triple(now, verdict?.gainCents ?: (view.advice.accept.net50 - view.advice.decline.net50), verdict?.light ?: view.advice.light)
             card.show(view, prefs.cardLevel, prefs.dotPosition)
-            Feedback.signal(this, verdict?.light ?: view.advice.light, prefs.vibrate, prefs.sound)
+            Feedback.signal(this, verdict?.light ?: view.advice.light, prefs.vibrate, prefs.sound, big = prefs.bigTripCents > 0 && parsed.earningsCents >= prefs.bigTripCents)
             Engine.logTiming(this, System.currentTimeMillis() - seenAt)
             // Destination not known from the postal codes: ask the geocoder (network) and refresh the card.
             if (view.destination?.lat == null && parsed.destinationAddress != null) {

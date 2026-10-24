@@ -17,6 +17,8 @@ import kotlin.math.sin
  * Vibration: green one short buzz, amber two, red one long.
  * Sound (synthesised, no files): green three quick rising notes, bright and cheerful; amber two
  * mid notes, softer; red two falling notes repeated, like a gentle alarm.
+ * A big trip (above the amount set in the rules) opens with its own loud fanfare, then the verdict
+ * sound follows, so the driver looks up and still knows the colour.
  */
 object Feedback {
     private const val RATE = 22050
@@ -33,6 +35,15 @@ object Feedback {
         "vermelho" -> listOf(Tone(659.3, 220, 0.6), Tone(523.3, 260, 0.6), Tone(0.0, 120, 0.0), Tone(659.3, 220, 0.6), Tone(523.3, 260, 0.6))
         else -> emptyList()
     }
+
+    /** The attention call for a big trip: two quick rising runs and a long high note, full volume. */
+    fun bigTripCall(): List<Tone> = listOf(
+        Tone(1046.5, 70, 1.0), Tone(1318.5, 70, 1.0), Tone(1568.0, 70, 1.0), Tone(2093.0, 90, 1.0), Tone(0.0, 50, 0.0),
+        Tone(1046.5, 70, 1.0), Tone(1318.5, 70, 1.0), Tone(1568.0, 70, 1.0), Tone(2093.0, 400, 1.0), Tone(0.0, 220, 0.0),
+    )
+
+    /** What plays for an offer: the call for a big trip (if it is one), then the verdict melody. */
+    fun sequence(light: String, big: Boolean): List<Tone> = (if (big) bigTripCall() else emptyList()) + melody(light)
 
     /** 16-bit PCM of the notes, each with a short fade in/out so it never clicks. */
     fun pcm(tones: List<Tone>): ShortArray {
@@ -55,16 +66,16 @@ object Feedback {
         return out.toShortArray()
     }
 
-    private fun pattern(light: String): LongArray = when (light) {
+    private fun pattern(light: String, big: Boolean): LongArray = if (big) longArrayOf(0, 250, 80, 250, 80, 500) else when (light) {
         "verde" -> longArrayOf(0, 120)
         "amarelo" -> longArrayOf(0, 120, 120, 120)
         "vermelho" -> longArrayOf(0, 600)
         else -> longArrayOf()
     }
 
-    fun signal(context: Context, light: String, vibrate: Boolean, sound: Boolean) {
+    fun signal(context: Context, light: String, vibrate: Boolean, sound: Boolean, big: Boolean = false) {
         if (vibrate) {
-            val p = pattern(light)
+            val p = pattern(light, big)
             if (p.isNotEmpty()) runCatching {
                 val v = if (Build.VERSION.SDK_INT >= 31) {
                     (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -75,7 +86,7 @@ object Feedback {
                 v.vibrate(VibrationEffect.createWaveform(p, -1))
             }
         }
-        if (sound) play(melody(light))
+        if (sound) play(sequence(light, big))
     }
 
     /** Plays over music like navigation prompts do (the music dips for a moment). */
