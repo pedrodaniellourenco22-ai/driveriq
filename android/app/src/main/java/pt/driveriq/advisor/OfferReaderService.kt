@@ -267,7 +267,10 @@ class OfferReaderService : AccessibilityService() {
     fun hideCard() = main.post { clearAll() }
 
     /** Shows a card for a test offer (from the app's test screen). */
-    fun showTest(view: AdviceView) = card.show(view)
+    fun showTest(view: AdviceView) {
+        val prefs = Prefs(this)
+        card.show(view, prefs.cardLevel, prefs.dotPosition) // goes by itself after 25 s, like the real one
+    }
 
     override fun onInterrupt() {}
 
