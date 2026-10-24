@@ -10,8 +10,9 @@ import kotlin.math.roundToInt
 data class Flow(
     /** Offers seen in the window (both apps, this one left out). */
     val n: Int,
-    /** Offers per hour over the last [FlowMeter.RATE_MIN] minutes. */
+    /** Offers per hour over the window used ([windowMin] minutes). */
     val perHour: Double,
+    val windowMin: Int,
     /** This offer's €/h (pickup and trip) and the median €/h of the recent ones. */
     val thisEurH: Double?,
     val medianEurH: Double?,
@@ -26,11 +27,11 @@ data class Flow(
 }
 
 object FlowMeter {
-    const val WINDOW_MIN = 30
-    const val RATE_MIN = 10
+    /** Windows tried in turn, in minutes: the first with at least [MIN_OFFERS] offers is the one used (3 minutes when they fall fast, up to 20 when slow). */
+    val WINDOWS_MIN = listOf(3, 6, 10, 20)
     const val MIN_OFFERS = 4
     /** Falling at least this fast (offers/h) counts as "dropping one after another". */
-    const val BUSY_PER_HOUR = 6.0
+    const val BUSY_PER_HOUR = 20.0
     const val SLOW_TRAFFIC = 1.4
 
     private fun eurH(cents: Int, min: Double?): Double? = if (min != null && min > 0) cents / 100.0 / (min / 60) else null
@@ -42,11 +43,14 @@ object FlowMeter {
     fun read(recent: List<DayMeter.Seen>, offer: ParsedOffer, nowMs: Long, normalMinPerKm: Double?): Flow {
         val thisCents = offer.earningsCents
         val thisMin = listOfNotNull(offer.tripMin, offer.pickupMin).takeIf { it.isNotEmpty() }?.sum()
-        val window = recent.filter { it.at in (nowMs - WINDOW_MIN * 60_000L)..nowMs }
+        val last = recent.filter { it.at in (nowMs - WINDOWS_MIN.last() * 60_000L)..nowMs }
         // The offer itself was recorded a moment ago: drop the latest identical one.
-        val self = window.filter { it.platform == offer.platform && it.cents == thisCents }.maxByOrNull { it.at }
-        val others = window.filter { it !== self }
-        val rate = others.count { it.at >= nowMs - RATE_MIN * 60_000L } * 60.0 / RATE_MIN
+        val self = last.filter { it.platform == offer.platform && it.cents == thisCents }.maxByOrNull { it.at }
+        val all = last.filter { it !== self }
+        // The narrowest window with enough offers: a busy moment is read over minutes, a quiet one over longer.
+        val windowMin = WINDOWS_MIN.firstOrNull { w -> all.count { it.at >= nowMs - w * 60_000L } >= MIN_OFFERS } ?: WINDOWS_MIN.last()
+        val others = all.filter { it.at >= nowMs - windowMin * 60_000L }
+        val rate = others.size * 60.0 / windowMin
         val values = others.mapNotNull { eurH(it.cents, it.min) }
         val thisEurH = eurH(thisCents, thisMin)
         val median = values.takeIf { it.isNotEmpty() }?.sorted()?.let { it[it.size / 2] }
@@ -56,11 +60,11 @@ object FlowMeter {
             val share = better.toDouble() / values.size
             when {
                 share <= 0.25 -> "avancar"
-                share >= 0.75 && rate >= BUSY_PER_HOUR -> "esperar"
+                share >= 0.75 && rate >= BUSY_PER_HOUR && others.any { it.at >= nowMs - 3 * 60_000L } -> "esperar"
                 else -> null
             }
         }
-        return Flow(values.size, rate, thisEurH, median, better, traffic, hint)
+        return Flow(values.size, rate, windowMin, thisEurH, median, better, traffic, hint)
     }
 
     /** Short remark for the card, or null. */
