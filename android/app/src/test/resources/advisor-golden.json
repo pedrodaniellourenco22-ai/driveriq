@@ -2594,7 +2594,9 @@
     "stuckRisk": true,
     "fewData": false,
     "noZone": false,
-    "roundTrip": false
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
    }
   },
   {
@@ -2674,7 +2676,9 @@
     "stuckRisk": false,
     "fewData": false,
     "noZone": false,
-    "roundTrip": false
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
    }
   },
   {
@@ -2761,7 +2765,9 @@
     "stuckRisk": true,
     "fewData": false,
     "noZone": false,
-    "roundTrip": false
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
    }
   },
   {
@@ -2856,7 +2862,9 @@
     "stuckRisk": true,
     "fewData": false,
     "noZone": false,
-    "roundTrip": false
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
    }
   },
   {
@@ -2894,11 +2902,11 @@
     "light": "vermelho",
     "accept": {
      "runs": 2000,
-     "p25": 3276,
-     "p50": 3855,
-     "p75": 4277,
+     "p25": 2739,
+     "p50": 3318,
+     "p75": 3740,
      "km50": 171.4,
-     "net50": 1593,
+     "net50": 1056,
      "pNextWithin10": 0.2495,
      "pNextWithin20": 0.49,
      "nextTop": [
@@ -2943,7 +2951,99 @@
     "stuckRisk": true,
     "fewData": false,
     "noZone": false,
-    "roundTrip": true
+    "roundTrip": true,
+    "returnTollCents": 537,
+    "tollEstimated": true
+   }
+  },
+  {
+   "offer": {
+    "earningsCents": 2900,
+    "pickupMin": 4,
+    "tripMin": 61,
+    "pickupKm": 2.3,
+    "tripKm": 74.6,
+    "returnTollCents": 220,
+    "destination": {
+     "zone": "8000",
+     "zoneLabel": "Faro",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 540,
+     "weekday": 1,
+     "month": 10
+    }
+   },
+   "current": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 540,
+    "weekday": 1,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "light": "vermelho",
+    "accept": {
+     "runs": 2000,
+     "p25": 3056,
+     "p50": 3635,
+     "p75": 4057,
+     "km50": 171.4,
+     "net50": 1373,
+     "pNextWithin10": 0.2495,
+     "pNextWithin20": 0.49,
+     "nextTop": [
+      {
+       "zoneLabel": "Amadora",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.259,
+     "firstWait50": 22,
+     "pReturn": 0,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 2236,
+     "p50": 3064,
+     "p75": 4072,
+     "km50": 88.9,
+     "net50": 2015,
+     "pNextWithin10": 0.238,
+     "pNextWithin20": 0.4465,
+     "nextTop": [
+      {
+       "zoneLabel": "Amadora",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.2335,
+     "firstWait50": 22,
+     "pReturn": null,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "stuckRisk": true,
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": true,
+    "returnTollCents": 220,
+    "tollEstimated": false
    }
   },
   {
@@ -3046,7 +3146,9 @@
     "stuckRisk": false,
     "fewData": false,
     "noZone": true,
-    "roundTrip": false
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
    }
   },
   {
@@ -3141,7 +3243,9 @@
     "stuckRisk": true,
     "fewData": false,
     "noZone": false,
-    "roundTrip": false
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
    }
   }
  ],

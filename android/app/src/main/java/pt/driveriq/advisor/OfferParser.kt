@@ -17,6 +17,8 @@ data class ParsedOffer(
     val destinationAddress: String?,
     /** The offer shows dynamic pricing ("Tarifa dinâmica", surge). */
     val surge: Boolean = false,
+    /** The toll the offer shows ("Portagem • 2,20 €", Bolt), in cents. */
+    val tollCents: Int? = null,
 ) {
     /** Identity of the offer on screen, to avoid recomputing while it stays visible. */
     val signature: String get() = "$platform|$earningsCents|$tripMin|$tripKm|$destinationAddress"
@@ -119,6 +121,7 @@ object OfferParser {
             pickupAddress = pickupAddress,
             destinationAddress = destinationAddress,
             surge = clean.any { surgeWords.containsMatchIn(it) },
+            tollCents = clean.firstOrNull { it.contains("portagem", ignoreCase = true) }?.let { t -> money.find(t) }?.let { m -> Math.round(num(m.groupValues[1].ifEmpty { m.groupValues[2] }) * 100).toInt() },
         )
     }
 }

@@ -112,4 +112,15 @@ class OfferParserTest {
         assertEquals("R. da Palmeira 23, 1200-311 Lisboa, Portugal, Lisbon", o.pickupAddress)
         assertEquals("Rua Correia Teles 36, Lisboa", o.destinationAddress)
     }
+
+    @Test
+    fun readsTheTollABoltOfferShows() {
+        val o = OfferParser.parse(
+            "bolt",
+            listOf("Bolt", "Portagem • 2,20 €", "22,98 € (Líquidos, incluindo impostos)", "2 min • 0.8 km", "R. Dom Dinis 7, Amadora 2720-163", "44 min • 54.1 km", "Atlantic Ferris, Doca do Comércio, Setúbal", "Aceitar"),
+        )!!
+        assertEquals(2298, o.earningsCents)
+        assertEquals(220, o.tollCents)
+        assertNull(OfferParser.parse("uber", listOf("UberX", "4,39 €", "8 min (4.5 km) de distância", "Lisboa", "Viagem de 1 min (0.2 km)", "Lisboa", "Aceitar"))!!.tollCents)
+    }
 }

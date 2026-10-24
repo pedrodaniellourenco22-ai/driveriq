@@ -229,6 +229,7 @@ object Engine {
                 destination = situation(dest),
                 pickupKm = offer.pickupKm,
                 tripKm = offer.tripKm,
+                returnTollCents = offer.tollCents,
             ),
             situation(here),
             opts,

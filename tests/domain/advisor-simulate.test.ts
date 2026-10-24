@@ -258,6 +258,25 @@ describe('destinations with no history at all', () => {
     expect(a.accept.km50).toBeGreaterThan(150);
   });
 
+  it('counts the toll of the way back: the one the offer shows, or an estimate by the km when it shows none', () => {
+    const base = { earningsCents: 2900, pickupMin: 4, tripMin: 61, pickupKm: 2.3, tripKm: 74.6, destination: faro };
+    const estimated = adviseOffer(history, base, at('centro'), { costPerKmCents: 13 });
+    expect(estimated.tollEstimated).toBe(true);
+    expect(estimated.returnTollCents).toBe(Math.round(74.6 * 0.8 * 9)); // ≈ 5,37 €
+    const shown = adviseOffer(history, { ...base, returnTollCents: 220 }, at('centro'), { costPerKmCents: 13 });
+    expect(shown.tollEstimated).toBe(false);
+    expect(shown.returnTollCents).toBe(220);
+    // A bigger toll on the way back leaves less: the accepted side is exactly the difference lower.
+    expect(estimated.accept.net50).toBeLessThan(shown.accept.net50);
+    expect(shown.accept.net50 - estimated.accept.net50).toBe(estimated.returnTollCents - 220);
+  });
+
+  it('counts no toll when it is not a round trip', () => {
+    const a = adviseOffer(history, { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: at('periferia') }, at('centro'), { costPerKmCents: 10 });
+    expect(a.returnTollCents).toBe(0);
+    expect(a.tollEstimated).toBe(false);
+  });
+
   it('keeps the old estimate for a short trip to an unseen place near the driver', () => {
     const offer = { earningsCents: 900, pickupMin: 4, tripMin: 20, pickupKm: 1, tripKm: 9, destination: faro };
     const a = adviseOffer(history, offer, at('centro'), { costPerKmCents: 13 });

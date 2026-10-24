@@ -128,7 +128,10 @@ object Rules {
         }
 
         // A far destination with no history at all: accepting was counted as going there and coming back empty.
-        if (a.roundTrip) notes += Note("Sem histórico em " + (v.destination?.zone?.label ?: "este destino") + ": contei a ida e a volta vazia", true)
+        if (a.roundTrip) {
+            notes += Note("Sem histórico em " + (v.destination?.zone?.label ?: "este destino") + ": contei a ida e a volta vazia", true)
+            if (a.returnTollCents > 0) notes += Note("Portagem da volta: " + eur(a.returnTollCents) + (if (a.tollEstimated) " (estimada)" else " (a da proposta)"), true)
+        }
 
         // A far destination known from few past drop-offs: never green, and say why.
         if (a.fewData) {

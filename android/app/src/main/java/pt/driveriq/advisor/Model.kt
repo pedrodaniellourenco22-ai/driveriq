@@ -86,9 +86,22 @@ data class Offer(
     val destination: Situation,
     val pickupKm: Double? = null,
     val tripKm: Double? = null,
+    /** The toll the offer shows (Bolt): the toll of the empty way back in a round trip. */
+    val returnTollCents: Int? = null,
 )
 
-data class Advice(val light: String, val accept: Forecast, val decline: Forecast, val stuckRisk: Boolean = false, val fewData: Boolean = false, val noZone: Boolean = false, val roundTrip: Boolean = false)
+data class Advice(
+    val light: String,
+    val accept: Forecast,
+    val decline: Forecast,
+    val stuckRisk: Boolean = false,
+    val fewData: Boolean = false,
+    val noZone: Boolean = false,
+    val roundTrip: Boolean = false,
+    /** In a round trip, the toll of the way back counted against the offer (cents), and whether it is an estimate. */
+    val returnTollCents: Int = 0,
+    val tollEstimated: Boolean = false,
+)
 
 data class SimOptions(
     /** Minutes looked at; for an offer, after arriving at the destination. */

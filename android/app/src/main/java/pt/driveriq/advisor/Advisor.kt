@@ -57,6 +57,11 @@ const val FEW_SAMPLES = 20
 /** An offer of at least this many km (pickup + trip) to a place with no history is counted as a round trip (as in simulate.ts). */
 const val FAR_TRIP_KM = 40.0
 
+/** Estimate of the toll of the way back when the offer shows none (as in simulate.ts): motorway share x class-1 cents per km. */
+private const val MOTORWAY_SHARE = 0.8
+private const val TOLL_CENTS_PER_KM = 9
+fun estimateTollCents(km: Double): Int = floor(km * MOTORWAY_SHARE * TOLL_CENTS_PER_KM + 0.5).toInt()
+
 /** Localities whose centre (mean of their drop-offs with a point) is more than 25 km from central Lisbon. */
 private fun farLabels(history: List<AfterDropoff>): Set<String> {
     val lat = LinkedHashMap<String, Double>()
@@ -256,24 +261,28 @@ object Advisor {
         var decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizon))
         var noZone = false
         var roundTrip = false
+        var returnTollCents = 0
+        var tollEstimated = false
         if (accept.evidence.level == "geral") {
             // The destination has nothing of its own: the average of the whole history is not what happens there.
             if (decline.evidence.level == "geral") noZone = true
             else if (upfrontKm >= FAR_TRIP_KM) {
                 // Far and unknown: the way back is empty (same km and time), then work as usual from here, over the same window for both.
                 roundTrip = true
+                tollEstimated = offer.returnTollCents == null
+                returnTollCents = offer.returnTollCents ?: estimateTollCents(offer.tripKm ?: 0.0)
                 val horizonBack = minutes + offer.tripMin + opts.horizonMin
-                accept = forecast(history, later(current, minutes + offer.tripMin), offer.earningsCents.toDouble(), minutes + offer.tripMin, upfrontKm + (offer.tripKm ?: 0.0), opts.copy(horizonMin = horizonBack, returnToLabel = current.zoneLabel))
+                accept = forecast(history, later(current, minutes + offer.tripMin), (offer.earningsCents - returnTollCents).toDouble(), minutes + offer.tripMin, upfrontKm + (offer.tripKm ?: 0.0), opts.copy(horizonMin = horizonBack, returnToLabel = current.zoneLabel))
                 decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizonBack))
             }
         }
         val stuckRisk = accept.evidence.level != "sem-dados" && accept.pWaitOver30 >= STUCK_THRESHOLD
-        if (noZone || accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, if (noZone) false else stuckRisk, false, noZone, false)
+        if (noZone || accept.evidence.level == "sem-dados" || decline.evidence.level == "sem-dados") return Advice("sem-dados", accept, decline, if (noZone) false else stuckRisk, false, noZone, false, 0, false)
         val gain = accept.net50 - decline.net50
         val margin = max(200.0, decline.net50 * 0.1)
         val fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES
         val raw = if (gain >= margin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
         val light = if (fewData && raw == "verde") "amarelo" else raw
-        return Advice(light, accept, decline, stuckRisk, fewData, false, roundTrip)
+        return Advice(light, accept, decline, stuckRisk, fewData, false, roundTrip, returnTollCents, tollEstimated)
     }
 }

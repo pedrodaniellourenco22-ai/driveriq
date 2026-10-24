@@ -82,6 +82,7 @@ class AdvisorGoldenTest {
                 destination = sit(o.getJSONObject("destination")),
                 pickupKm = if (o.has("pickupKm")) o.getDouble("pickupKm") else null,
                 tripKm = if (o.has("tripKm")) o.getDouble("tripKm") else null,
+                returnTollCents = if (o.has("returnTollCents")) o.getInt("returnTollCents") else null,
             )
             val a = Advisor.adviseOffer(history, offer, sit(c.getJSONObject("current")), opts(c.getJSONObject("opts")))
             val e = c.getJSONObject("expected")
@@ -90,6 +91,8 @@ class AdvisorGoldenTest {
             assertEquals("advice $i fewData", e.getBoolean("fewData"), a.fewData)
             assertEquals("advice $i noZone", e.getBoolean("noZone"), a.noZone)
             assertEquals("advice $i roundTrip", e.getBoolean("roundTrip"), a.roundTrip)
+            assertEquals("advice $i returnToll", e.getInt("returnTollCents"), a.returnTollCents)
+            assertEquals("advice $i tollEstimated", e.getBoolean("tollEstimated"), a.tollEstimated)
             check(e.getJSONObject("accept"), a.accept, "advice $i accept")
             check(e.getJSONObject("decline"), a.decline, "advice $i decline")
         }

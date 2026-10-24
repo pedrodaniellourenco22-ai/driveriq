@@ -391,6 +391,9 @@ export type Advice = {
    * back empty (same km and time as the way there), then working as usual from where the driver is now.
    */
   roundTrip: boolean;
+  /** In a round trip, the toll of the way back counted against the offer (cents), and whether it is an estimate. */
+  returnTollCents: number;
+  tollEstimated: boolean;
 };
 
 /** An offer of at least this many km (pickup + trip) to a place with no history is counted as a round trip. */
@@ -408,7 +411,17 @@ export type Offer = {
   /** Distance to the pickup and of the trip, when the offer shows them. */
   pickupKm?: number;
   tripKm?: number;
+  /** The toll the offer shows (Bolt): taken as the toll of the empty way back when the trip is counted as there and back. */
+  returnTollCents?: number;
 };
+
+/**
+ * Estimate of the toll of the way back when the offer does not show one (Uber): the share of the trip km on
+ * motorway times the average class-1 toll per km. Only used for trips counted as there and back.
+ */
+export const MOTORWAY_SHARE = 0.8;
+export const TOLL_CENTS_PER_KM = 9;
+export const estimateTollCents = (km: number): number => Math.round(km * MOTORWAY_SHARE * TOLL_CENTS_PER_KM);
 
 /**
  * Compares taking the offer (earn it, then continue from its destination at arrival time) with
@@ -427,6 +440,8 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   let decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
   let noZone = false;
   let roundTrip = false;
+  let returnTollCents = 0;
+  let tollEstimated = false;
   if (accept.evidence.level === 'geral') {
     // The destination has nothing of its own, so the estimate would be the average of the whole history, which is
     // not what happens there. If where the driver is has nothing either, there is no basis at all.
@@ -434,14 +449,16 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
     else if (upfrontKm >= FAR_TRIP_KM) {
       // Far and unknown: assume the way back is empty (same km and time), then work as usual from here, over the same window for both.
       roundTrip = true;
+      tollEstimated = offer.returnTollCents == null;
+      returnTollCents = offer.returnTollCents ?? estimateTollCents(offer.tripKm ?? 0);
       const horizonBack = minutes + offer.tripMin + (opts.horizonMin ?? 60);
-      accept = forecast(history, later(current, minutes + offer.tripMin), { cents: offer.earningsCents, minutes: minutes + offer.tripMin, km: upfrontKm + (offer.tripKm ?? 0) }, { ...opts, horizonMin: horizonBack, returnToLabel: current.zoneLabel });
+      accept = forecast(history, later(current, minutes + offer.tripMin), { cents: offer.earningsCents - returnTollCents, minutes: minutes + offer.tripMin, km: upfrontKm + (offer.tripKm ?? 0) }, { ...opts, horizonMin: horizonBack, returnToLabel: current.zoneLabel });
       decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin: horizonBack });
     }
   }
   const stuckRisk = accept.evidence.level !== 'sem-dados' && accept.pWaitOver30 >= STUCK_THRESHOLD;
   if (noZone || accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
-    return { light: 'sem-dados', accept, decline, stuckRisk: noZone ? false : stuckRisk, fewData: false, noZone, roundTrip: false };
+    return { light: 'sem-dados', accept, decline, stuckRisk: noZone ? false : stuckRisk, fewData: false, noZone, roundTrip: false, returnTollCents: 0, tollEstimated: false };
   }
   const gain = accept.net50 - decline.net50;
   // Green when the typical outcome is clearly better; red when clearly worse.
@@ -449,5 +466,5 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES;
   const raw = gain >= margin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
   const light = fewData && raw === 'verde' ? 'amarelo' : raw;
-  return { light, accept, decline, stuckRisk, fewData, noZone: false, roundTrip };
+  return { light, accept, decline, stuckRisk, fewData, noZone: false, roundTrip, returnTollCents, tollEstimated };
 }
