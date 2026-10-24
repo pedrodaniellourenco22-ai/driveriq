@@ -5,9 +5,9 @@ import kotlin.math.roundToInt
 
 /** The driver's own rules, set in the app. Amounts in cents. */
 data class DriverRules(
-    /** Minimums; 0 turns a minimum off. Defaults: the driver's 10% worst trips (0,43 €/km, 12,80 €/h). */
+    /** Minimums; 0 turns a minimum off. Defaults: the driver's 10% worst trips (0,43 €/km) and the 16,00 €/h the driver wants. */
     val minPerKmCents: Int = 43,
-    val minPerHourCents: Int = 1280,
+    val minPerHourCents: Int = 1600,
     /** Home and the time from which offers are judged as the way home ("18:30"); null = off. */
     val home: Engine.Located? = null,
     val homeFromMinute: Int? = null,
@@ -50,10 +50,19 @@ object Rules {
     /** Road distance from a straight line (Lisbon streets and bridges). */
     const val ROAD_FACTOR = 1.3
 
-    /** A busy day raises the minimums by this much (with the usual pay: 0,54 €/km and 16,00 €/h for the defaults)... */
+    /**
+     * The minimum per hour hardly moves with the day: the bad trips are the long ones whatever the day, and a lower hourly minimum
+     * means more waiting. Only a very weak day (no trips at all) lets it down a little.
+     */
+    fun hourFactor(day: DayView?): Double = if (day != null && day.level == DayLevel.FRACO && day.waitFactor >= VERY_WEAK_WAIT_FACTOR) VERY_WEAK_HOUR_FACTOR else 1.0
+
+    /** The hourly minimum on a very weak day: −10% (16,00 → 14,40 €/h). */
+    const val VERY_WEAK_HOUR_FACTOR = 0.9
+
+    /** A busy day raises the minimums by this much (with the usual pay: 0,54 €/km for the default; the minimum per hour does not follow, see [hourFactor])... */
     const val BUSY_BOOST = 1.25
 
-    /** ...and at most to this (0,65 €/km and 19,20 €/h for the defaults). */
+    /** ...and at most to this (0,65 €/km for the default). */
     const val BUSY_CAP = 1.5
 
     /** Waits this many times longer than usual make the day very weak (DayMeter limits the factor to 2). */
@@ -117,7 +126,7 @@ object Rules {
         // Minimums of the day
         val (factor, why) = dayFactor(v.day)
         val minKm = (rules.minPerKmCents * factor).roundToInt()
-        val minHour = (rules.minPerHourCents * factor).roundToInt()
+        val minHour = (rules.minPerHourCents * hourFactor(v.day)).roundToInt()
         val o = v.offer
         val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
         val perKm = if (km > 0) o.earningsCents / km else null

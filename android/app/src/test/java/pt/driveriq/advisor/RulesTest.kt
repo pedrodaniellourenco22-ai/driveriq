@@ -63,6 +63,17 @@ class RulesTest {
     }
 
     @Test
+    fun hourMinimumBarelyMovesWithTheDay() {
+        // the minimum per hour is the same on a busy, normal or weak day; only a very weak one (waits twice as long) lets it down 10%
+        assertEquals(1.0, Rules.hourFactor(DayView(DayLevel.FORTE, "", "", 0.7, payKm = 1.3, payHour = 1.3)), 1e-9)
+        assertEquals(1.0, Rules.hourFactor(DayView(DayLevel.NORMAL, "", "", 1.0)), 1e-9)
+        assertEquals(1.0, Rules.hourFactor(DayView(DayLevel.FRACO, "", "", 1.5)), 1e-9)
+        assertEquals(0.9, Rules.hourFactor(DayView(DayLevel.FRACO, "", "", 2.0)), 1e-9)
+        assertEquals(1.0, Rules.hourFactor(null), 1e-9)
+        assertEquals(1600, DriverRules().minPerHourCents)
+    }
+
+    @Test
     fun onTheWayHomeTheKmSavedCount() {
         // 1,20 € better than staying; Almada is ~8 km closer to home (Seixal) than Lisbon: +1,08 €.
         val v = view(800, 8.0, 25.0, 1570, 1450, "amarelo", dest = almada)
