@@ -298,3 +298,30 @@ describe('destinations with no history at all', () => {
     expect(a.noZone).toBe(false);
   });
 });
+
+describe('green at a destination with no return', () => {
+  // Periferia: waits of 30–50 min, so the driver is often left waiting there (stuckRisk).
+  const offer = (cents: number) => ({ earningsCents: cents, pickupMin: 4, tripMin: 18, pickupKm: 1, tripKm: 9, destination: at('periferia') });
+  const advice = (cents: number) => adviseOffer(history, offer(cents), at('centro'), { costPerKmCents: 10 });
+
+  it('needs an advantage of 6 € or more to be green, between 2 € and 6 € it is amber', () => {
+    let amber: ReturnType<typeof advice> | null = null;
+    let green: ReturnType<typeof advice> | null = null;
+    for (let cents = 300; cents <= 6000; cents += 25) {
+      const a = advice(cents);
+      const gain = a.accept.net50 - a.decline.net50;
+      if (a.stuckRisk && gain >= 200 && gain < 600 && !amber) amber = a;
+      if (a.stuckRisk && gain >= 600 && !green) green = a;
+    }
+    expect(amber).not.toBeNull();
+    expect(amber!.light).toBe('amarelo'); // would have been green with the usual 2 € margin
+    expect(green).not.toBeNull();
+    expect(green!.light).toBe('verde');
+  });
+
+  it('keeps the usual margin where the driver is not left waiting', () => {
+    const a = adviseOffer(history, { earningsCents: 1500, pickupMin: 4, tripMin: 18, pickupKm: 1, tripKm: 9, destination: at('centro') }, at('periferia'), { costPerKmCents: 10 });
+    expect(a.stuckRisk).toBe(false);
+    expect(a.light).toBe('verde');
+  });
+});

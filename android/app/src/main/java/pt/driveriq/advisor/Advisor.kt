@@ -138,6 +138,9 @@ object Advisor {
     /** Share of first waits over 30 minutes from which the destination is flagged as "no return". */
     const val STUCK_THRESHOLD = 0.25
 
+    /** With "sem retorno" green needs this much more than staying put, in cents (as in simulate.ts). */
+    const val STUCK_GREEN_MARGIN_CENTS = 600.0
+
     /** The same situation [minutes] later on the clock (time band follows); unchanged without a clock. */
     fun later(s: Situation, minutes: Double): Situation {
         val m0 = s.minuteOfDay ?: return s
@@ -281,7 +284,9 @@ object Advisor {
         val gain = accept.net50 - decline.net50
         val margin = max(200.0, decline.net50 * 0.1)
         val fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES
-        val raw = if (gain >= margin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
+        // A destination where the driver is often left waiting ("sem retorno") needs a much bigger advantage to be green.
+        val greenMargin = if (stuckRisk) max(STUCK_GREEN_MARGIN_CENTS, margin) else margin
+        val raw = if (gain >= greenMargin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
         val light = if (fewData && raw == "verde") "amarelo" else raw
         return Advice(light, accept, decline, stuckRisk, fewData, false, roundTrip, returnTollCents, tollEstimated)
     }

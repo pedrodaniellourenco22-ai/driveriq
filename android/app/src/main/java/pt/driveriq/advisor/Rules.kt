@@ -52,9 +52,10 @@ object Rules {
         else -> light
     }
 
-    private fun lightFor(gain: Long, declineNet: Long): String {
+    private fun lightFor(gain: Long, declineNet: Long, stuck: Boolean = false): String {
         val margin = maxOf(MARGIN_CENTS.toDouble(), declineNet * 0.1)
-        return if (gain >= margin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
+        val greenMargin = if (stuck) maxOf(Advisor.STUCK_GREEN_MARGIN_CENTS, margin) else margin
+        return if (gain >= greenMargin) "verde" else if (gain <= -margin) "vermelho" else "amarelo"
     }
 
     private fun eur(cents: Number) = String.format("%.2f €", cents.toDouble() / 100).replace('.', ',')
@@ -83,7 +84,7 @@ object Rules {
             val fromDest = Places.distanceKm(dest.lat, dest.lng, home.lat, home.lng) * ROAD_FACTOR
             val saved = Math.round((fromHere - fromDest) * v.costPerKmCents)
             gain += saved
-            light = lightFor(gain, a.decline.net50)
+            light = lightFor(gain, a.decline.net50, a.stuckRisk)
             notes += if (saved >= 0) {
                 Note("Regresso a casa: ficas a ${Math.round(fromDest)} km de casa (poupas ${eur(saved)})", false)
             } else {

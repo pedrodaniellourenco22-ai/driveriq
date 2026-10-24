@@ -399,6 +399,9 @@ export type Advice = {
 /** An offer of at least this many km (pickup + trip) to a place with no history is counted as a round trip. */
 export const FAR_TRIP_KM = 40;
 
+/** With "sem retorno" green needs this much more than staying put, in cents (otherwise the usual margin: 2 € or 10%). */
+export const STUCK_GREEN_MARGIN_CENTS = 600;
+
 /** Share of first waits over 30 minutes from which the destination is flagged as "no return". */
 export const STUCK_THRESHOLD = 0.25;
 
@@ -464,7 +467,9 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   // Green when the typical outcome is clearly better; red when clearly worse.
   const margin = Math.max(200, decline.net50 * 0.1);
   const fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES;
-  const raw = gain >= margin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
+  // A destination where the driver is often left waiting ("sem retorno") needs a much bigger advantage to be green.
+  const greenMargin = stuckRisk ? Math.max(STUCK_GREEN_MARGIN_CENTS, margin) : margin;
+  const raw = gain >= greenMargin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
   const light = fewData && raw === 'verde' ? 'amarelo' : raw;
   return { light, accept, decline, stuckRisk, fewData, noZone: false, roundTrip, returnTollCents, tollEstimated };
 }
