@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import java.util.concurrent.Executors
 
@@ -22,6 +23,8 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
     private lateinit var scroll: ScrollView
+    private lateinit var navHost: LinearLayout
+    private var tab = NavBar.HOME
     private var plan: DayPlan.Plan? = null
     private var outlines: List<Outline> = emptyList()
 
@@ -49,7 +52,7 @@ class MainActivity : Activity() {
                 if (OfferReaderService.instance == null) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 else startActivity(Intent(this, SettingsActivity::class.java))
             },
-            settings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+            openTab = { goTo(it) },
         )
     }
 
@@ -57,13 +60,50 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         scroll = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0B0F17")) }
-        setContentView(scroll)
+        navHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0F131A"))
+            fitsSystemWindows = true
+        }
+        setContentView(navHost)
+        tab = savedInstanceState?.getInt("tab") ?: intent.getIntExtra("tab", NavBar.HOME)
+        drawNav()
         DayPlan.schedule(this)
         bg.execute {
             plan = DayPlan.today(this)
             outlines = Engine.model(this)?.outlines.orEmpty()
             runOnUiThread { refresh() }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("tab", tab)
+    }
+
+    /** Back from Definições: the bar sends us here with the tab to show. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        goTo(intent.getIntExtra("tab", NavBar.HOME))
+    }
+
+    private fun goTo(t: Int) {
+        if (t == NavBar.SETTINGS) {
+            startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            return
+        }
+        tab = t
+        drawNav()
+        scroll.scrollTo(0, 0)
+        refresh()
+    }
+
+    /** The page on top, the bar below it. */
+    private fun drawNav() {
+        navHost.removeAllViews()
+        navHost.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        navHost.addView(NavBar(this, tab) { goTo(it) }.build())
     }
 
     override fun onResume() {
@@ -96,7 +136,7 @@ class MainActivity : Activity() {
         )
         val y = scroll.scrollY
         scroll.removeAllViews()
-        scroll.addView(HomeView(this, actions).build(state), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        scroll.addView(HomeView(this, actions).build(state, tab), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         scroll.post { scroll.scrollTo(0, y) }
     }
 

@@ -42,7 +42,7 @@ class HomeActions(
     val dayButton: () -> Unit = {},
     val pauseButton: () -> Unit = {},
     val fixProblems: () -> Unit = {},
-    val settings: () -> Unit = {},
+    val openTab: (Int) -> Unit = {},
 )
 
 /**
@@ -117,23 +117,46 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     private fun hours(h: Double) = String.format(pt, "%.1f h", h)
     private fun perHour(c: Int, h: Double) = if (h >= 0.5) String.format(pt, "%.1f €/h", c / 100.0 / h) else "–"
 
-    fun build(s: HomeState): View {
+    /** One tab of the app: [NavBar.HOME], [NavBar.ROUTE] or [NavBar.EARNINGS]. */
+    fun build(s: HomeState, tab: Int = NavBar.HOME): View {
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(C.page)
             setPadding(dp(16), dp(20), dp(16), dp(28))
         }
-        col.addView(spread(text("DriverIQ", 24f, C.text, bold = true), text("Definições", 14f, C.muted, bold = true).apply {
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = rounded(C.grayBg, 12)
-            setOnClickListener { actions.settings() }
-        }))
-        col.below(switchCard(s), 16)
-        for (p in s.problems) col.below(problem(p), 8)
-        col.below(todayCard(s), 12)
-        s.plan?.let { col.below(planCard(it, s.outlines), 12) }
-        col.below(historyCard(s.history), 12)
+        when (tab) {
+            NavBar.ROUTE -> {
+                col.addView(text("Percurso", 24f, C.text, bold = true))
+                if (s.plan != null) col.below(planCard(s.plan, s.outlines), 16)
+                else col.below(card().apply { addView(text("A preparar o conselho do dia… Precisa do histórico carregado (Definições).", 14f, C.muted)) }, 16)
+            }
+            NavBar.EARNINGS -> {
+                col.addView(text("Ganhos", 24f, C.text, bold = true))
+                col.below(historyCard(s.history), 16)
+            }
+            else -> {
+                col.addView(text("DriverIQ", 24f, C.text, bold = true))
+                col.below(switchCard(s), 16)
+                for (p in s.problems) col.below(problem(p), 8)
+                col.below(todayCard(s), 12)
+                nextStop(s.plan)?.let { col.below(it, 12) }
+            }
+        }
         return col
+    }
+
+    /** What comes next in the plan, as a small card that opens the route. */
+    private fun nextStop(plan: DayPlan.Plan?): View? {
+        plan ?: return null
+        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        val next = plan.blocks.firstOrNull { !it.lunch && it.to > now } ?: return null
+        val c = card()
+        c.addView(spread(title("A seguir"), text("Ver percurso ›", 12f, C.green, bold = true)))
+        val where = next.zone + (next.parish?.let { " · $it" } ?: "")
+        c.below(text(where, 18f, C.text, bold = true), 8)
+        c.addView(text("${hhmm(next.from)} – ${hhmm(next.to)} · ~${(next.grossPerHourCents / 100.0).roundToInt()} €/h", 13f, C.muted))
+        c.setOnClickListener { actions.openTab(NavBar.ROUTE) }
+        return c
     }
 
     /** Big on/off: on, the cards appear over Uber/Bolt; off, nothing is read. */

@@ -50,7 +50,17 @@ class HomeSnapshotTest {
         DayPlan.compute(m.after, date, m.defaultCostPerKmCents, m.emptyKmPerTrip, runs = 600).copy(goalCents = 8000) to m.outlines
     }
 
-    private fun home(s: HomeState) = HomeView(paparazzi.context, HomeActions()).build(s)
+    /** A tab with the navigation bar under it, as on the phone (the page is cut to [heightDp] so it stays sharp). */
+    private fun screen(s: HomeState, tab: Int, heightDp: Int = 0): View {
+        val page = HomeView(paparazzi.context, HomeActions()).build(s, tab)
+        val d = paparazzi.context.resources.displayMetrics.density
+        return LinearLayout(paparazzi.context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(android.graphics.Color.parseColor("#0B0F17"))
+            addView(page, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, if (heightDp > 0) (heightDp * d).toInt() else LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(NavBar(paparazzi.context, tab) {}.build())
+        }
+    }
 
     private fun click(v: View, label: String): Boolean {
         if (v is TextView && v.text.toString() == label) return v.performClick()
@@ -58,48 +68,41 @@ class HomeSnapshotTest {
         return false
     }
 
-    /** Only some parts of the page (header 0, switch 1, today 2, plan 3, history 4), so each picture stays sharp. */
-    private fun parts(v: View, vararg keep: Int): View {
-        val col = v as LinearLayout
-        for (i in col.childCount - 1 downTo 0) if (i !in keep) col.removeViewAt(i)
-        return col
-    }
-
     private val running = HomeState(true, today = today, running = true, goalCents = 8000, plan = realPlan?.first, outlines = realPlan?.second.orEmpty(), history = history)
 
     @Test
     fun inicio_diaACorrer() {
-        paparazzi.snapshot(parts(home(running), 0, 1, 2))
+        paparazzi.snapshot(screen(running, NavBar.HOME, 740))
     }
 
     @Test
     fun inicio_desligadoDiaPorComecar() {
-        paparazzi.snapshot(parts(home(HomeState(false, problems = listOf("Leitura das propostas desligada"), history = history)), 0, 1, 2, 3))
+        paparazzi.snapshot(screen(HomeState(false, problems = listOf("Leitura das propostas desligada"), history = history, plan = realPlan?.first, outlines = realPlan?.second.orEmpty()), NavBar.HOME, 740))
     }
 
     @Test
-    fun conselhoDoDia() {
+    fun percurso() {
         if (realPlan == null) return
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2850))
-        paparazzi.snapshot(parts(home(running), 3))
+        paparazzi.snapshot(screen(running, NavBar.ROUTE))
     }
 
     @Test
-    fun historico_dias() {
-        paparazzi.snapshot(parts(home(running), 4))
+    fun ganhos_dias() {
+        paparazzi.snapshot(screen(running, NavBar.EARNINGS, 640))
     }
 
     @Test
-    fun historico_semanas() {
-        val v = home(running)
+    fun ganhos_semanas() {
+        val v = screen(running, NavBar.EARNINGS, 640)
         click(v, "Semanas")
-        paparazzi.snapshot(parts(v, 4))
+        paparazzi.snapshot(v)
     }
 
     @Test
-    fun historico_meses() {
-        val v = home(running)
+    fun ganhos_meses() {
+        val v = screen(running, NavBar.EARNINGS, 640)
         click(v, "Meses")
-        paparazzi.snapshot(parts(v, 4))
+        paparazzi.snapshot(v)
     }
 }
