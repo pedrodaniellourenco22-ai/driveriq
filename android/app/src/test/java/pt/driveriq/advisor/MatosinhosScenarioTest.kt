@@ -45,7 +45,7 @@ class MatosinhosScenarioTest {
         val tripMin = offer.tripMin ?: 20.0
         val advice = Advisor.adviseOffer(m.after, Offer(offer.earningsCents, pickupMin, tripMin, Engine.situation(dest, now), offer.pickupKm, offer.tripKm), Engine.situation(here, now), opts)
         val arrival = now.toLocalTime().plusMinutes(Math.round(pickupMin + tripMin))
-        val base = AdviceView(offer, advice, dest, here, m.defaultCostPerKmCents, pickupMin + tripMin, arrival, day, earnedTodayCents = 4000, goalCents = 0)
+        val base = AdviceView(offer, advice, dest, here, m.defaultCostPerKmCents, pickupMin + tripMin, arrival, day, earnedTodayCents = 4000, goalCents = 0, big = offer.earningsCents >= 3000)
         val home = Engine.locateOffline(m, zones, "x, 2840 Seixal")
         val rules = DriverRules(43, 1280, null, null, 0)
         val verdict = Rules.apply(base, rules, now.hour * 60 + now.minute, 4000, offer.surge, ExclusiveGuard(0, 0, 10))
