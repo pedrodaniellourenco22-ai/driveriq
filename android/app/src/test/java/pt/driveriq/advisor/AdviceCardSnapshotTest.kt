@@ -117,4 +117,13 @@ class AdviceCardSnapshotTest {
     fun bola_duasPlataformas() = paparazzi.snapshot(
         screen(venteira.copy(offer = venteira.offer.copy(platform = "bolt"), other = OtherOffer("uber", 380, "verde")), dot = true),
     )
+
+    // A trip of 30 € or more is purple whatever the verdict: here the advice is amber ("No limite").
+    private val grande get() = venteira.copy(offer = venteira.offer.copy(earningsCents = 3250), big = true)
+
+    @Test
+    fun viagemGrande_roxo() = paparazzi.snapshot(screen(grande))
+
+    @Test
+    fun viagemGrande_roxo_bola() = paparazzi.snapshot(screen(grande, dot = true))
 }

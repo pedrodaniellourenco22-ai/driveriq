@@ -47,6 +47,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val redBar = Color.parseColor("#E24B4A")
         val redBg = Color.parseColor("#3D1F1F")
         val grayBg = Color.parseColor("#2A2E36")
+        val purple = Color.parseColor("#A78BFA")
+        val purpleBg = Color.parseColor("#2E2150")
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).roundToInt()
@@ -150,12 +152,16 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val o = v.offer
         val vd = v.verdict
         val light = vd?.light ?: a.light
-        val (label, accent, accentBg) = when (light) {
+        val (verdictLabel, verdictAccent, verdictBg) = when (light) {
             "verde" -> Triple("Compensa  →", C.green, C.greenBg)
             "amarelo" -> Triple("No limite", C.yellow, C.yellowBg)
             "vermelho" -> Triple("Não compensa", C.red, C.redBg)
             else -> Triple("Sem dados", C.muted, C.grayBg)
         }
+        // A big trip is purple, whatever the verdict, so it catches the eye; the verdict stays as words under the title.
+        val label = if (v.big) "Viagem grande" else verdictLabel
+        val accent = if (v.big) C.purple else verdictAccent
+        val accentBg = if (v.big) C.purpleBg else verdictBg
         val gain = vd?.gainCents ?: (a.accept.net50 - a.decline.net50)
         val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
         val hours = v.offerMin / 60.0
@@ -212,6 +218,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                         setPadding(dp(12), dp(4), dp(12), dp(4))
                         background = rounded(accent, 999)
                     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+                    if (v.big) addView(text("Conselho: " + verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 20f, accent, bold = true))
             })
@@ -360,6 +367,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
 
     /** Shows the compact card over the driver app; a first tap expands it, a second one hides it. */
     private fun colorOf(light: String) = when (light) {
+        "roxo" -> C.purple
         "verde" -> C.green
         "amarelo" -> C.yellow
         "vermelho" -> C.red
@@ -371,6 +379,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val color = colorOf(light)
         val glow = 18
         val symbol = when (light) {
+            "roxo" -> "★"
             "verde" -> "✓"
             "amarelo" -> "≈"
             "vermelho" -> "✕"
@@ -402,7 +411,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
      * per app and its name (Bolt first, then Uber), so the driver knows where to tap Aceitar.
      */
     fun buildDot(v: AdviceView, onTap: () -> Unit): View {
-        val mine = v.offer.platform to (v.verdict?.light ?: v.advice.light)
+        val mine = v.offer.platform to (if (v.big) "roxo" else (v.verdict?.light ?: v.advice.light))
         val dots = listOfNotNull(mine, v.other?.let { it.platform to it.light }).sortedBy { it.first }
         val name = { p: String -> p.replaceFirstChar { it.uppercase() } }
         if (dots.size == 1) return glowDot(dots[0].second, 64).apply { setOnClickListener { onTap() } }

@@ -92,6 +92,8 @@ data class AdviceView(
     val goalCents: Int = 0,
     /** The other platform's offer seen just before, to compare. */
     val other: OtherOffer? = null,
+    /** A big trip (at or above the amount set in the rules): shown in purple instead of the verdict colour. */
+    val big: Boolean = false,
 )
 
 /** An offer from the other platform seen a moment ago: its platform and gain over staying. */
@@ -236,7 +238,7 @@ object Engine {
         val earned = TodayEarnings.today(context)
         val now = java.time.LocalTime.now(Zones.LISBON)
         val verdict = Rules.apply(base, rules(context, prefs), now.hour * 60 + now.minute, earned, offer.surge)
-        return base.copy(verdict = verdict, earnedTodayCents = earned, goalCents = prefs.dailyGoalCents)
+        return base.copy(verdict = verdict, earnedTodayCents = earned, goalCents = prefs.dailyGoalCents, big = prefs.bigTripCents > 0 && offer.earningsCents >= prefs.bigTripCents)
     }
 
     @Volatile private var homeCache: Pair<String, Located?>? = null
