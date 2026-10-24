@@ -37,6 +37,8 @@ class OfferReaderService : AccessibilityService() {
     private val burstStart = HashMap<String, Long>()
     private var lastCaptureKey: String? = null
     private var lastFailKey: String? = null
+    @Volatile private var lastDriverAppAt = 0L
+    private var lastGpsTry = 0L
     private val scan = Runnable { scanNow() }
 
     override fun onServiceConnected() {
@@ -50,6 +52,8 @@ class OfferReaderService : AccessibilityService() {
         // Parked and waiting: every 30 s, is another parish worth driving to?
         worker.postDelayed(object : Runnable {
             override fun run() {
+                // A GPS that came on by itself goes off again when the driver apps have been away for 20 minutes.
+                if (WorkdayService.running && System.currentTimeMillis() - lastDriverAppAt > 20 * 60_000L) WorkdayService.stopGps(this@OfferReaderService)
                 runCatching {
                     IdleWatcher.tick(this@OfferReaderService, live.isNotEmpty())?.let { sh ->
                         val outlines = Engine.model(this@OfferReaderService)?.outlines.orEmpty()
@@ -72,8 +76,15 @@ class OfferReaderService : AccessibilityService() {
             return
         }
         // Switched off: nothing is read, shown or recorded.
-        if (!Prefs(this).enabled) return
+        val prefs = Prefs(this)
+        if (!prefs.enabled) return
         pendingPackages += pkg
+        lastDriverAppAt = System.currentTimeMillis()
+        // The Uber or the Bolt on screen: the GPS comes on by itself (once a minute at most is tried), for the "zona melhor" notice.
+        if (prefs.autoGps && !WorkdayService.running && lastGpsTry + 60_000L < lastDriverAppAt) {
+            lastGpsTry = lastDriverAppAt
+            WorkdayService.startGps(this)
+        }
         burstStart.getOrPut(pkg) { System.currentTimeMillis() }
         // A new window (the offer popping up) is read at once; content changes come in bursts, so
         // those wait a moment for the screen to settle.

@@ -72,6 +72,10 @@ class Prefs(context: Context) {
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()
+    /** Turn the GPS on by itself when the Uber or the Bolt come to the screen (for the notice of a better zone). */
+    var autoGps: Boolean
+        get() = p.getBoolean("autoGps", true)
+        set(v) = p.edit().putBoolean("autoGps", v).apply()
     /** Say when parked where another parish is worth driving to (needs the working day's location on). */
     var idleAdvice: Boolean
         get() = p.getBoolean("idleAdvice", true)

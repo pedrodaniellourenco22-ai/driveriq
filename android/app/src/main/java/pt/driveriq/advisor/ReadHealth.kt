@@ -79,6 +79,13 @@ object ReadHealth {
         add(if (nm.areNotificationsEnabled()) "✅ Notificações permitidas" else "⚠️ Notificações desligadas (nas definições da app)")
         val age = model?.let { modelAgeDays(it.generatedAt) }
         if (age != null) add(if (age > MODEL_OLD_DAYS) "⚠️ O modelo tem $age dias: atualiza-o no PC (atualizar.sh)" else "✅ Modelo com $age dias")
+        add(
+            when {
+                WorkdayService.running -> "✅ GPS ligado"
+                WorkdayService.blocked -> "⚠️ O Android não deixou ligar o GPS sozinho: carrega em «Começar o dia»"
+                else -> "ℹ️ GPS desligado (liga-se quando abres a Uber ou a Bolt)"
+            },
+        )
         val failed = failedToday(context)
         add(if (failed == 0) "✅ Nenhuma proposta ilegível hoje" else String.format(Locale("pt", "PT"), "⚠️ %d proposta(s) que não consegui ler hoje", failed))
     }

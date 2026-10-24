@@ -34,6 +34,7 @@ class WorkdayService : Service(), LocationListener {
         val n = notification()
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(ID, n)
         runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5_000L, 20f, this, Looper.getMainLooper()) }
+        running = true
         return START_STICKY
     }
 
@@ -47,17 +48,19 @@ class WorkdayService : Service(), LocationListener {
         val meters = prev.distanceTo(loc)
         val seconds = (loc.time - prev.time) / 1000.0
         if (seconds <= 0 || meters / seconds > 50) return // > 180 km/h: a GPS jump, not driving
-        Workday.addKm(this, meters / 1000.0)
-        Tolls.onMove(this, prev.latitude, prev.longitude, loc.latitude, loc.longitude)
-        nm.notify(ID, notification())
+        if (Workday.current(this) != null) {
+            Workday.addKm(this, meters / 1000.0)
+            Tolls.onMove(this, prev.latitude, prev.longitude, loc.latitude, loc.longitude)
+            nm.notify(ID, notification())
+        }
     }
 
     private fun notification(): Notification {
         val day = Workday.current(this)
-        val text = day?.let { String.format(Locale("pt", "PT"), "%.1f km · bruto %s · líquido %s", it.km, Engine.eur(it.grossCents.toLong()), Engine.eur(it.netCents.toLong())) } ?: "A contar os km"
+        val text = day?.let { String.format(Locale("pt", "PT"), "%.1f km · bruto %s · líquido %s", it.km, Engine.eur(it.grossCents.toLong()), Engine.eur(it.netCents.toLong())) } ?: "GPS ligado (zona melhor quando parado)"
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle("Dia de trabalho")
+            .setContentTitle(if (day != null) "Dia de trabalho" else "DriverIQ")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_logo)
             .setOngoing(true)
@@ -66,6 +69,7 @@ class WorkdayService : Service(), LocationListener {
     }
 
     override fun onDestroy() {
+        running = false
         runCatching { lm.removeUpdates(this) }
         super.onDestroy()
     }
@@ -73,6 +77,35 @@ class WorkdayService : Service(), LocationListener {
     companion object {
         private const val CHANNEL = "workday"
         private const val ID = 7
+
+        /** True while the location service runs (started by the working day or by itself, see [startGps]). */
+        @Volatile var running = false
+            private set
+
+        /** The Android would not let the service start by itself (shown in the status screen). */
+        @Volatile var blocked = false
+            private set
+
+        /**
+         * Starts only the GPS (no working day: no km, no tolls counted), for the "zona melhor" notice. Called when the Uber or the
+         * Bolt come to the screen. The Android may refuse to start a service from the background: then [blocked] says so.
+         */
+        fun startGps(context: Context) {
+            if (running) return
+            val ok = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!ok) return
+            try {
+                context.startForegroundService(Intent(context, WorkdayService::class.java))
+                blocked = false
+            } catch (e: Exception) {
+                blocked = true
+            }
+        }
+
+        /** Stops the GPS started by [startGps] (not the working day's). */
+        fun stopGps(context: Context) {
+            if (Workday.current(context) == null) context.stopService(Intent(context, WorkdayService::class.java))
+        }
 
         fun start(context: Context) {
             Workday.start(context)

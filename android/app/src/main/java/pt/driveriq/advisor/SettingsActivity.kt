@@ -136,6 +136,13 @@ class SettingsActivity : Activity() {
         })
 
         col.addView(Switch(this).apply {
+            text = "Ligar o GPS sozinho quando abro a Uber ou a Bolt"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.autoGps
+            setOnCheckedChangeListener { _, v -> prefs.autoGps = v }
+        })
+        col.addView(text("Fica ligado enquanto as apps estão abertas e desliga 20 min depois de as fechares. Sem o dia de trabalho começado, não conta km nem portagens.", 12f, Color.parseColor("#9CA3AF")))
+        col.addView(Switch(this).apply {
             text = "Avisar de uma zona melhor quando estou parado"
             setTextColor(Color.WHITE)
             isChecked = prefs.idleAdvice
