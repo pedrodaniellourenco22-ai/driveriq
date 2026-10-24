@@ -77,6 +77,9 @@ const forecasts = [
   { start: { ...clock(sit('1600', 'Lisboa', 'manha'), 9 * 60 + 15, 4, 10), freguesias: ['Benfica', 'Venteira'] }, upfront: { cents: 1200, minutes: 25, km: 9 }, opts: { costPerKmCents: 13 } },
   { start: { ...sit('2700', 'Amadora', 'tarde'), freguesias: ['Arroios', 'Algueirão'] }, upfront: { cents: 0, minutes: 0 }, opts: {} },
   { start: { ...sit('2700', 'Amadora', 'tarde'), freguesias: ['Mina de Água', 'Odivelas'] }, upfront: { cents: 0, minutes: 0 }, opts: {} },
+  // Already waited 12 minutes: the first wait can only be a longer one, and what is left of it counts.
+  { start: clock(sit('1000', 'Lisboa', 'manha'), 10 * 60, 2, 10), upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, waitedMin: 12 } },
+  { start: { ...clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 2, 3), lat: 38.73, lng: -9.2, freguesia: 'Benfica' }, upfront: { cents: 0, minutes: 0 }, opts: { costPerKmCents: 13, radiusKm: 2, waitedMin: 60 } }, // longer than almost any wait: falls back to the whole pool
   // Far places: Setúbal borrows the other far places (own ones count 3x), Sesimbra has enough of its own.
   { start: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60 + 40, 1, 10), upfront: { cents: 2300, minutes: 46, km: 55 }, opts: { costPerKmCents: 13, returnToLabel: 'Amadora' } },
   { start: clock(sit('2970', 'Sesimbra', 'tarde'), 15 * 60, 4, 10), upfront: { cents: 1500, minutes: 40, km: 40 }, opts: { costPerKmCents: 13, horizonMin: 120 } },
@@ -88,6 +91,8 @@ const advices = [
   { offer: { earningsCents: 1450, pickupMin: 5, tripMin: 35, pickupKm: 1.5, tripKm: 25, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13 } },
   // A destination in one of two parishes (a street in both): the pool is the drop-offs of both.
   { offer: { earningsCents: 1300, pickupMin: 4, tripMin: 20, pickupKm: 1.1, tripKm: 8, destination: { ...clock(sit('1600', 'Lisboa', 'tarde'), 15 * 60, 2, 10), freguesias: ['Benfica', 'Venteira'] } }, current: clock(sit('2700', 'Amadora', 'tarde'), 15 * 60, 2, 10), opts: { costPerKmCents: 13 } },
+  // Staying put after 15 minutes already waited: only the decline side uses it.
+  { offer: { earningsCents: 1100, pickupMin: 4, tripMin: 22, pickupKm: 1.2, tripKm: 13, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13, waitedMin: 15 } },
   // A far destination with few drop-offs of its own: little history, green drops to amber.
   { offer: { earningsCents: 4200, pickupMin: 4, tripMin: 45, pickupKm: 1, tripKm: 55, destination: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('2700', 'Amadora', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
   // A far destination with no history at all (Faro): counted as there and back, then work as usual.

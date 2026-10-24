@@ -47,6 +47,8 @@ private class Pool(val items: List<AfterDropoff>, val cumulative: IntArray, val 
 /** Fewest past drop-offs needed to trust the street and parish levels (as in simulate.ts). */
 private const val MIN_STREET_SAMPLES = 8
 private const val MIN_PARISH_SAMPLES = 6
+/** Fewest past waits longer than the one already spent for the remaining wait to come from them (as in simulate.ts). */
+private const val MIN_WAITED_POOL = 4
 
 /** Far places (as in simulate.ts): fewer own drop-offs than FAR_LOCAL_MIN borrow those of all far places, own ones x3. */
 private const val FAR_LOCAL_MIN = 20
@@ -168,8 +170,18 @@ object Advisor {
         val horizon = opts.horizonMin
         val random = Mulberry32(opts.seed)
         val far = farLabels(history)
-        val first = buildPool(history, start, opts.minSamples, opts.radiusKm, far)
+        var first = buildPool(history, start, opts.minSamples, opts.radiusKm, far)
         if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, emptyList(), null, Evidence("sem-dados", 0, false))
+        // Already waited: only the waits that last longer are possible, and the first wait is what is left of them.
+        var spent = 0.0
+        if (opts.waitedMin > 0) {
+            val keep = first.items.indices.filter { first.items[it].waitMin * opts.waitFactor > opts.waitedMin }
+            if (keep.size >= MIN_WAITED_POOL) {
+                var acc = 0
+                first = Pool(keep.map { first.items[it] }, IntArray(keep.size) { k -> val i = keep[k]; acc += first.cumulative[i] - (if (i > 0) first.cumulative[i - 1] else 0); acc }, first.level, first.far)
+                spent = opts.waitedMin
+            }
+        }
         val fallbackKm = typicalKm(history)
 
         val pools = HashMap<String, Pool>()
@@ -195,7 +207,7 @@ object Advisor {
                 val pool = if (firstStep) first else poolFor(later(s, t - upfrontMin))
                 if (pool.items.isEmpty()) break
                 val a = pick(pool, random.next())
-                val wait = a.waitMin * opts.waitFactor
+                val wait = a.waitMin * opts.waitFactor - (if (firstStep) spent else 0.0)
                 if (firstStep) {
                     if (wait <= 10) quickFirst++
                     if (wait <= 20) within20++
@@ -265,7 +277,7 @@ object Advisor {
         val arrival = later(offer.destination, minutes)
         // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
         val horizon = minutes + opts.horizonMin
-        var accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel, radiusKm = opts.acceptRadiusKm ?: opts.radiusKm))
+        var accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel, radiusKm = opts.acceptRadiusKm ?: opts.radiusKm, waitedMin = 0.0))
         var decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizon))
         var noZone = false
         var roundTrip = false
@@ -280,7 +292,7 @@ object Advisor {
                 tollEstimated = offer.returnTollCents == null
                 returnTollCents = offer.returnTollCents ?: estimateTollCents(offer.tripKm ?: 0.0)
                 val horizonBack = minutes + offer.tripMin + opts.horizonMin
-                accept = forecast(history, later(current, minutes + offer.tripMin), (offer.earningsCents - returnTollCents).toDouble(), minutes + offer.tripMin, upfrontKm + (offer.tripKm ?: 0.0), opts.copy(horizonMin = horizonBack, returnToLabel = current.zoneLabel))
+                accept = forecast(history, later(current, minutes + offer.tripMin), (offer.earningsCents - returnTollCents).toDouble(), minutes + offer.tripMin, upfrontKm + (offer.tripKm ?: 0.0), opts.copy(horizonMin = horizonBack, returnToLabel = current.zoneLabel, waitedMin = 0.0))
                 decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizonBack))
             }
         }

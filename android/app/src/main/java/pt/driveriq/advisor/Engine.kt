@@ -287,7 +287,7 @@ object Engine {
         val here = typed ?: currentPlace(context, net) ?: locate(context, offer.pickupAddress, net) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val dest = narrowByTrip(found, offer, if (found != null && found.candidates.size > 1) locate(context, offer.pickupAddress, false) else null, here)
         val day = DayMeter.today(context, prefs.dayMode)
-        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
+        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, waitedMin = (IdleWatcher.idleMinutes() ?: 0).coerceIn(0, MAX_WAITED_MIN).toDouble(), runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
         val pickupMin = offer.pickupMin ?: estimatePickupMin(offer.pickupKm)
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val asOffer = Offer(
@@ -344,6 +344,9 @@ object Engine {
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */
     private fun estimateTripMin(km: Double?): Double = if (km == null) 20.0 else maxOf(8.0, km * 2.2)
+
+    /** Longer than this parked is a break, not a wait: not counted as time already waited. */
+    const val MAX_WAITED_MIN = 40
 
     /** Simulation runs of the second pass for an offer on the edge of a colour. */
     const val EXTRA_RUNS = 3000

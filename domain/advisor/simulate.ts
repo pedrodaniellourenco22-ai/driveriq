@@ -89,6 +89,11 @@ export type SimOptions = {
    * day (fewer offers than usual), below 1 on a busy one. See DayMeter in the Android app.
    */
   waitFactor?: number;
+  /**
+   * Minutes the driver has already waited here for the next trip (default 0): the first wait can only be one that lasts longer than
+   * that, and what is left of it is what counts (when at least MIN_WAITED_POOL such waits exist). Used for staying put.
+   */
+  waitedMin?: number;
   /** Radius of the street-level search around a point, in km (default 1). */
   radiusKm?: number;
   /** Radius for the destination of an offer only (a known place such as one airport terminal is judged more tightly than a street). */
@@ -136,6 +141,8 @@ function weight(a: AfterDropoff, s: Situation): number {
 type Pool = { items: AfterDropoff[]; cumulative: number[]; level: EvidenceLevel; far: boolean };
 
 /** Fewest past drop-offs needed to trust the street and parish levels. */
+/** Fewest past waits longer than the one already spent for the remaining wait to be taken from them. */
+export const MIN_WAITED_POOL = 4;
 export const MIN_STREET_SAMPLES = 8;
 export const MIN_PARISH_SAMPLES = 6;
 
@@ -261,9 +268,10 @@ export function forecast(
   const emptyKm = opts.emptyKmPerTrip ?? 6;
   const random = rng(opts.seed ?? 1);
   const waitFactor = opts.waitFactor ?? 1;
+  const waited = opts.waitedMin ?? 0;
 
   const far = farLabels(history);
-  const first = buildPool(history, start, minSamples, radiusKm, far);
+  let first = buildPool(history, start, minSamples, radiusKm, far);
   if (first.level === 'sem-dados') {
     return {
       runs: 0,
@@ -280,6 +288,16 @@ export function forecast(
       pReturn: null,
       evidence: { level: 'sem-dados', samples: 0, far: false },
     };
+  }
+  // Already waited: only the waits that last longer are possible, and the first wait is what is left of them.
+  let spent = 0;
+  if (waited > 0) {
+    const keep = first.items.map((a, i) => (a.waitMin * waitFactor > waited ? i : -1)).filter((i) => i >= 0);
+    if (keep.length >= MIN_WAITED_POOL) {
+      let acc = 0;
+      first = { ...first, items: keep.map((i) => first.items[i]), cumulative: keep.map((i) => (acc += first.cumulative[i] - (i > 0 ? first.cumulative[i - 1] : 0))) };
+      spent = waited;
+    }
   }
   const fallbackKm = typicalKm(history);
 
@@ -309,7 +327,7 @@ export function forecast(
       const pool = firstStep ? first : poolFor(later(s, t - upfront.minutes));
       if (pool.items.length === 0) break;
       const a = pick(pool, random());
-      const wait = a.waitMin * waitFactor;
+      const wait = a.waitMin * waitFactor - (firstStep ? spent : 0);
       if (firstStep) {
         if (wait <= 10) quickFirst++;
         if (wait <= 20) within20++;
@@ -452,7 +470,7 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const arrival = later(offer.destination, minutes);
   // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
   const horizonMin = minutes + (opts.horizonMin ?? 60);
-  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel, radiusKm: opts.acceptRadiusKm ?? opts.radiusKm });
+  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel, radiusKm: opts.acceptRadiusKm ?? opts.radiusKm, waitedMin: 0 });
   let decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
   let noZone = false;
   let roundTrip = false;
@@ -468,7 +486,7 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
       tollEstimated = offer.returnTollCents == null;
       returnTollCents = offer.returnTollCents ?? estimateTollCents(offer.tripKm ?? 0);
       const horizonBack = minutes + offer.tripMin + (opts.horizonMin ?? 60);
-      accept = forecast(history, later(current, minutes + offer.tripMin), { cents: offer.earningsCents - returnTollCents, minutes: minutes + offer.tripMin, km: upfrontKm + (offer.tripKm ?? 0) }, { ...opts, horizonMin: horizonBack, returnToLabel: current.zoneLabel });
+      accept = forecast(history, later(current, minutes + offer.tripMin), { cents: offer.earningsCents - returnTollCents, minutes: minutes + offer.tripMin, km: upfrontKm + (offer.tripKm ?? 0) }, { ...opts, horizonMin: horizonBack, returnToLabel: current.zoneLabel, waitedMin: 0 });
       decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin: horizonBack });
     }
   }

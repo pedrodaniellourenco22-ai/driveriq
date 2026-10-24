@@ -117,6 +117,8 @@ data class SimOptions(
     val returnToLabel: String? = null,
     /** How today compares with the usual: waits are multiplied by this (above 1 on a slow day). */
     val waitFactor: Double = 1.0,
+    /** Minutes already waited here for the next trip: the first wait can only be a longer one (see simulate.ts). */
+    val waitedMin: Double = 0.0,
     /** Radius of the street-level search around a point, in km. */
     val radiusKm: Double = 1.0,
     /** Radius for the destination of an offer only (as in simulate.ts). */

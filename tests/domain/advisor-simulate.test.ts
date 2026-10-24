@@ -368,3 +368,26 @@ describe('a street that is in several parishes', () => {
     expect(forecast(rows, where({ freguesias: ['Benfica'] })).evidence.level).toBe('zona');
   });
 });
+
+describe('waits already spent', () => {
+  it('after a wait of 20 minutes only longer waits are possible, so the first wait is what is left of one of them', () => {
+    // 10 quick waits (3-6 min) and 10 slow ones (30-50 min) at the same place
+    const waited = forecast(history, at('periferia'), { cents: 0, minutes: 0 }, { waitedMin: 20 });
+    // the remaining wait is the slow wait minus the 20 spent: 10 to 30 min
+    expect(waited.firstWait50).toBeGreaterThanOrEqual(10);
+    expect(waited.firstWait50).toBeLessThanOrEqual(30);
+    expect(waited.pNextWithin10).toBeLessThan(0.3); // only the slow waits that were exactly 30 min (10 left) are within 10 minutes
+  });
+
+  it('is the same as not having waited when too few waits are longer than the one spent', () => {
+    expect(forecast(history, at('centro'), { cents: 0, minutes: 0 }, { waitedMin: 30 })).toEqual(forecast(history, at('centro')));
+  });
+
+  it('only changes staying put, not taking the offer', () => {
+    const offer = { earningsCents: 900, pickupMin: 4, tripMin: 18, destination: at('centro') };
+    const a = adviseOffer(history, offer, at('periferia'), {});
+    const b = adviseOffer(history, offer, at('periferia'), { waitedMin: 20 });
+    expect(b.accept).toEqual(a.accept);
+    expect(b.decline.firstWait50).not.toBe(a.decline.firstWait50);
+  });
+});

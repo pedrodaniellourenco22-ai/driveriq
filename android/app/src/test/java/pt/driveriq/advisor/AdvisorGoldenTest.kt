@@ -33,6 +33,7 @@ class AdvisorGoldenTest {
         returnToLabel = if (o.has("returnToLabel")) o.getString("returnToLabel") else null,
         radiusKm = o.optDouble("radiusKm", d.radiusKm),
         waitFactor = o.optDouble("waitFactor", d.waitFactor),
+        waitedMin = o.optDouble("waitedMin", d.waitedMin),
         acceptRadiusKm = if (o.has("acceptRadiusKm")) o.getDouble("acceptRadiusKm") else null,
     )
 
