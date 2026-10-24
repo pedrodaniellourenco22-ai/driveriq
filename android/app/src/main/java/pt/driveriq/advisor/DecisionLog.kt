@@ -56,6 +56,8 @@ data class Decision(
     val locSource: String? = null,
     /** What the flow of recent offers suggested: "esperar", "avancar" or null (informative; judged against what the driver did). */
     val flowHint: String? = null,
+    /** The offer carried the Uber "Exclusivo" tag. */
+    val exclusive: Boolean = false,
 ) {
     val totalKm: Double? get() = listOfNotNull(pickupKm, tripKm).takeIf { it.isNotEmpty() }?.sum()
     val totalMin: Double? get() = listOfNotNull(pickupMin, tripMin).takeIf { it.isNotEmpty() }?.sum()
@@ -69,7 +71,7 @@ data class Decision(
         .put("dest", destination).put("zone", zone).put("parish", parish).put("arr", arrival)
         .put("light", light).put("gain", gainCents).put("day", dayLabel).put("surge", surge)
         .put("out", outcome).put("hand", byHand).put("conf", confirmed).put("rc", realCents).put("rmin", realMin)
-        .put("p10", pNext10).put("stuck", stuck).put("stay", stayCents).put("loc", locSource).put("flow", flowHint)
+        .put("p10", pNext10).put("stuck", stuck).put("stay", stayCents).put("loc", locSource).put("flow", flowHint).put("ex", exclusive)
         // Derived, for reading the log on the PC.
         .put("ekm", perKm?.let { Math.round(it * 100) / 100.0 }).put("eh", perHour?.let { Math.round(it * 10) / 10.0 })
 
@@ -84,7 +86,7 @@ data class Decision(
             o.getString("light"), o.optLong("gain"), o.str("day"), o.optBoolean("surge"),
             o.str("out"), o.optBoolean("hand"), o.optBoolean("conf"), if (o.isNull("rc") || !o.has("rc")) null else o.getInt("rc"), o.dbl("rmin"),
             o.dbl("p10"), o.optBoolean("stuck"), if (o.isNull("stay") || !o.has("stay")) null else o.getLong("stay"),
-            locSource = o.str("loc"), flowHint = o.str("flow"),
+            locSource = o.str("loc"), flowHint = o.str("flow"), exclusive = o.optBoolean("ex"),
         )
     }
 }
@@ -154,7 +156,7 @@ object DecisionLog {
             gainCents = v.verdict?.gainCents ?: (v.advice.accept.net50 - v.advice.decline.net50),
             dayLabel = v.day?.label, surge = o.surge,
             pNext10 = v.advice.accept.pNextWithin10, stuck = v.advice.stuckRisk, stayCents = v.advice.decline.net50,
-            locSource = v.destination?.source?.takeIf { it.isNotEmpty() }, flowHint = v.flow?.hint,
+            locSource = v.destination?.source?.takeIf { it.isNotEmpty() }, flowHint = v.flow?.hint, exclusive = o.exclusive,
         )
         synchronized(lock) { runCatching { file(context).appendText(d.toJson().toString() + "\n") } }
         return d.id

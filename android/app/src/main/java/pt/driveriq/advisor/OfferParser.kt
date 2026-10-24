@@ -19,6 +19,8 @@ data class ParsedOffer(
     val surge: Boolean = false,
     /** The toll the offer shows ("Portagem • 2,20 €", Bolt), in cents. */
     val tollCents: Int? = null,
+    /** The "Exclusivo" tag (Uber): counts towards keeping the driver's category. */
+    val exclusive: Boolean = false,
 ) {
     /** Identity of the offer on screen, to avoid recomputing while it stays visible. */
     val signature: String get() = "$platform|$earningsCents|$tripMin|$tripKm|$destinationAddress"
@@ -36,6 +38,7 @@ object OfferParser {
     private val kmThenMin = Regex("""$NUM\s?km\s*[)·•,\-–]?\s*(?:(\d+)\s?h\s?)?(\d+)\s?min""", RegexOption.IGNORE_CASE)
     private val accept = Regex("""\b(aceitar|accept|selecionar|select|corresponder|match)\b""", RegexOption.IGNORE_CASE)
     private val tripWord = Regex("""\b(viagem|trip|destino|ride)\b""", RegexOption.IGNORE_CASE)
+    private val exclusiveWord = Regex("""^\s*exclusiv[oa]\s*$|^\s*exclusive\s*$""", RegexOption.IGNORE_CASE)
     private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)|high demand""", RegexOption.IGNORE_CASE)
     // "Portagem • 2,20 €" (pt) and "Toll Fee • €3.20" (en)
     private val tollWord = Regex("""portagem|\btoll\b""", RegexOption.IGNORE_CASE)
@@ -123,6 +126,7 @@ object OfferParser {
             pickupAddress = pickupAddress,
             destinationAddress = destinationAddress,
             surge = clean.any { surgeWords.containsMatchIn(it) },
+            exclusive = clean.any { exclusiveWord.containsMatchIn(it) },
             tollCents = clean.firstOrNull { tollWord.containsMatchIn(it) }?.let { t -> money.find(t) }?.let { m -> Math.round(num(m.groupValues[1].ifEmpty { m.groupValues[2] }) * 100).toInt() },
         )
     }

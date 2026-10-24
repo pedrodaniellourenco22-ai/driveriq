@@ -76,6 +76,10 @@ class Prefs(context: Context) {
     var idleAdvice: Boolean
         get() = p.getBoolean("idleAdvice", true)
         set(v) = p.edit().putBoolean("idleAdvice", v).apply()
+    /** Least share of Uber "Exclusivo" offers to accept to keep the category, in % (0 = off). */
+    var exclusiveMinPct: Int
+        get() = p.getInt("exclusiveMin", 10)
+        set(v) = p.edit().putInt("exclusiveMin", v).apply()
     /** Look an address the model does not know up with the phone's geocoder (Google receives the address text); off = municipality only. */
     var geocoder: Boolean
         get() = p.getBoolean("geocoder", true)
@@ -306,7 +310,8 @@ object Engine {
         val base = AdviceView(offer, advice, dest, here, cost, pickupMin + tripMin, arrival, day, flow = flow)
         val earned = TodayEarnings.today(context)
         val now = java.time.LocalTime.now(Zones.LISBON)
-        val verdict = Rules.apply(base, rules(context, prefs), now.hour * 60 + now.minute, earned, offer.surge)
+        val guard = if (offer.exclusive && offer.platform == "uber" && prefs.exclusiveMinPct > 0) ExclusiveGuard.of(DecisionLog.load(context), prefs.exclusiveMinPct) else null
+        val verdict = Rules.apply(base, rules(context, prefs), now.hour * 60 + now.minute, earned, offer.surge, guard)
         return base.copy(verdict = verdict, earnedTodayCents = earned, goalCents = prefs.dailyGoalCents, big = prefs.bigTripCents > 0 && offer.earningsCents >= prefs.bigTripCents)
     }
 

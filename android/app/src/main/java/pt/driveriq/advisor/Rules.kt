@@ -66,6 +66,7 @@ object Rules {
         minuteOfDay: Int,
         earnedTodayCents: Int?,
         surge: Boolean,
+        guard: ExclusiveGuard? = null,
     ): Verdict {
         val a = v.advice
         val notes = mutableListOf<Note>()
@@ -138,6 +139,17 @@ object Rules {
         if (a.fewData) {
             if (light == "verde") light = "amarelo"
             notes += Note("Pouco histórico neste destino (${a.accept.evidence.samples} viagens)", true)
+        }
+
+        // Uber Exclusivo: keep enough of them accepted to keep the category. Near the minimum, a red is lifted to amber and the driver
+        // is told to accept; otherwise the share is only shown.
+        if (guard != null) {
+            if (guard.risky) {
+                if (light == "vermelho") light = "amarelo"
+                notes += Note(guard.note() + ": aceita esta para não perder a categoria", true)
+            } else if (guard.offered > 0) {
+                notes += Note(guard.note(), false)
+            }
         }
 
         if (surge) notes += Note("⚡ Tarifa dinâmica nesta proposta", false)

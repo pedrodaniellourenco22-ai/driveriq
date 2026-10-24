@@ -164,6 +164,9 @@ class SettingsActivity : Activity() {
         val minHour = input("Mínimo €/hora, ex. 12,80", true, euros(prefs.minPerHourCents))
         col.addView(minKm)
         col.addView(minHour)
+        col.addView(text("Uber \"Exclusivo\": para manter a categoria tens de aceitar uma parte destas propostas. Perto do mínimo, o vermelho passa a amarelo e a nota diz para aceitar. 0 = desligado.", 13f, Color.parseColor("#9CA3AF")))
+        val exclusiveMin = input("Mínimo de Exclusivo a aceitar, em % (ex. 10)", true, prefs.exclusiveMinPct.toString())
+        col.addView(exclusiveMin)
         val home = input("Casa (morada ou código postal), ex. 2840 Seixal", false, prefs.homeAddress)
         val homeFrom = input("A partir de que horas, ex. 15:00", false, prefs.homeFrom)
         val homeBox = LinearLayout(this).apply {
@@ -205,6 +208,7 @@ class SettingsActivity : Activity() {
         col.addView(button("Guardar regras") {
             prefs.minPerKmCents = cents(minKm)
             prefs.minPerHourCents = cents(minHour)
+            prefs.exclusiveMinPct = exclusiveMin.text.toString().trim().toIntOrNull()?.coerceIn(0, 100) ?: 10
             prefs.homeAddress = home.text.toString().trim()
             prefs.homeFrom = homeFrom.text.toString().trim()
             prefs.dailyGoalCents = cents(goal)
