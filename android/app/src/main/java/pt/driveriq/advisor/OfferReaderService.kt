@@ -54,6 +54,7 @@ class OfferReaderService : AccessibilityService() {
             override fun run() {
                 // A GPS that came on by itself goes off again when the driver apps have been away for 20 minutes.
                 if (WorkdayService.running && System.currentTimeMillis() - lastDriverAppAt > 20 * 60_000L) WorkdayService.stopGps(this@OfferReaderService)
+                runCatching { GoalWatcher.tick(this@OfferReaderService) }
                 runCatching {
                     IdleWatcher.tick(this@OfferReaderService, live.isNotEmpty())?.let { sh ->
                         val outlines = Engine.model(this@OfferReaderService)?.outlines.orEmpty()

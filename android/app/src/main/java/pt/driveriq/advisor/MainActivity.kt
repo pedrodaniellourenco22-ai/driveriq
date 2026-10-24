@@ -135,7 +135,7 @@ class MainActivity : Activity() {
             today = Workday.current(this),
             running = Workday.isRunning(this),
             paused = Workday.isPaused(this),
-            goalCents = prefs.dailyGoalCents,
+            goalCents = prefs.goalCents(),
             plan = plan,
             outlines = outlines,
             history = Workday.history(this),

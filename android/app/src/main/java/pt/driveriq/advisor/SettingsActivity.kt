@@ -201,6 +201,12 @@ class SettingsActivity : Activity() {
         col.addView(text("Objetivo do dia: perto dele (90%), as zonas sem retorno descem um nível.", 13f, Color.parseColor("#9CA3AF")))
         val goal = input("Objetivo do dia em € (vazio = desligado), ex. 150", true, euros(prefs.dailyGoalCents))
         col.addView(goal)
+        col.addView(text("Objetivo só de hoje: vale até ao fim do dia (ex. hoje 150, amanhã volta ao de cima). Avisos aos 50%, 80% e 100%.", 13f, Color.parseColor("#9CA3AF")))
+        val goalToday = input("Objetivo de hoje em € (vazio = o de cima)", true, if (prefs.goalCents() != prefs.dailyGoalCents) euros(prefs.goalCents()) else "")
+        col.addView(goalToday)
+        col.addView(text("Hora para estar em casa: uma proposta que te faça chegar depois dela desce um nível e avisa. Conta também as 10 horas de condução (com o dia de trabalho começado).", 13f, Color.parseColor("#9CA3AF")))
+        val deadline = input("Estar em casa às (ex. 14:00; vazio = desligado)", false, prefs.homeDeadline)
+        col.addView(deadline)
         col.addView(text("Viagem grande: a partir deste valor, o aviso começa com um som e uma vibração só dela (mais fortes), seguidos do som da cor.", 13f, Color.parseColor("#9CA3AF")))
         val bigTrip = input("Valor da viagem grande em € (vazio = desligado), ex. 30", true, euros(prefs.bigTripCents))
         col.addView(bigTrip)
@@ -224,6 +230,8 @@ class SettingsActivity : Activity() {
             prefs.homeAddress = home.text.toString().trim()
             prefs.homeFrom = homeFrom.text.toString().trim()
             prefs.dailyGoalCents = cents(goal)
+            prefs.goalTodayCents = cents(goalToday)
+            prefs.homeDeadline = deadline.text.toString().trim()
             prefs.bigTripCents = cents(bigTrip)
             val num = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull() }
             getSharedPreferences("driveriq", MODE_PRIVATE).edit().apply {

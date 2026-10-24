@@ -43,6 +43,16 @@ class Prefs(context: Context) {
     var dailyGoalCents: Int
         get() = p.getInt("goal", 0)
         set(v) = p.edit().putInt("goal", v).apply()
+    /** Goal for today only ("hoje faço 150"): replaces the usual goal until the day ends; the date is when it was set. */
+    var goalTodayCents: Int
+        get() = p.getInt("goalToday", 0)
+        set(v) = p.edit().putInt("goalToday", v).putString("goalTodayDate", java.time.LocalDate.now(Zones.LISBON).toString()).apply()
+    /** The goal that counts now: today's own when one was set today, else the usual one. */
+    fun goalCents(): Int = if (p.getString("goalTodayDate", null) == java.time.LocalDate.now(Zones.LISBON).toString() && goalTodayCents > 0) goalTodayCents else dailyGoalCents
+    /** Time to be home by ("14:00"; empty = off): an offer that would get the driver home later is warned about. */
+    var homeDeadline: String
+        get() = p.getString("homeDeadline", "") ?: ""
+        set(v) = p.edit().putString("homeDeadline", v).apply()
     /** A trip paying this much or more (cents) gets its own loud alert; 0 = off. */
     var bigTripCents: Int
         get() = p.getInt("bigTrip", 3000)
@@ -318,7 +328,7 @@ object Engine {
         val now = java.time.LocalTime.now(Zones.LISBON)
         val guard = if (offer.exclusive && offer.platform == "uber" && prefs.exclusiveMinPct > 0) ExclusiveGuard.of(DecisionLog.load(context), prefs.exclusiveMinPct) else null
         val verdict = Rules.apply(base, rules(context, prefs), now.hour * 60 + now.minute, earned, offer.surge, guard)
-        return base.copy(verdict = verdict, earnedTodayCents = earned, goalCents = prefs.dailyGoalCents, big = prefs.bigTripCents > 0 && offer.earningsCents >= prefs.bigTripCents)
+        return base.copy(verdict = verdict, earnedTodayCents = earned, goalCents = prefs.goalCents(), big = prefs.bigTripCents > 0 && offer.earningsCents >= prefs.bigTripCents)
     }
 
     @Volatile private var homeCache: Pair<String, Located?>? = null
@@ -340,7 +350,10 @@ object Engine {
         val address = prefs.homeAddress.trim()
         val home = homeCache?.takeIf { it.first == address }?.second ?: locateHome(context, address).also { homeCache = address to it }
         val from = if (!prefs.homeReturn) null else Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeFrom.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
-        return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.dailyGoalCents)
+        val deadline = Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeDeadline.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+        val driven = Workday.current(context)?.takeIf { it.endedAt == null }?.let { it.hours * 60 }
+        val minPerKm = model(context)?.normalMinPerKm(Zones.timeBand(java.time.LocalTime.now(Zones.LISBON).hour)) ?: 2.0
+        return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.goalCents(), deadline, driven, minPerKm)
     }
 
     /** Without a pickup time on screen (Uber sometimes leaves it blank): about 2 min per km, at least 3 min; 5 min without a distance. */

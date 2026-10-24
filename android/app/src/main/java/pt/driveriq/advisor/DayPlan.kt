@@ -227,7 +227,7 @@ object DayPlan {
         val m = Engine.model(context) ?: return null
         val prefs = Prefs(context)
         val cost = prefs.costPerKmCents.takeIf { it >= 0 } ?: m.defaultCostPerKmCents
-        return compute(m.after, LocalDate.now(Zones.LISBON), cost, m.emptyKmPerTrip, goalCents = prefs.dailyGoalCents)
+        return compute(m.after, LocalDate.now(Zones.LISBON), cost, m.emptyKmPerTrip, goalCents = prefs.goalCents())
     }
 
     private const val CHANNEL = "plan"
