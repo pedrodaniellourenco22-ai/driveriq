@@ -94,6 +94,23 @@ class HomeSnapshotTest {
         paparazzi.snapshot(v)
     }
 
+    /** A month opened: the button for what was really paid for charging; and one with the amount already put in. */
+    @Test
+    fun ganhos_mesAberto() {
+        val v = screen(running, NavBar.EARNINGS, 1100)
+        click(v, "Meses")
+        open(v, "Outubro 2026")
+        paparazzi.snapshot(v)
+    }
+
+    @Test
+    fun ganhos_mesComValorReal() {
+        val v = screen(running.copy(actualCharging = mapOf("2026-10" to 17_900)), NavBar.EARNINGS, 1100)
+        click(v, "Meses")
+        open(v, "Outubro 2026")
+        paparazzi.snapshot(v)
+    }
+
     /** The balance at the end of Ganhos: the month against another job, and the car. */
     @Test
     fun ganhos_balanco() {

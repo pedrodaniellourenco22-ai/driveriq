@@ -53,6 +53,10 @@ class MainActivity : Activity() {
                 else startActivity(Intent(this, SettingsActivity::class.java))
             },
             openTab = { goTo(it) },
+            setCharging = { month, cents ->
+                ChargingActuals.set(this, month, cents)
+                refresh()
+            },
             setOutcome = { id, outcome ->
                 bg.execute {
                     DecisionLog.setOutcome(this, id, outcome, byHand = true)
@@ -142,6 +146,7 @@ class MainActivity : Activity() {
             decisions = DecisionLog.load(this),
             jobCents = prefs.jobCents,
             car = CarStore.load(this),
+            actualCharging = ChargingActuals.load(this),
         )
         val y = scroll.scrollY
         scroll.removeAllViews()

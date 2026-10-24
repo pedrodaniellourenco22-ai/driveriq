@@ -29,6 +29,22 @@ class WorkdayTest {
     }
 
     @Test
+    fun theChargingPaidInAMonthReplacesTheEstimate() {
+        val day = { date: String -> DaySummary.of(LocalDate.parse(date), 0L, 3_600_000L, 200.0, 10000, CarCosts()) }
+        val days = listOf(day("2026-09-01"), day("2026-09-02"), day("2026-10-01"))
+        val estimated = Workday.byMonth(days).first { it.first == "2026-09" }.second
+        val real = Workday.byMonth(days, mapOf("2026-09" to 2000)).first { it.first == "2026-09" }.second
+        assertEquals(false, estimated.chargingReal)
+        assertEquals(true, real.chargingReal)
+        assertEquals(2000, real.chargingCents)
+        // the net moves by the difference between the estimate and what was paid
+        assertEquals(estimated.realNetCents + estimated.chargingCents - 2000, real.realNetCents)
+        assertEquals(estimated.netCents + estimated.chargingCents - 2000, real.netCents)
+        // the other months keep their estimate
+        assertEquals(false, Workday.byMonth(days, mapOf("2026-09" to 2000)).first { it.first == "2026-10" }.second.chargingReal)
+    }
+
+    @Test
     fun chargesTheBridgesOnlyIntoLisbon() {
         // 25 de Abril: Almada (south) to Alcântara (north) pays; the way back does not.
         assertEquals(Tolls.PONTE_25_ABRIL, Tolls.crossed(38.684, -9.177, 38.694, -9.176))

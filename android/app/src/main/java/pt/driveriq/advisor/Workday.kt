@@ -59,6 +59,8 @@ data class DaySummary(
 data class Totals(
     val days: Int, val km: Double, val grossCents: Int, val chargingCents: Int, val netCents: Int, val realNetCents: Int, val hours: Double, val tollsCents: Int = 0,
     val costs: DayCosts = DayCosts(),
+    /** The charging is what the driver paid in the month (from the charging reports), not the estimate from the km. */
+    val chargingReal: Boolean = false,
 )
 
 /**
@@ -157,8 +159,13 @@ object Workday {
         days.groupBy { "${it.date.get(IsoFields.WEEK_BASED_YEAR)}-S${String.format("%02d", it.date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))}" }
             .map { (k, v) -> k to totals(v) }.sortedByDescending { it.first }
 
-    fun byMonth(days: List<DaySummary>): List<Pair<String, Totals>> =
-        days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to totals(v) }.sortedByDescending { it.first }
+    /** A month's totals with the charging the driver really paid ([cents]) in place of the estimate from the km; the net follows. */
+    fun withActualCharging(t: Totals, cents: Int?): Totals =
+        if (cents == null) t else t.copy(chargingCents = cents, netCents = t.netCents + t.chargingCents - cents, realNetCents = t.realNetCents + t.chargingCents - cents, chargingReal = true)
+
+    /** The months, newest first; [actualCharging] (month "2026-10" → cents paid) replaces the estimated charging of those months. */
+    fun byMonth(days: List<DaySummary>, actualCharging: Map<String, Int> = emptyMap()): List<Pair<String, Totals>> =
+        days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to withActualCharging(totals(v), actualCharging[k]) }.sortedByDescending { it.first }
 }
 
 /**

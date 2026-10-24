@@ -39,6 +39,8 @@ data class HomeState(
     /** What the driver would earn net per month in another job (cents; 0 = no comparison). */
     val jobCents: Int = 0,
     val car: CarProfile? = null,
+    /** What was really paid for charging, by month. */
+    val actualCharging: Map<String, Int> = emptyMap(),
 )
 
 /** What the buttons on the home page do. */
@@ -50,6 +52,8 @@ class HomeActions(
     val openTab: (Int) -> Unit = {},
     /** The driver says what happened to an offer: id and "aceite" / "recusada". */
     val setOutcome: (String, String) -> Unit = { _, _ -> },
+    /** The driver says what he really paid for charging in a month ("2026-10", cents); null goes back to the estimate. */
+    val setCharging: (String, Int?) -> Unit = { _, _ -> },
 )
 
 /**
@@ -153,7 +157,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             }
             NavBar.EARNINGS -> {
                 col.addView(text("Ganhos", 24f, C.text, bold = true))
-                col.below(earningsPage(s.history, s.jobCents, s.car), 12)
+                col.below(earningsPage(s.history, s.jobCents, s.car, s.actualCharging), 12)
             }
             else -> {
                 col.addView(text("DriverIQ", 24f, C.text, bold = true))
@@ -585,7 +589,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             box.below(spread(text(k, 13f, if (bold) C.text else C.muted, bold), text((if (minus) "− " else "") + eur(v), 13f, color, bold = true)), 5)
         }
         line("Faturado (Uber + Bolt)", t.grossCents, minus = false, color = C.text)
-        line("Carregamento", t.chargingCents)
+        line(if (t.chargingReal) "Carregamento (valor real)" else "Carregamento", t.chargingCents)
         line("Portagens", t.tollsCents)
         line("Pneus, desvalorização e limpeza", t.costs.wearCents)
         line("Seguro", t.costs.insuranceCents)
@@ -599,7 +603,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     }
 
     /** A week, a month or a day: the name and the real net; a tap opens the lines and, for a week or a month, its days. */
-    private fun periodRow(label: String, sub: String, t: Totals, days: List<DaySummary> = emptyList()): View {
+    private fun periodRow(label: String, sub: String, t: Totals, days: List<DaySummary> = emptyList(), monthKey: String? = null): View {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(C.card, 14, C.border)
@@ -620,6 +624,16 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val detail = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         detail.divider(10)
         detail.below(breakdown(t), 6)
+        if (monthKey != null) {
+            detail.below(
+                text(if (t.chargingReal) "Alterar o valor real de carregamentos" else "Colocar o valor pago em carregamentos", 13f, C.green, bold = true).apply {
+                    setPadding(0, dp(6), 0, dp(6))
+                    setOnClickListener { askCharging(monthKey, label, if (t.chargingReal) t.chargingCents else null) }
+                },
+                8,
+            )
+            if (!t.chargingReal) detail.below(text("O carregamento está estimado pelos km. Com os relatórios da PowerDot podes pôr aqui o valor exato deste mês.", 11f, C.faint), 2)
+        }
         if (days.size > 1) {
             val dayFmt = DateTimeFormatter.ofPattern("EEE d", pt)
             detail.below(text("Dias", 12f, C.faint, bold = true), 12)
@@ -639,12 +653,12 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
      * The balance, at the end of Ganhos: this month against what another job would pay, how the last months went, and the car against its
      * planned sale (the km left, its estimated value). Only signals: the decision is the driver's.
      */
-    private fun balanceCard(days: List<DaySummary>, jobCents: Int, car: CarProfile?): View? {
+    private fun balanceCard(days: List<DaySummary>, jobCents: Int, car: CarProfile?, actual: Map<String, Int> = emptyMap()): View? {
         if (jobCents <= 0 && car == null) return null
         val c = card()
         c.addView(spread(title("Balanço"), text("só um sinal", 11f, C.faint)))
         if (jobCents > 0) {
-            val months = Balance.months(days, jobCents, LocalDate.now().toString().take(7))
+            val months = Balance.months(days, jobCents, LocalDate.now().toString().take(7), actual)
             val netNow = months.firstOrNull { it.current }?.netCents ?: 0
             c.below(text("Trabalho · este mês", 13f, C.muted), 12)
             c.below(spread(text(eur(netNow), 22f, if (netNow >= jobCents) C.green else C.text, bold = true), text("de ${eur(jobCents)} noutro trabalho", 12f, C.muted)), 4)
@@ -669,33 +683,50 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             if (streak >= 2) c.below(text("Há $streak meses seguidos abaixo do que ganharias noutro trabalho.", 12f, C.amber, bold = true), 8)
         }
         if (car != null) {
-            if (jobCents > 0) c.divider(16)
+            // The car is a small note at the bottom: its km can be edited in the settings (a tap goes there).
+            if (jobCents > 0) c.divider(12)
             val advice = Balance.carAdvice(car)
-            c.below(text("Carro", 13f, C.muted), 12)
-            c.below(spread(text("${kmText(car.odometerKm)} km", 22f, C.text, bold = true), text("vale ≈ ${eurShort(car.valueNowCents)}", 13f, C.muted)), 4)
-            val (fg, bg) = when (advice.level) {
-                "vender", "passou" -> C.red to Color.parseColor("#3D1F1F")
-                "atencao" -> C.amber to C.amberBg
-                else -> C.muted to C.grayBg
+            val color = when (advice.level) { "vender", "passou" -> C.red; "atencao" -> C.amber; else -> C.faint }
+            val note = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text("Carro · ${kmText(car.odometerKm)} km · vale ≈ ${eurShort(car.valueNowCents)}", 12f, C.muted))
+                addView(text(advice.text + "  ›", 11f, color, bold = advice.level != "ok"))
+                setOnClickListener { actions.openTab(NavBar.SETTINGS) }
             }
-            c.below(text(advice.text, 12f, fg, bold = true).apply {
-                background = rounded(bg, 10)
-                setPadding(dp(10), dp(6), dp(10), dp(6))
-            }, 8)
-            c.below(text(String.format(pt, "Perde cerca de %.1f c por km (de %s a %s).", car.depreciationCentsPerKm, eurShort(car.buyPriceCents), eurShort(car.sellValueCents)), 11f, C.faint), 6)
+            c.below(note, 10)
         }
         return c
     }
 
+    /** Asks how much was really paid for charging in the month (from the PowerDot reports, for instance). */
+    private fun askCharging(monthKey: String, label: String, current: Int?) {
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "ex. 118,40"
+            if (current != null) setText(String.format(pt, "%.2f", current / 100.0))
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Carregamentos · " + label)
+            .setMessage("Quanto pagaste em eletricidade neste mês, em euros (os relatórios da PowerDot, por exemplo). Fica no lugar da estimativa pelos km.")
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()
+                if (v != null && v >= 0) actions.setCharging(monthKey, (v * 100).roundToInt())
+            }
+            .setNeutralButton("Voltar ao estimado") { _, _ -> actions.setCharging(monthKey, null) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     /** Earnings by week and by month (and by day): this week and this month on top, then the list, each with every expense taken off. */
-    private fun earningsPage(days: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null): View {
+    private fun earningsPage(days: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null, actual: Map<String, Int> = emptyMap()): View {
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         if (days.isEmpty()) {
             col.addView(card().apply {
                 addView(title("Ainda sem dias terminados"))
                 below(text("Cada dia que terminas fica aqui, com o líquido real (depois do seguro, dos pneus, da desvalorização e dos impostos), somado por semana e por mês.", 14f, C.muted), 10)
             })
-            balanceCard(days, jobCents, car)?.let { col.below(it, 12) }
+            balanceCard(days, jobCents, car, actual)?.let { col.below(it, 12) }
             return col
         }
         val today = LocalDate.now()
@@ -703,7 +734,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val thisMonth = days.filter { it.date.year == today.year && it.date.month == today.month }
         val pair = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         pair.addView(summaryTile("Esta semana", Workday.totals(thisWeek)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        pair.addView(summaryTile("Este mês", Workday.totals(thisMonth)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+        pair.addView(summaryTile("Este mês", Workday.byMonth(days, actual).firstOrNull { it.first == today.toString().take(7) }?.second ?: Workday.totals(thisMonth)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
         col.addView(pair)
 
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -728,10 +759,10 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                     val range = "${first.format(shortFmt).replace(".", "")} – ${first.plusDays(6).format(shortFmt).replace(".", "")}"
                     list.below(periodRow("Semana ${key.substringAfter("-S").trimStart('0')}", "$range · ${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inWeek), 8)
                 }
-                1 -> for ((key, t) in Workday.byMonth(days).take(12)) {
+                1 -> for ((key, t) in Workday.byMonth(days, actual).take(12)) {
                     val inMonth = days.filter { it.date.toString().startsWith(key) }
                     val label = LocalDate.parse("$key-01").format(monthFmt).replaceFirstChar { it.uppercase(pt) }
-                    list.below(periodRow(label, "${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inMonth), 8)
+                    list.below(periodRow(label, "${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inMonth, key), 8)
                 }
                 else -> for (d in days.takeLast(14).reversed()) {
                     val t = Workday.totals(listOf(d))
@@ -749,7 +780,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         col.below(tabs, 14)
         col.below(list, 4)
         show(0)
-        balanceCard(days, jobCents, car)?.let { col.below(it, 16) }
+        balanceCard(days, jobCents, car, actual)?.let { col.below(it, 16) }
         return col
     }
 }
