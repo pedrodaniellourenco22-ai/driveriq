@@ -6,6 +6,9 @@ import kotlin.math.max
 data class MoveSuggestion(
     val parish: String,
     val zoneLabel: String,
+    /** The middle of the parish's drop-offs. */
+    val lat: Double,
+    val lng: Double,
     /** What going there is expected to add over staying, in cents, after the drive (time and km). */
     val gainCents: Long,
     val km: Double,
@@ -72,7 +75,7 @@ object IdleAdvisor {
             if (there.evidence.level != "freguesia" && there.evidence.level != "rua") continue
             val left = max(0.0, (HORIZON_MIN - minutes) / HORIZON_MIN)
             val gain = Math.round(there.net50 * left - km * costPerKmCents - stay.net50)
-            out += MoveSuggestion(c.parish, c.label, gain, km, minutes, stay.net50, there.net50, stay.pNextWithin10, there.pNextWithin10)
+            out += MoveSuggestion(c.parish, c.label, c.lat, c.lng, gain, km, minutes, stay.net50, there.net50, stay.pNextWithin10, there.pNextWithin10)
         }
         return stay to out
     }

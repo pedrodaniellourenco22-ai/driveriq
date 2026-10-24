@@ -60,7 +60,7 @@ object IdleWatcher {
         if (s.parish == lastParish && now - lastSuggestedAt < IdleAdvisor.COOLDOWN_MIN * 60_000L) return
         lastParish = s.parish
         lastSuggestedAt = now
-        notify(context, s, idleMinutes(now) ?: 0)
+        notify(context, s, idleMinutes(now) ?: 0, fix.latitude, fix.longitude, here.freguesia)
         runCatching {
             File(context.filesDir, "moves.jsonl").appendText(
                 JSONObject().put("at", now).put("from", here.freguesia).put("to", s.parish).put("gain", s.gainCents).put("min", s.minutes).toString() + "\n",
@@ -74,14 +74,19 @@ object IdleWatcher {
             DayPlan.shortParish(s.parish), Engine.eur(s.gainCents), s.km, s.minutes, idleMin, Math.round(s.pThere10 * 100), Math.round(s.pHere10 * 100),
         )
 
-    private fun notify(context: Context, s: MoveSuggestion, idleMin: Int) {
+    private fun notify(context: Context, s: MoveSuggestion, idleMin: Int, lat: Double, lng: Double, herePlace: String?) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Zona melhor para esperar", NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(context, CHANNEL)
             .setContentTitle("Zona melhor: ${DayPlan.shortParish(s.parish)}, ${s.zoneLabel}")
             .setContentText(text(s, idleMin))
-            .setStyle(Notification.BigTextStyle().bigText(text(s, idleMin)))
+            .setStyle(
+                Engine.model(context)?.outlines?.takeIf { it.isNotEmpty() }?.let { o ->
+                    Notification.BigPictureStyle().bigPicture(MoveMap.bitmap(s, lat, lng, herePlace, o, context.resources.displayMetrics.density)).setSummaryText(text(s, idleMin))
+                } ?: Notification.BigTextStyle().bigText(text(s, idleMin)),
+            )
+            .setColor(android.graphics.Color.parseColor("#22C55E"))
             .setSmallIcon(android.R.drawable.ic_menu_directions)
             .setContentIntent(open)
             .setAutoCancel(true)
