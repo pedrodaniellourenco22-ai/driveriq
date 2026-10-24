@@ -244,7 +244,7 @@ object DayPlan {
                 Engine.model(context)?.outlines?.let { o -> Notification.BigPictureStyle().bigPicture(PlanMap.bitmap(plan, o, context.resources.displayMetrics.density)).setSummaryText(plan.text().lineSequence().first()) }
                     ?: Notification.BigTextStyle().bigText(plan.text()),
             )
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setSmallIcon(R.drawable.ic_stat_logo)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

@@ -59,7 +59,7 @@ class WorkdayService : Service(), LocationListener {
         return Notification.Builder(this, CHANNEL)
             .setContentTitle("Dia de trabalho")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_logo)
             .setOngoing(true)
             .setContentIntent(open)
             .build()

@@ -106,7 +106,7 @@ object IdleWatcher {
                 } ?: Notification.BigTextStyle().bigText(text(s, idleMin)),
             )
             .setColor(android.graphics.Color.parseColor("#22C55E"))
-            .setSmallIcon(android.R.drawable.ic_menu_directions)
+            .setSmallIcon(R.drawable.ic_stat_logo)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)

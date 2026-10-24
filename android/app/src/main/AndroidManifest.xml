@@ -52,7 +52,7 @@
         <service
             android:name=".SwitchTile"
             android:exported="true"
-            android:icon="@android:drawable/ic_menu_compass"
+            android:icon="@mipmap/ic_launcher"
             android:label="DriverIQ"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
