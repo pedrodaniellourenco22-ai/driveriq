@@ -213,7 +213,7 @@ class SettingsActivity : Activity() {
         col.addView(text("Carro: consumo e preço do carregamento (para o líquido do dia).", 13f, Color.parseColor("#9CA3AF")))
         val car = Workday.car(this)
         val kwh = input("Consumo kWh/100 km, ex. 14", true, String.format("%.1f", car.kwhPer100).replace('.', ','))
-        val price = input("Preço €/kWh, ex. 0,41", true, String.format("%.2f", car.centsPerKwh / 100).replace('.', ','))
+        val price = input("Preço €/kWh, ex. 0,50", true, String.format("%.2f", car.centsPerKwh / 100).replace('.', ','))
         col.addView(kwh)
         col.addView(price)
         val sp = getSharedPreferences("driveriq", MODE_PRIVATE)

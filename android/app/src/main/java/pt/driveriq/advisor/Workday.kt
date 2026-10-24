@@ -13,7 +13,7 @@ data class CarCosts(
     val kwhPer100: Double = 14.0,
     val chargeLoss: Double = 0.10,
     /** Price of a kWh in cents (PowerDot via Uber: 41). */
-    val centsPerKwh: Double = 41.0,
+    val centsPerKwh: Double = 50.0,
     /** Everything else per km in cents: tyres 1.0, cleaning and small repairs 0.4, depreciation ~5. */
     val otherCentsPerKm: Double = 6.4,
 )
@@ -79,7 +79,7 @@ object Workday {
         val pr = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE)
         return CarCosts(
             kwhPer100 = pr.getFloat("kwhPer100", 14f).toDouble(),
-            centsPerKwh = pr.getFloat("centsPerKwh", 41f).toDouble(),
+            centsPerKwh = pr.getFloat("centsPerKwh", 50f).toDouble(),
         )
     }
 

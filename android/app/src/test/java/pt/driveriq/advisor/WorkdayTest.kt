@@ -7,16 +7,16 @@ import java.time.LocalDate
 class WorkdayTest {
     @Test
     fun turnsTheDaysKmIntoChargingAndNet() {
-        // 300 km: 300 × 14/100 kWh × 1,10 × 0,41 €/kWh = 18,94 €; other costs 300 × 6,4 c = 19,20 €
+        // 300 km: 300 × 14/100 kWh × 1,10 × 0,50 €/kWh = 23,10 €; other costs 300 × 6,4 c = 19,20 €
         val d = DaySummary.of(LocalDate.of(2026, 10, 21), 0L, 3_600_000L * 13, 300.0, 15000, CarCosts())
-        assertEquals(1894, d.chargingCents)
-        assertEquals(15000 - 1894, d.netCents)
-        assertEquals(15000 - 1894 - 1920, d.realNetCents)
+        assertEquals(2310, d.chargingCents)
+        assertEquals(15000 - 2310, d.netCents)
+        assertEquals(15000 - 2310 - 1920, d.realNetCents)
         assertEquals(13.0, d.hours, 1e-9)
         // Tolls paid by the driver come off the net too
         val withTolls = DaySummary.of(LocalDate.of(2026, 10, 21), 0L, null, 300.0, 15000, CarCosts(), tollsCents = 390)
-        assertEquals(15000 - 1894 - 390, withTolls.netCents)
-        assertEquals(15000 - 1894 - 390 - 1920, withTolls.realNetCents)
+        assertEquals(15000 - 2310 - 390, withTolls.netCents)
+        assertEquals(15000 - 2310 - 390 - 1920, withTolls.realNetCents)
     }
 
     @Test
