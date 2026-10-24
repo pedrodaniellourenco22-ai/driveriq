@@ -37,6 +37,8 @@ describe('zoneFromAddress', () => {
     expect(zoneFromAddress('Rua Romulo de Carvalho, Queluz, Португалија')?.label).toBe('Sintra');
     expect(zoneFromAddress('Av. da Liberdade, Lisboa, Portogallo')?.label).toBe('Lisboa');
     expect(zoneFromAddress(null)).toBeNull();
+    // Bolt writes the airport with no municipality.
+    expect(zoneFromAddress('Terminal 1 - Partidas - Kiss&Fly, Aeroporto de Lisboa (LIS)')?.label).toBe('Lisboa');
   });
 });
 

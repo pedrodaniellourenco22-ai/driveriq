@@ -80,14 +80,34 @@ class RealOfferPreview {
         ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(18, 49), lisbon), "UberX · 8,19 €",
     )
 
-    // Bolt offer as GigU's card shows it (no clock on the picture: Tuesday 27/10 at 12:00 assumed): Amadora → Setúbal, 54 km.
+    // Bolt offer as GigU's card shows it (no clock on the picture: Monday 26/10 morning, 09:00 assumed): Amadora → Setúbal, 54 km.
     private val bolt = Case(
         "bolt-setubal",
         listOf(
             "Bolt", "Portagem • 2,20 €", "22,98 € (Líquidos, incluindo impostos)", "2 min • 0.8 km", "R. Dom Dinis 7, Amadora 2720-163",
             "44 min • 54.1 km", "Atlantic Ferris, Doca do Comércio, Setúbal", "Aceitar",
         ),
-        ZonedDateTime.of(LocalDate.parse("2026-10-27"), LocalTime.of(12, 0), lisbon), "Bolt · 22,98 €", "bolt",
+        ZonedDateTime.of(LocalDate.parse("2026-10-26"), LocalTime.of(9, 0), lisbon), "Bolt · 22,98 €", "bolt",
+    )
+
+    // The real Bolt screen, in Aveiro (a city with no history): postal codes on both addresses. Monday morning.
+    private val aveiro = Case(
+        "bolt-aveiro",
+        listOf(
+            "Recusar", "Economy", "2,36 € (Líquidos, incluindo impostos)", "Wakala", "2 min • 0.9 km", "Rua do Loureiro 3, Aveiro 3810-164",
+            "4 min • 1.8 km", "Loja do Cidadão de Aveiro, Rua Dr.Orlando de Oliveira 41, Aveiro 3800-990", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-26"), LocalTime.of(9, 0), lisbon), "Bolt · 2,36 €", "bolt",
+    )
+
+    // Real Bolt screen, Monday morning: Lisbon to the airport (departures), no postal code on either address.
+    private val airport = Case(
+        "bolt-aeroporto",
+        listOf(
+            "Recusar", "4.5 km · 9 min", "Bolt", "4,17 € (Líquidos, incluindo impostos)", "Antonio", "6 min • 2.3 km", "Rua Francisco Sanches 120, Lisboa",
+            "9 min • 4.5 km", "Terminal 1 - Partidas - Kiss&Fly, Aeroporto de Lisboa (LIS)", "Aceitar",
+        ),
+        ZonedDateTime.of(LocalDate.parse("2026-10-26"), LocalTime.of(9, 0), lisbon), "Bolt · 4,17 €", "bolt",
     )
 
     private fun load(): AdvisorModel? {
@@ -180,6 +200,13 @@ class RealOfferPreview {
     @Test fun saturdayBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = true)) }
     @Test fun saturdayResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = false, dot = false)) }
     @Test fun saturdayCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(saturday, expanded = true, dot = false)) }
+
+    @Test fun airportReport() = report(airport)
+    @Test fun airportResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(airport, expanded = false, dot = false)) }
+    @Test fun airportCompleto() { assumeTrue(load() != null); paparazzi.snapshot(screen(airport, expanded = true, dot = false)) }
+
+    @Test fun aveiroReport() = report(aveiro)
+    @Test fun aveiroResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(aveiro, expanded = false, dot = false)) }
 
     @Test fun boltReport() = report(bolt)
     @Test fun boltBola() { assumeTrue(load() != null); paparazzi.snapshot(screen(bolt, expanded = false, dot = true)) }

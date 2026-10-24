@@ -83,6 +83,21 @@ class OfferParserTest {
     }
 
     @Test
+    fun aRouteBubbleOnTheMapIsNotThePickup() {
+        // From a real Bolt screenshot: "4.5 km · 9 min" on the map is the route, above the price; the legs are under it.
+        val o = OfferParser.parse(
+            "bolt",
+            listOf("Recusar", "4.5 km · 9 min", "Bolt", "4,17 € (Líquidos, incluindo impostos)", "Antonio", "6 min • 2.3 km", "Rua Francisco Sanches 120, Lisboa",
+                "9 min • 4.5 km", "Terminal 1 - Partidas - Kiss&Fly, Aeroporto de Lisboa (LIS)", "Aceitar"),
+        )!!
+        assertEquals(417, o.earningsCents)
+        assertEquals(6.0, o.pickupMin!!, 0.0)
+        assertEquals(2.3, o.pickupKm!!, 0.0)
+        assertEquals(9.0, o.tripMin!!, 0.0)
+        assertEquals(4.5, o.tripKm!!, 0.0)
+    }
+
+    @Test
     fun theOfferPriceIsNotTheBreakdownUnderIt() {
         // From a real screenshot: "+1,03 € incluídos para recolha" and "10% Regalia Pro incluída" sit under the price.
         val o = OfferParser.parse(

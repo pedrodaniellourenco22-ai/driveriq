@@ -60,6 +60,8 @@ export const NAME_ALIASES: Record<string, string> = {
   cascais: 'Cascais', carcavelos: 'Cascais', 'são domingos de rana': 'Cascais', estoril: 'Cascais', parede: 'Cascais',
   almada: 'Almada', 'charneca de caparica': 'Almada', 'costa da caparica': 'Almada',
   seixal: 'Seixal', barreiro: 'Barreiro', mafra: 'Mafra', malveira: 'Mafra', ericeira: 'Mafra',
+  // The airport is in Lisbon: Bolt writes "Aeroporto de Lisboa (LIS)" with no municipality.
+  'aeroporto de lisboa (lis)': 'Lisboa', 'aeroporto de lisboa': 'Lisboa', 'aeroporto humberto delgado': 'Lisboa',
   'vila franca de xira': 'Vila Franca de Xira', 'póvoa de santa iria': 'Vila Franca de Xira', alverca: 'Vila Franca de Xira',
 };
 

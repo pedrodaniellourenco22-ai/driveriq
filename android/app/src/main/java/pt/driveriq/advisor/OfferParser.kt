@@ -86,11 +86,15 @@ object OfferParser {
             .filter { (i, t) -> !rate.containsMatchIn(t) && !t.contains("gratifica", ignoreCase = true) && !t.contains("portagem", ignoreCase = true) && !todayWords.containsMatchIn(clean.getOrNull(i + 1) ?: "") && !t.startsWith("+") && !breakdownWords.containsMatchIn(t) }
             .mapNotNull { (i, t) -> money.find(t)?.let { m -> i to m.groupValues[1].ifEmpty { m.groupValues[2] } } }
         val firstLeg = clean.indices.firstOrNull { pairs(clean[it]).isNotEmpty() }
-        val amount = (moneyLines.lastOrNull { firstLeg != null && it.first < firstLeg } ?: moneyLines.firstOrNull())?.second ?: return null
+        val price = moneyLines.lastOrNull { firstLeg != null && it.first < firstLeg } ?: moneyLines.firstOrNull()
+        val amount = price?.second ?: return null
         val cents = Math.round(num(amount) * 100).toInt()
         if (cents <= 0 || cents > 50000) return null
 
-        val all = clean.flatMap { pairs(it) }
+        // The pickup and trip legs are the ones under the price. A route bubble on the map ("4.5 km · 9 min", Bolt)
+        // sits above it and would be taken for the pickup, so legs above the price are only used if there are none below.
+        val below = clean.withIndex().filter { (i, _) -> i > price.first }.flatMap { (_, t) -> pairs(t) }
+        val all = below.ifEmpty { clean.flatMap { pairs(it) } }
         val hasAccept = clean.any { accept.containsMatchIn(it) }
         if (all.isEmpty() || (!hasAccept && all.size < 2)) return null
 
