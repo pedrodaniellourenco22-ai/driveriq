@@ -2592,7 +2592,9 @@
      }
     },
     "stuckRisk": true,
-    "fewData": false
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false
    }
   },
   {
@@ -2670,7 +2672,9 @@
      }
     },
     "stuckRisk": false,
-    "fewData": false
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false
    }
   },
   {
@@ -2755,7 +2759,9 @@
      }
     },
     "stuckRisk": true,
-    "fewData": false
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false
    }
   },
   {
@@ -2848,7 +2854,199 @@
      }
     },
     "stuckRisk": true,
-    "fewData": false
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false
+   }
+  },
+  {
+   "offer": {
+    "earningsCents": 2900,
+    "pickupMin": 4,
+    "tripMin": 61,
+    "pickupKm": 2.3,
+    "tripKm": 74.6,
+    "destination": {
+     "zone": "8000",
+     "zoneLabel": "Faro",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 540,
+     "weekday": 1,
+     "month": 10
+    }
+   },
+   "current": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 540,
+    "weekday": 1,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "light": "vermelho",
+    "accept": {
+     "runs": 2000,
+     "p25": 3276,
+     "p50": 3855,
+     "p75": 4277,
+     "km50": 171.4,
+     "net50": 1593,
+     "pNextWithin10": 0.2495,
+     "pNextWithin20": 0.49,
+     "nextTop": [
+      {
+       "zoneLabel": "Amadora",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.259,
+     "firstWait50": 22,
+     "pReturn": 0,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 2236,
+     "p50": 3064,
+     "p75": 4072,
+     "km50": 88.9,
+     "net50": 2015,
+     "pNextWithin10": 0.238,
+     "pNextWithin20": 0.4465,
+     "nextTop": [
+      {
+       "zoneLabel": "Amadora",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.2335,
+     "firstWait50": 22,
+     "pReturn": null,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "stuckRisk": true,
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": true
+   }
+  },
+  {
+   "offer": {
+    "earningsCents": 236,
+    "pickupMin": 2,
+    "tripMin": 4,
+    "pickupKm": 0.9,
+    "tripKm": 1.8,
+    "destination": {
+     "zone": "3800",
+     "zoneLabel": "Aveiro",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 540,
+     "weekday": 1,
+     "month": 10
+    }
+   },
+   "current": {
+    "zone": "3810",
+    "zoneLabel": "Aveiro",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 540,
+    "weekday": 1,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13
+   },
+   "expected": {
+    "light": "sem-dados",
+    "accept": {
+     "runs": 2000,
+     "p25": 588,
+     "p50": 1267,
+     "p75": 1804,
+     "km50": 22.6,
+     "net50": 766,
+     "pNextWithin10": 0.2395,
+     "pNextWithin20": 0.43,
+     "nextTop": [
+      {
+       "zoneLabel": "Lisboa",
+       "share": 0.446
+      },
+      {
+       "zoneLabel": "Sintra",
+       "share": 0.3415
+      },
+      {
+       "zoneLabel": "Amadora",
+       "share": 0.2125
+      }
+     ],
+     "pWaitOver30": 0.4025,
+     "firstWait50": 25,
+     "pReturn": 0,
+     "evidence": {
+      "level": "geral",
+      "samples": 94,
+      "far": false
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 459,
+     "p50": 1140,
+     "p75": 1682,
+     "km50": 20.9,
+     "net50": 614,
+     "pNextWithin10": 0.244,
+     "pNextWithin20": 0.4355,
+     "nextTop": [
+      {
+       "zoneLabel": "Lisboa",
+       "share": 0.4475
+      },
+      {
+       "zoneLabel": "Sintra",
+       "share": 0.338
+      },
+      {
+       "zoneLabel": "Amadora",
+       "share": 0.2145
+      }
+     ],
+     "pWaitOver30": 0.402,
+     "firstWait50": 25,
+     "pReturn": null,
+     "evidence": {
+      "level": "geral",
+      "samples": 94,
+      "far": false
+     }
+    },
+    "stuckRisk": false,
+    "fewData": false,
+    "noZone": true,
+    "roundTrip": false
    }
   },
   {
@@ -2941,7 +3139,9 @@
      }
     },
     "stuckRisk": true,
-    "fewData": false
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false
    }
   }
  ],

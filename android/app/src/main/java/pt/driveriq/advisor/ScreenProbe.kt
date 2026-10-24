@@ -27,6 +27,13 @@ object ScreenProbe {
         return FreeBand(top, max(top, bottom))
     }
 
+    /** The strip free of every offer sheet on screen at once (Uber and Bolt together): the tightest top and bottom. Null when none is known. */
+    fun common(bands: List<FreeBand>): FreeBand? {
+        if (bands.isEmpty()) return null
+        val top = bands.maxOf { it.topPx }
+        return FreeBand(top, max(top, bands.minOf { it.bottomPx }))
+    }
+
     private val acceptWords = Regex("""^(aceitar|selecionar|accept|select)\b""", RegexOption.IGNORE_CASE)
     private val declineWord = Regex("""^recusar\b""", RegexOption.IGNORE_CASE)
 

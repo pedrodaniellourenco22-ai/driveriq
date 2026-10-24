@@ -38,6 +38,17 @@ class ScreenProbeTest {
     }
 
     @Test
+    fun withBothAppsOnScreenTheCardUsesTheStripFreeOfBothSheets() {
+        // Bolt: Recusar down to 120, sheet from 1290. Uber: nothing at the top, sheet from 1100.
+        val bolt = ScreenProbe.band("bolt", 120, 1290, h, sb, density)
+        val uber = ScreenProbe.band("uber", null, 1100, h, sb, density)
+        val both = ScreenProbe.common(listOf(bolt, uber))!!
+        assertEquals(maxOf(bolt.topPx, uber.topPx), both.topPx)
+        assertEquals(minOf(bolt.bottomPx, uber.bottomPx), both.bottomPx)
+        assertEquals(null, ScreenProbe.common(emptyList()))
+    }
+
+    @Test
     fun theBandNeverHasANegativeHeight() {
         val b = ScreenProbe.band("bolt", 900, 800, h, sb, density)
         assertEquals(0, b.heightPx)

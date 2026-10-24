@@ -88,6 +88,8 @@ class AdvisorGoldenTest {
             assertEquals("advice $i light", e.getString("light"), a.light)
             assertEquals("advice $i stuckRisk", e.getBoolean("stuckRisk"), a.stuckRisk)
             assertEquals("advice $i fewData", e.getBoolean("fewData"), a.fewData)
+            assertEquals("advice $i noZone", e.getBoolean("noZone"), a.noZone)
+            assertEquals("advice $i roundTrip", e.getBoolean("roundTrip"), a.roundTrip)
             check(e.getJSONObject("accept"), a.accept, "advice $i accept")
             check(e.getJSONObject("decline"), a.decline, "advice $i decline")
         }

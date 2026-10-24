@@ -82,6 +82,10 @@ const advices = [
   { offer: { earningsCents: 1450, pickupMin: 5, tripMin: 35, pickupKm: 1.5, tripKm: 25, destination: clock(sit('2700', 'Amadora', 'manha'), 10 * 60, 3, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60, 3, 10), opts: { costPerKmCents: 13 } },
   // A far destination with few drop-offs of its own: little history, green drops to amber.
   { offer: { earningsCents: 4200, pickupMin: 4, tripMin: 45, pickupKm: 1, tripKm: 55, destination: clock(sit('2900', 'Setúbal', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('2700', 'Amadora', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
+  // A far destination with no history at all (Faro): counted as there and back, then work as usual.
+  { offer: { earningsCents: 2900, pickupMin: 4, tripMin: 61, pickupKm: 2.3, tripKm: 74.6, destination: clock(sit('8000', 'Faro', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
+  // A region never worked (neither end has history): no advice.
+  { offer: { earningsCents: 236, pickupMin: 2, tripMin: 4, pickupKm: 0.9, tripKm: 1.8, destination: clock(sit('3800', 'Aveiro', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('3810', 'Aveiro', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
   // A slow day: waits 1.7x the usual.
   { offer: { earningsCents: 2000, pickupMin: 5, tripMin: 64, tripKm: 26, destination: clock(sit('1000', 'Lisboa', 'manha'), 8 * 60, 1, 10) }, current: clock(sit('2780', 'Oeiras', 'manha'), 8 * 60, 1, 10), opts: { costPerKmCents: 13, waitFactor: 1.7 } },
 ].map((c) => ({ ...c, expected: adviseOffer(history, c.offer, c.current, c.opts) }));

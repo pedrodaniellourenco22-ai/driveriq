@@ -243,3 +243,39 @@ describe('far places with little history of their own', () => {
     expect(b.fewData).toBe(false);
   });
 });
+
+describe('destinations with no history at all', () => {
+  const faro: Situation = { zone: '8000', zoneLabel: 'Faro', band: 'tarde', day: 'util', season: 'escolar' };
+  const porto: Situation = { zone: '4000', zoneLabel: 'Porto', band: 'tarde', day: 'util', season: 'escolar' };
+
+  it('counts a far trip to an unknown place as there and back, over the same window for both choices', () => {
+    const offer = { earningsCents: 2900, pickupMin: 4, tripMin: 61, pickupKm: 2.3, tripKm: 74.6, destination: faro };
+    const a = adviseOffer(history, offer, at('centro'), { costPerKmCents: 13 });
+    expect(a.roundTrip).toBe(true);
+    expect(a.noZone).toBe(false);
+    // 2.3 + 74.6 km there and 74.6 km back at 13 c/km cost ~19.7 €, out of 29 €, and the hours are lost: it cannot be green.
+    expect(a.light).not.toBe('verde');
+    expect(a.accept.km50).toBeGreaterThan(150);
+  });
+
+  it('keeps the old estimate for a short trip to an unseen place near the driver', () => {
+    const offer = { earningsCents: 900, pickupMin: 4, tripMin: 20, pickupKm: 1, tripKm: 9, destination: faro };
+    const a = adviseOffer(history, offer, at('centro'), { costPerKmCents: 13 });
+    expect(a.roundTrip).toBe(false);
+    expect(a.noZone).toBe(false);
+  });
+
+  it('gives no advice when neither the destination nor where the driver is has any history', () => {
+    const offer = { earningsCents: 236, pickupMin: 2, tripMin: 4, pickupKm: 0.9, tripKm: 1.8, destination: faro };
+    const a = adviseOffer(history, offer, porto, { costPerKmCents: 13 });
+    expect(a.noZone).toBe(true);
+    expect(a.light).toBe('sem-dados');
+  });
+
+  it('leaves destinations that have history exactly as they were', () => {
+    const offer = { earningsCents: 900, pickupMin: 4, tripMin: 18, pickupKm: 1.2, tripKm: 9, destination: at('periferia') };
+    const a = adviseOffer(history, offer, at('centro'), { costPerKmCents: 10 });
+    expect(a.roundTrip).toBe(false);
+    expect(a.noZone).toBe(false);
+  });
+});

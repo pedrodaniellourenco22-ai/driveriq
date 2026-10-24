@@ -155,7 +155,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             "verde" -> Triple("Compensa  →", C.green, C.greenBg)
             "amarelo" -> Triple("No limite", C.yellow, C.yellowBg)
             "vermelho" -> Triple("Não compensa", C.red, C.redBg)
-            else -> Triple("Sem dados", C.muted, C.grayBg)
+            else -> Triple("Sem dados nesta zona", C.muted, C.grayBg)
         }
         val accent = if (v.big) C.purple else verdictAccent
         val accentBg = if (v.big) C.purpleBg else verdictBg
@@ -177,6 +177,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
         val (remark, remarkColor) = when {
             a.stuckRisk -> "⚠ Sem retorno" to C.red
+            a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
             belowMin -> "Abaixo do mínimo" to C.red
@@ -208,7 +209,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     background = rounded(accent, 999)
                 }, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
                 addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-                addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 18f, accent, bold = true))
+                if (light != "sem-dados") addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 18f, accent, bold = true))
             })
 
             // The value, €/h and €/km
@@ -261,7 +262,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             "verde" -> Triple("Compensa  →", C.green, C.greenBg)
             "amarelo" -> Triple("No limite", C.yellow, C.yellowBg)
             "vermelho" -> Triple("Não compensa", C.red, C.redBg)
-            else -> Triple("Sem dados", C.muted, C.grayBg)
+            else -> Triple("Sem dados nesta zona", C.muted, C.grayBg)
         }
         // A big trip is purple, whatever the verdict, so it catches the eye; the verdict stays as words under the title.
         val label = if (v.big) "Viagem grande" else verdictLabel
@@ -294,6 +295,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
         val (remark, remarkColor) = when {
             a.stuckRisk -> "⚠ Sem retorno" to C.red
+            a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${ev.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
             belowMin -> "Abaixo do mínimo" to C.red
@@ -326,7 +328,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
                     if (v.big) addView(text("Conselho: " + verdictLabel.replace("  →", ""), 12f, verdictAccent, bold = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 20f, accent, bold = true))
+                if (light != "sem-dados") addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 20f, accent, bold = true))
             })
 
             // The value, big

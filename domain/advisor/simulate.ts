@@ -384,7 +384,17 @@ export type Advice = {
   stuckRisk: boolean;
   /** A far destination known from fewer than FEW_SAMPLES past drop-offs: the card warns and green drops to amber. */
   fewData: boolean;
+  /** Neither the destination nor where the driver is has any history of its own (a region never worked): no advice. */
+  noZone: boolean;
+  /**
+   * The destination has no history and is far (see FAR_TRIP_KM): accepting was counted as going there and coming
+   * back empty (same km and time as the way there), then working as usual from where the driver is now.
+   */
+  roundTrip: boolean;
 };
+
+/** An offer of at least this many km (pickup + trip) to a place with no history is counted as a round trip. */
+export const FAR_TRIP_KM = 40;
 
 /** Share of first waits over 30 minutes from which the destination is flagged as "no return". */
 export const STUCK_THRESHOLD = 0.25;
@@ -413,11 +423,25 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const arrival = later(offer.destination, minutes);
   // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
   const horizonMin = minutes + (opts.horizonMin ?? 60);
-  const accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel });
-  const decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
+  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel });
+  let decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
+  let noZone = false;
+  let roundTrip = false;
+  if (accept.evidence.level === 'geral') {
+    // The destination has nothing of its own, so the estimate would be the average of the whole history, which is
+    // not what happens there. If where the driver is has nothing either, there is no basis at all.
+    if (decline.evidence.level === 'geral') noZone = true;
+    else if (upfrontKm >= FAR_TRIP_KM) {
+      // Far and unknown: assume the way back is empty (same km and time), then work as usual from here, over the same window for both.
+      roundTrip = true;
+      const horizonBack = minutes + offer.tripMin + (opts.horizonMin ?? 60);
+      accept = forecast(history, later(current, minutes + offer.tripMin), { cents: offer.earningsCents, minutes: minutes + offer.tripMin, km: upfrontKm + (offer.tripKm ?? 0) }, { ...opts, horizonMin: horizonBack, returnToLabel: current.zoneLabel });
+      decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin: horizonBack });
+    }
+  }
   const stuckRisk = accept.evidence.level !== 'sem-dados' && accept.pWaitOver30 >= STUCK_THRESHOLD;
-  if (accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
-    return { light: 'sem-dados', accept, decline, stuckRisk, fewData: false };
+  if (noZone || accept.evidence.level === 'sem-dados' || decline.evidence.level === 'sem-dados') {
+    return { light: 'sem-dados', accept, decline, stuckRisk: noZone ? false : stuckRisk, fewData: false, noZone, roundTrip: false };
   }
   const gain = accept.net50 - decline.net50;
   // Green when the typical outcome is clearly better; red when clearly worse.
@@ -425,5 +449,5 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const fewData = accept.evidence.far && accept.evidence.samples < FEW_SAMPLES;
   const raw = gain >= margin ? 'verde' : gain <= -margin ? 'vermelho' : 'amarelo';
   const light = fewData && raw === 'verde' ? 'amarelo' : raw;
-  return { light, accept, decline, stuckRisk, fewData };
+  return { light, accept, decline, stuckRisk, fewData, noZone: false, roundTrip };
 }
