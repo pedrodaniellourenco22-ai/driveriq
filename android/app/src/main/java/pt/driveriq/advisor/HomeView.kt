@@ -41,6 +41,10 @@ data class HomeState(
     val car: CarProfile? = null,
     /** What was really paid for charging, by month. */
     val actualCharging: Map<String, Int> = emptyMap(),
+    /** The usual goal for a day (cents of invoiced, 0 = off) and the goal for the month (cents of real net, 0 = off). */
+    val dayGoalCents: Int = 0,
+    val monthGoalCents: Int = 0,
+    val expenses: ExpensePlan = ExpensePlan(),
 )
 
 /** What the buttons on the home page do. */
@@ -54,6 +58,8 @@ class HomeActions(
     val setOutcome: (String, String) -> Unit = { _, _ -> },
     /** The driver says what he really paid for charging in a month ("2026-10", cents); null goes back to the estimate. */
     val setCharging: (String, Int?) -> Unit = { _, _ -> },
+    /** The driver edits a goal or an expense on the page Ganhos: "dayGoal", "monthGoal", "insurance" (euros), "irs" (%), "social" (1 = on, 0 = off). */
+    val setValue: (String, Double) -> Unit = { _, _ -> },
 )
 
 /**
@@ -157,7 +163,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             }
             NavBar.EARNINGS -> {
                 col.addView(text("Ganhos", 24f, C.text, bold = true))
-                col.below(earningsPage(s.history, s.jobCents, s.car, s.actualCharging), 12)
+                col.below(earningsPage(s.history, s.jobCents, s.car, s.actualCharging, s), 12)
             }
             else -> {
                 col.addView(text("DriverIQ", 24f, C.text, bold = true))
@@ -566,7 +572,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     private fun weekKey(d: DaySummary) = "${d.date.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR)}-S${String.format("%02d", d.date.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR))}"
 
     /** What a period earned: the real net in big, the invoiced and the time under it. */
-    private fun summaryTile(label: String, t: Totals?): View {
+    private fun summaryTile(label: String, t: Totals?, goalCents: Int = 0): View {
         val c = card()
         c.addView(title(label))
         if (t == null || t.days == 0) {
@@ -578,6 +584,10 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         c.addView(text("líquido real", 11f, C.muted))
         c.below(text("${eur(t.grossCents)} faturado", 12f, C.text), 6)
         c.addView(text("${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", 12f, C.muted))
+        if (goalCents > 0) {
+            val share = (t.realNetCents * 100.0 / goalCents).roundToInt().coerceAtLeast(0)
+            c.below(text("Objetivo ${eurShort(goalCents)} · $share%", 12f, if (share >= 100) C.green else C.amber, bold = true), 6)
+        }
         return c
     }
 
@@ -698,6 +708,65 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         return c
     }
 
+    /** A dialog for a number (euros or %); [onValue] gets it. */
+    private fun askNumber(title: String, message: String, current: String, hint: String, onValue: (Double) -> Unit) {
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            this.hint = hint
+            setText(current)
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ -> input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }?.let(onValue) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun num(cents: Int) = if (cents > 0) String.format(pt, "%.2f", cents / 100.0).replace(Regex("[.,]00$"), "") else ""
+
+    /** One line of the card: the name, its value, and an arrow; a tap edits it. */
+    private fun editRow(name: String, value: String, onClick: () -> Unit): View {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(10))
+            setOnClickListener { onClick() }
+        }
+        row.addView(text(name, 14f, C.text), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(text(value, 14f, C.green, bold = true))
+        row.addView(text("  ›", 18f, C.faint))
+        return row
+    }
+
+    /** Goals and expenses, editable from the page Ganhos (the rest of the expenses are in the settings). */
+    private fun editCard(s: HomeState): View {
+        val c = card()
+        c.addView(spread(title("Objetivos e despesas"), text("toca para editar", 11f, C.faint)))
+        val e = s.expenses
+        fun line(name: String, value: String, onClick: () -> Unit) {
+            c.divider(2)
+            c.below(editRow(name, value, onClick), 0)
+        }
+        line("Objetivo do dia (faturado)", if (s.dayGoalCents > 0) eurShort(s.dayGoalCents) else "desligado") {
+            askNumber("Objetivo do dia", "Quanto queres faturar num dia normal, em euros. Vazio ou 0 desliga.", num(s.dayGoalCents), "ex. 100") { actions.setValue("dayGoal", it) }
+        }
+        line("Objetivo do mês (líquido real)", if (s.monthGoalCents > 0) eurShort(s.monthGoalCents) else "desligado") {
+            askNumber("Objetivo do mês", "O líquido real que queres fazer no mês, em euros. 0 desliga.", num(s.monthGoalCents), "ex. 2000") { actions.setValue("monthGoal", it) }
+        }
+        line("Seguro", eurShort(e.insuranceCents) + if (e.insurancePerYear) " por ano" else " por mês") {
+            askNumber("Seguro do carro", "O valor do seguro, em euros (" + (if (e.insurancePerYear) "por ano" else "por mês") + ", como está nas Definições).", num(e.insuranceCents), "ex. 1000") { actions.setValue("insurance", it) }
+        }
+        line("Reserva para o IRS", String.format(pt, "%.1f%%", e.irsPct).replace(",0%", "%")) {
+            askNumber("Reserva para o IRS", "A parte do faturado a pôr de lado, em %.", String.format(Locale.US, "%.1f", e.irsPct).removeSuffix(".0"), "ex. 6") { actions.setValue("irs", it) }
+        }
+        line("Segurança Social", if (e.socialSecurity) "reservada (14,98%)" else "isento") { actions.setValue("social", if (e.socialSecurity) 0.0 else 1.0) }
+        line("Pneus e outras despesas", "Definições") { actions.openTab(NavBar.SETTINGS) }
+        c.below(text("As alterações valem para os dias e meses daqui para a frente e para as contas que vês aqui.", 11f, C.faint), 8)
+        return c
+    }
+
     /** Asks how much was really paid for charging in the month (from the PowerDot reports, for instance). */
     private fun askCharging(monthKey: String, label: String, current: Int?) {
         val input = android.widget.EditText(context).apply {
@@ -719,7 +788,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     }
 
     /** Earnings by week and by month (and by day): this week and this month on top, then the list, each with every expense taken off. */
-    private fun earningsPage(days: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null, actual: Map<String, Int> = emptyMap()): View {
+    private fun earningsPage(days: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null, actual: Map<String, Int> = emptyMap(), state: HomeState? = null): View {
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         if (days.isEmpty()) {
             col.addView(card().apply {
@@ -727,6 +796,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 below(text("Cada dia que terminas fica aqui, com o líquido real (depois do seguro, dos pneus, da desvalorização e dos impostos), somado por semana e por mês.", 14f, C.muted), 10)
             })
             balanceCard(days, jobCents, car, actual)?.let { col.below(it, 12) }
+            if (state != null) col.below(editCard(state), 12)
             return col
         }
         val today = LocalDate.now()
@@ -734,7 +804,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val thisMonth = days.filter { it.date.year == today.year && it.date.month == today.month }
         val pair = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         pair.addView(summaryTile("Esta semana", Workday.totals(thisWeek)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        pair.addView(summaryTile("Este mês", Workday.byMonth(days, actual).firstOrNull { it.first == today.toString().take(7) }?.second ?: Workday.totals(thisMonth)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+        pair.addView(summaryTile("Este mês", Workday.byMonth(days, actual).firstOrNull { it.first == today.toString().take(7) }?.second ?: Workday.totals(thisMonth), state?.monthGoalCents ?: 0), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
         col.addView(pair)
 
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -781,6 +851,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         col.below(list, 4)
         show(0)
         balanceCard(days, jobCents, car, actual)?.let { col.below(it, 16) }
+        if (state != null) col.below(editCard(state), 16)
         return col
     }
 }

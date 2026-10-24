@@ -53,6 +53,17 @@ class MainActivity : Activity() {
                 else startActivity(Intent(this, SettingsActivity::class.java))
             },
             openTab = { goTo(it) },
+            setValue = { key, v ->
+                val plan = ExpensePlan.load(this)
+                when (key) {
+                    "dayGoal" -> prefs.dailyGoalCents = Math.round(v * 100).toInt()
+                    "monthGoal" -> prefs.monthGoalCents = Math.round(v * 100).toInt()
+                    "insurance" -> ExpensePlan.save(this, plan.copy(insuranceCents = Math.round(v * 100).toInt()))
+                    "irs" -> ExpensePlan.save(this, plan.copy(irsPct = v.coerceIn(0.0, 60.0)))
+                    "social" -> ExpensePlan.save(this, plan.copy(socialSecurity = v > 0))
+                }
+                refresh()
+            },
             setCharging = { month, cents ->
                 ChargingActuals.set(this, month, cents)
                 refresh()
@@ -147,6 +158,9 @@ class MainActivity : Activity() {
             jobCents = prefs.jobCents,
             car = CarStore.load(this),
             actualCharging = ChargingActuals.load(this),
+            dayGoalCents = prefs.dailyGoalCents,
+            monthGoalCents = prefs.monthGoalCents,
+            expenses = ExpensePlan.load(this),
         )
         val y = scroll.scrollY
         scroll.removeAllViews()

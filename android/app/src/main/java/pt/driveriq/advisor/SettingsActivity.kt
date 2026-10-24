@@ -422,6 +422,7 @@ class SettingsActivity : Activity() {
             "Objetivo só de hoje", "Vale até ao fim do dia; amanhã volta ao de cima. Recebes avisos aos 50%, 80% e 100%. Vazio = usa o de cima.",
             "€", "100", true, if (prefs.goalCents() != prefs.dailyGoalCents) euros(prefs.goalCents()) else "",
         )
+        val monthGoal = secRules.field("Objetivo do mês", "O líquido real que queres fazer no mês. Os Ganhos mostram quanto já fizeste. Vazio = desligado.", "€", "2000", true, euros(prefs.monthGoalCents))
         val deadline = secRules.field("Estar em casa às", "Uma proposta que te faça chegar depois desta hora desce um nível e avisa. Vazio = desligado.", "hh:mm", "14:00", false, prefs.homeDeadline)
         secRules.heading("Viagem grande")
         val bigTrip = secRules.field("A partir de", "Acima deste valor o aviso toca um som e uma vibração só dele (mais fortes) e o cartão fica roxo. Vazio = desligado.", "€", "30", true, euros(prefs.bigTripCents))
@@ -434,6 +435,7 @@ class SettingsActivity : Activity() {
             prefs.homeFrom = homeFrom.text.toString().trim()
             prefs.dailyGoalCents = cents(goal)
             prefs.goalTodayCents = cents(goalToday)
+            prefs.monthGoalCents = cents(monthGoal)
             prefs.homeDeadline = deadline.text.toString().trim()
             prefs.bigTripCents = cents(bigTrip)
             saved("Regras guardadas")

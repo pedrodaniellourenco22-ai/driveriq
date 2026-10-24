@@ -39,6 +39,10 @@ class Prefs(context: Context) {
     var homeReturn: Boolean
         get() = p.getBoolean("homeReturn", homeFrom.isNotBlank())
         set(v) = p.edit().putBoolean("homeReturn", v).apply()
+    /** Goal for the month, in cents of real net (0 = off): the page Ganhos shows how far the month is from it. */
+    var monthGoalCents: Int
+        get() = p.getInt("monthGoal", 0)
+        set(v) = p.edit().putInt("monthGoal", v).apply()
     /** Daily earnings goal in cents (0 = off). */
     var dailyGoalCents: Int
         get() = p.getInt("goal", 0)
