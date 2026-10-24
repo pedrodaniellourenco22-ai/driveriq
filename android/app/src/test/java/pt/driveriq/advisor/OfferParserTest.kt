@@ -48,4 +48,20 @@ class OfferParserTest {
         val o = OfferParser.parse("uber", listOf("1,05 €/km", "Gratificação 2,00 €", "6,10 €", "5 min (2 km)", "Viagem 12 min (6 km)"))!!
         assertEquals(610, o.earningsCents)
     }
+
+    @Test
+    fun readsARealUberOfferWithOnlyPlaceNamesAndTheEarningsBubbleAbove() {
+        // From a real screenshot: "5,52 € Hoje" is today's earnings, 4,39 € is the offer; addresses are just "Lisboa".
+        val o = OfferParser.parse(
+            "uber",
+            listOf("5,52 €", "Hoje", "Uber", "Comfort", "Exclusivo", "4,39 €", "Após dedução de taxa de serviço", "8 min (4.5 km) de distância", "Lisboa", "Viagem de 1 min (0.2 km)", "Lisboa", "Aceitar"),
+        )!!
+        assertEquals(439, o.earningsCents)
+        assertEquals(8.0, o.pickupMin!!, 0.0)
+        assertEquals(4.5, o.pickupKm!!, 0.0)
+        assertEquals(1.0, o.tripMin!!, 0.0)
+        assertEquals(0.2, o.tripKm!!, 0.0)
+        assertEquals("x, Lisboa", o.pickupAddress)
+        assertEquals("x, Lisboa", o.destinationAddress)
+    }
 }

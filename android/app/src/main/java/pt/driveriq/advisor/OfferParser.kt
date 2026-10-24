@@ -34,6 +34,7 @@ object OfferParser {
     private val accept = Regex("""\b(aceitar|accept|corresponder|match)\b""", RegexOption.IGNORE_CASE)
     private val tripWord = Regex("""\b(viagem|trip|destino|ride)\b""", RegexOption.IGNORE_CASE)
     private val surgeWords = Regex("""din[aâ]mic|surge|pre[cç]o (elevado|alto)|procura (alta|elevada)""", RegexOption.IGNORE_CASE)
+    private val todayWords = Regex("""^(hoje|today|esta semana)\b""", RegexOption.IGNORE_CASE)
     private val postal = Regex("""\b\d{4}-\d{3}\b""")
 
     private fun num(s: String) = s.replace(',', '.').toDouble()
@@ -55,6 +56,10 @@ object OfferParser {
         return out
     }
 
+    /** A bare place name ("Lisboa", "Algés"): letters only, short, not a button. */
+    private fun looksLikeLocality(t: String): Boolean =
+        t.length in 3..40 && t.all { it.isLetter() || it == ' ' || it == '-' || it == '\'' } && !accept.containsMatchIn(t) && !tripWord.containsMatchIn(t)
+
     private fun looksLikeAddress(t: String): Boolean {
         if (t.length < 8 || money.containsMatchIn(t) || Regex("""\d\s?min\b""").containsMatchIn(t)) return false
         return postal.containsMatchIn(t) || (t.contains(',') && t.any { it.isLetter() })
@@ -62,12 +67,14 @@ object OfferParser {
 
     /** Parses the visible texts (in reading order) of a screen from [platform] ("uber" or "bolt"). */
     fun parse(platform: String, texts: List<String>): ParsedOffer? {
-        val clean = texts.map { it.replace(' ', ' ').replace(Regex("[⁨⁩]"), "").trim() }.filter { it.isNotEmpty() }
-        val amount = clean.asSequence()
-            .filter { !rate.containsMatchIn(it) && !it.contains("gratifica", ignoreCase = true) && !it.contains("portagem", ignoreCase = true) }
-            .mapNotNull { money.find(it) }
-            .map { m -> (m.groupValues[1].ifEmpty { m.groupValues[2] }) }
-            .firstOrNull() ?: return null
+        val clean = texts.map { it.replace('\u00a0', ' ').replace(Regex("[\u2068\u2069]"), "").trim() }.filter { it.isNotEmpty() }
+        // The offer's price is the amount just above the first "min (km)" line. Amounts elsewhere on the
+        // screen (today's earnings bubble, "Hoje") are not the offer.
+        val moneyLines = clean.withIndex()
+            .filter { (i, t) -> !rate.containsMatchIn(t) && !t.contains("gratifica", ignoreCase = true) && !t.contains("portagem", ignoreCase = true) && !todayWords.containsMatchIn(clean.getOrNull(i + 1) ?: "") }
+            .mapNotNull { (i, t) -> money.find(t)?.let { m -> i to m.groupValues[1].ifEmpty { m.groupValues[2] } } }
+        val firstLeg = clean.indices.firstOrNull { pairs(clean[it]).isNotEmpty() }
+        val amount = (moneyLines.lastOrNull { firstLeg != null && it.first < firstLeg } ?: moneyLines.firstOrNull())?.second ?: return null
         val cents = Math.round(num(amount) * 100).toInt()
         if (cents <= 0 || cents > 50000) return null
 
@@ -81,6 +88,11 @@ object OfferParser {
             else -> all[0] to null
         }
         val addresses = clean.filter { looksLikeAddress(it) }
+        // Uber shows only the place name under each leg ("8 min (4.5 km) de distância" / "Lisboa"):
+        // take the line after each leg as the locality of the pickup and of the destination.
+        val localities = clean.indices.filter { pairs(clean[it]).isNotEmpty() }.mapNotNull { i -> clean.getOrNull(i + 1)?.takeIf { looksLikeLocality(it) }?.let { "x, $it" } }
+        val pickupAddress = if (addresses.size >= 2) addresses.first() else if (addresses.isEmpty() && localities.size >= 2) localities.first() else null
+        val destinationAddress = addresses.lastOrNull() ?: localities.takeIf { it.size >= 2 }?.last()
         return ParsedOffer(
             platform = platform,
             earningsCents = cents,
@@ -88,8 +100,8 @@ object OfferParser {
             pickupKm = pickup?.km,
             tripMin = trip?.min,
             tripKm = trip?.km,
-            pickupAddress = if (addresses.size >= 2) addresses.first() else null,
-            destinationAddress = addresses.lastOrNull(),
+            pickupAddress = pickupAddress,
+            destinationAddress = destinationAddress,
             surge = clean.any { surgeWords.containsMatchIn(it) },
         )
     }
