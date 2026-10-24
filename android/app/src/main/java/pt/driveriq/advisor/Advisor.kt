@@ -260,7 +260,7 @@ object Advisor {
         val arrival = later(offer.destination, minutes)
         // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
         val horizon = minutes + opts.horizonMin
-        var accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel))
+        var accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel, radiusKm = opts.acceptRadiusKm ?: opts.radiusKm))
         var decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizon))
         var noZone = false
         var roundTrip = false

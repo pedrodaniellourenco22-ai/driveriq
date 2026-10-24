@@ -159,10 +159,12 @@ object Engine {
     fun locate(context: Context, address: String?, allowNetwork: Boolean = true): Located? {
         val m = model(context) ?: return null
         val z = zones(context) ?: return null
+        // A well-known place named in the address (an airport terminal): its real point, even when the address has a postal code.
+        KnownPlaces.find(address)?.let { spot -> z.fromAddress(address)?.let { zone -> return Located(zone, spot.lat, spot.lng, null) } }
         val known = m.places.fromAddress(address)
         if (known != null) return located(z, m.places, z.fromAddress(address), known.lat, known.lng, known)
         // A well-known place named without postal code (the airport): its real point.
-        KnownPlaces.find(address)?.let { spot -> z.fromAddress(address)?.let { zone -> return Located(zone, spot.lat, spot.lng, null) } }
+        // (checked before the postal code: "1700-111" is the airport as a whole, both terminals)
         // A street the history knows for sure (no postal code on the offer): its parish and point, at once and offline.
         val zone = z.fromAddress(address)
         Streets.key(address, zone?.label)?.let { m.streets[it] }?.let { h -> if (zone != null) return Located(zone, h.lat, h.lng, h.freguesia) }
@@ -219,7 +221,7 @@ object Engine {
         val typed = if (offer.platform == "teste") locate(context, offer.pickupAddress, net) else null
         val here = typed ?: currentPlace(context, net) ?: locate(context, offer.pickupAddress, net) ?: zones(context)?.fromAddress("x, 1100-001 Lisboa")?.let { Located(it) }
         val day = DayMeter.today(context, prefs.dayMode)
-        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000)
+        val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
         val pickupMin = offer.pickupMin ?: estimatePickupMin(offer.pickupKm)
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
         val advice = Advisor.adviseOffer(

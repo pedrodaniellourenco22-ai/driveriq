@@ -86,6 +86,8 @@ const advices = [
   { offer: { earningsCents: 2900, pickupMin: 4, tripMin: 61, pickupKm: 2.3, tripKm: 74.6, destination: clock(sit('8000', 'Faro', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
   // The same, with the toll the offer shows (Bolt): 2,20 € on the way back.
   { offer: { earningsCents: 2900, pickupMin: 4, tripMin: 61, pickupKm: 2.3, tripKm: 74.6, returnTollCents: 220, destination: clock(sit('8000', 'Faro', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('1600', 'Lisboa', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
+  // A destination with a point, judged within 0.6 km only (one airport terminal): acceptRadiusKm.
+  { offer: { earningsCents: 1100, pickupMin: 4, tripMin: 22, pickupKm: 1.2, tripKm: 13, destination: { ...clock(sit('1600', 'Lisboa', 'manha'), 10 * 60 + 35, 2, 10), lat: 38.73, lng: -9.2, freguesia: null } }, current: clock(sit('1600', 'Lisboa', 'manha'), 10 * 60 + 35, 2, 10), opts: { costPerKmCents: 13, acceptRadiusKm: 0.6 } },
   // A region never worked (neither end has history): no advice.
   { offer: { earningsCents: 236, pickupMin: 2, tripMin: 4, pickupKm: 0.9, tripKm: 1.8, destination: clock(sit('3800', 'Aveiro', 'manha'), 9 * 60, 1, 10) }, current: clock(sit('3810', 'Aveiro', 'manha'), 9 * 60, 1, 10), opts: { costPerKmCents: 13 } },
   // A slow day: waits 1.7x the usual.

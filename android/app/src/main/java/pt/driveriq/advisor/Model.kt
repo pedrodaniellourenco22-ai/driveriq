@@ -117,6 +117,8 @@ data class SimOptions(
     val waitFactor: Double = 1.0,
     /** Radius of the street-level search around a point, in km. */
     val radiusKm: Double = 1.0,
+    /** Radius for the destination of an offer only (as in simulate.ts). */
+    val acceptRadiusKm: Double? = null,
 )
 
 /** Zone tables exported from app/domain/advisor/concelhos.ts. */

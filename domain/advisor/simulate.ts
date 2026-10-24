@@ -86,6 +86,8 @@ export type SimOptions = {
   waitFactor?: number;
   /** Radius of the street-level search around a point, in km (default 1). */
   radiusKm?: number;
+  /** Radius for the destination of an offer only (a known place such as one airport terminal is judged more tightly than a street). */
+  acceptRadiusKm?: number;
   /** Locality whose "comes back here" probability is reported (pReturn). */
   returnToLabel?: string;
 };
@@ -439,7 +441,7 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const arrival = later(offer.destination, minutes);
   // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
   const horizonMin = minutes + (opts.horizonMin ?? 60);
-  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel });
+  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel, radiusKm: opts.acceptRadiusKm ?? opts.radiusKm });
   let decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
   let noZone = false;
   let roundTrip = false;

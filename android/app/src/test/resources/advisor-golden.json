@@ -3048,6 +3048,99 @@
   },
   {
    "offer": {
+    "earningsCents": 1100,
+    "pickupMin": 4,
+    "tripMin": 22,
+    "pickupKm": 1.2,
+    "tripKm": 13,
+    "destination": {
+     "zone": "1600",
+     "zoneLabel": "Lisboa",
+     "band": "manha",
+     "day": "util",
+     "season": "escolar",
+     "minuteOfDay": 635,
+     "weekday": 2,
+     "month": 10,
+     "lat": 38.73,
+     "lng": -9.2,
+     "freguesia": null
+    }
+   },
+   "current": {
+    "zone": "1600",
+    "zoneLabel": "Lisboa",
+    "band": "manha",
+    "day": "util",
+    "season": "escolar",
+    "minuteOfDay": 635,
+    "weekday": 2,
+    "month": 10
+   },
+   "opts": {
+    "costPerKmCents": 13,
+    "acceptRadiusKm": 0.6
+   },
+   "expected": {
+    "light": "verde",
+    "accept": {
+     "runs": 2000,
+     "p25": 1476,
+     "p50": 2055,
+     "p75": 2709,
+     "km50": 33.1,
+     "net50": 1610,
+     "pNextWithin10": 0.2565,
+     "pNextWithin20": 0.491,
+     "nextTop": [
+      {
+       "zoneLabel": "Amadora",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.3095,
+     "firstWait50": 22,
+     "pReturn": 0,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "decline": {
+     "runs": 2000,
+     "p25": 497,
+     "p50": 1325,
+     "p75": 1919,
+     "km50": 25.5,
+     "net50": 963,
+     "pNextWithin10": 0.246,
+     "pNextWithin20": 0.494,
+     "nextTop": [
+      {
+       "zoneLabel": "Amadora",
+       "share": 1
+      }
+     ],
+     "pWaitOver30": 0.285,
+     "firstWait50": 22,
+     "pReturn": null,
+     "evidence": {
+      "level": "zona",
+      "samples": 15,
+      "far": false
+     }
+    },
+    "stuckRisk": true,
+    "fewData": false,
+    "noZone": false,
+    "roundTrip": false,
+    "returnTollCents": 0,
+    "tollEstimated": false
+   }
+  },
+  {
+   "offer": {
     "earningsCents": 236,
     "pickupMin": 2,
     "tripMin": 4,
