@@ -4,6 +4,7 @@
 #   ./android/phone.sh model     export the model again from the database and copy it
 #   ./android/phone.sh captures  bring the saved offer screens to ../data/captures
 #   ./android/phone.sh decisions bring the offers log to ../data/decisions.jsonl and match it with the real trips
+#   ./android/phone.sh outcomes  judge the accepted offers (good / bad choice) and send ../data/outcomes.json to the phone
 # Run from the app/ folder. EMAIL defaults to the local test account.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -59,8 +60,17 @@ case "${1:-}" in
       "$ADB" shell rm -f /data/local/tmp/decisions-resolved.jsonl
     fi
     ;;
+  outcomes)
+    # Run after "decisions" (it needs data/decisions.jsonl). Same private folder, through run-as.
+    (cd "$ROOT/app" && npx tsx "$ROOT/tools/collect/match-decisions.ts" "$ROOT/data")
+    if [ -s "$ROOT/data/outcomes.json" ]; then
+      "$ADB" push "$ROOT/data/outcomes.json" /data/local/tmp/outcomes.json
+      "$ADB" shell "run-as $PKG sh -c 'cp /data/local/tmp/outcomes.json files/outcomes.json'"
+      "$ADB" shell rm -f /data/local/tmp/outcomes.json
+    fi
+    ;;
   *)
-    sed -n '2,6p' "$0"
+    sed -n '2,7p' "$0"
     exit 1
     ;;
 esac

@@ -180,6 +180,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         "boa" -> chip("Boa escolha", C.green, C.greenBg)
         "razoavel" -> chip("Razoável", C.amber, C.amberBg)
         "fraca" -> chip("Fraca", C.red, Color.parseColor("#3D1F1F"))
+        "ma" -> chip("Má escolha", C.red, Color.parseColor("#3D1F1F"))
         "bem-recusada" -> chip("Bem recusada", C.green, C.greenBg)
         "perdida" -> chip("Podias ter ganho", C.amber, C.amberBg)
         else -> null
@@ -275,7 +276,15 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         if (d.tripMin != null || d.tripKm != null) line("Viagem", listOfNotNull(d.tripMin?.let { String.format(pt, "%.0f min", it) }, d.tripKm?.let { String.format(pt, "%.1f km", it) }).joinToString(" · "))
         d.arrival?.let { line("Chegada prevista", it) }
         line("Conselho", when (d.light) { "verde" -> "Aceitar"; "vermelho" -> "Recusar"; else -> "Indiferente" } + " (${if (d.gainCents >= 0) "+" else ""}${Engine.eur(d.gainCents)})")
+        d.stayCents?.let { line("Ficar (previsto)", Engine.eur(it)) }
+        d.pNext10?.let { line("Viagem em ≤10 min no destino", String.format(pt, "%.0f%%", it * 100)) }
+        if (d.stuck) line("Zona sem retorno", "aviso dado")
         d.dayLabel?.let { line("O dia", it) }
+        d.real?.takeIf { it.accepted }?.let { r ->
+            r.waitMin?.let { line("Espera real no destino", "$it min") }
+            r.nextHourCents?.let { line("A hora seguinte rendeu", Engine.eur(it.toLong())) }
+            r.realNetCents?.let { line("Líquido real", Engine.eur(it)) }
+        }
         if (d.surge) line("Preço dinâmico", "sim")
         detail.below(text(a.text, 13f, C.muted), 8)
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }

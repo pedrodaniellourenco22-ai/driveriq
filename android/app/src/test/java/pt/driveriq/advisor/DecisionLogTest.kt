@@ -89,4 +89,51 @@ class DecisionLogTest {
         assertEquals(12.66 / (35 / 60.0), a.realPerHour!!, 0.01)
         assertEquals(fixed, Decision.fromJson(fixed.toJson()))
     }
+
+    @Test
+    fun theLogLineHasWhatTheCardSaid() {
+        val d = offer(8, 0, 1000, 20.0, "verde", null).copy(pNext10 = 0.64, stuck = true, stayCents = 1520)
+        val o = d.toJson()
+        // 10 € over 9,5 km and 25 min.
+        assertEquals(1.05, o.getDouble("ekm"), 0.001)
+        assertEquals(24.0, o.getDouble("eh"), 0.001)
+        assertEquals(0.64, o.getDouble("p10"), 0.0)
+        assertTrue(o.getBoolean("stuck"))
+        assertEquals(1520L, o.getLong("stay"))
+        assertEquals("Dia normal", o.getString("day"))
+        assertEquals("verde", o.getString("light"))
+        assertEquals(d, Decision.fromJson(o))
+    }
+
+    @Test
+    fun anOldLogLineWithoutTheNewFieldsStillReads() {
+        val o = offer(8, 0, 1000, 20.0, "verde", null).toJson()
+        listOf("p10", "stuck", "stay", "ekm", "eh").forEach { o.remove(it) }
+        val back = Decision.fromJson(o)
+        assertNull(back.pNext10)
+        assertFalse(back.stuck)
+        assertNull(back.stayCents)
+    }
+
+    @Test
+    fun outcomesFromThePcSayGoodOrBadChoice() {
+        val all = RealOutcome.parseAll("""{"8:0":{"aceite":true,"esperaMin":6,"horaSeguinteCents":1800,"liquidoReal":2510,"boa":true},
+            "9:0":{"aceite":true,"esperaMin":41,"horaSeguinteCents":500,"liquidoReal":900,"boa":false},
+            "10:0":{"aceite":false,"esperaMin":null,"horaSeguinteCents":null,"liquidoReal":null,"boa":null}}""")
+        assertEquals(3, all.size)
+        val good = DecisionLog.applyOutcome(offer(8, 0, 1000, 20.0, "verde", "recusada").copy(stayCents = 2000), all.getValue("8:0"))
+        val bad = DecisionLog.applyOutcome(offer(9, 0, 600, 20.0, "vermelho", null), all.getValue("9:0"))
+        val declined = DecisionLog.applyOutcome(offer(10, 0, 900, 20.0, "verde", "aceite", gain = 200), all.getValue("10:0"))
+        assertEquals("aceite", good.outcome)
+        assertTrue(good.confirmed)
+        assertEquals("recusada", declined.outcome)
+        val a = DecisionLog.assess(listOf(good, bad, declined))
+        assertEquals("boa", a[0].rating)
+        assertTrue(a[0].text, a[0].text.startsWith("Boa escolha"))
+        assertTrue(a[0].text, a[0].text.contains("25,10") && a[0].text.contains("20,00") && a[0].text.contains("6 min"))
+        assertEquals("ma", a[1].rating)
+        assertTrue(a[1].text.startsWith("Má escolha"))
+        assertEquals(41, a[1].waitedMin)
+        assertEquals("perdida", a[2].rating)
+    }
 }

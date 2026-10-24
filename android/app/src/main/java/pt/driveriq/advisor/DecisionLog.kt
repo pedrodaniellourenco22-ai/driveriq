@@ -40,6 +40,14 @@ data class Decision(
     val confirmed: Boolean = false,
     val realCents: Int? = null,
     val realMin: Double? = null,
+    /** Chance (0–1) of the next trip within 10 min of arriving at the destination. */
+    val pNext10: Double? = null,
+    /** The card warned "zona sem retorno" (often stuck there >30 min). */
+    val stuck: Boolean = false,
+    /** What staying put was expected to make (decline.net50), in cents. */
+    val stayCents: Long? = null,
+    /** What the PC found afterwards (files/outcomes.json); never written to decisions.jsonl. */
+    val real: RealOutcome? = null,
 ) {
     val totalKm: Double? get() = listOfNotNull(pickupKm, tripKm).takeIf { it.isNotEmpty() }?.sum()
     val totalMin: Double? get() = listOfNotNull(pickupMin, tripMin).takeIf { it.isNotEmpty() }?.sum()
@@ -53,6 +61,9 @@ data class Decision(
         .put("dest", destination).put("zone", zone).put("parish", parish).put("arr", arrival)
         .put("light", light).put("gain", gainCents).put("day", dayLabel).put("surge", surge)
         .put("out", outcome).put("hand", byHand).put("conf", confirmed).put("rc", realCents).put("rmin", realMin)
+        .put("p10", pNext10).put("stuck", stuck).put("stay", stayCents)
+        // Derived, for reading the log on the PC.
+        .put("ekm", perKm?.let { Math.round(it * 100) / 100.0 }).put("eh", perHour?.let { Math.round(it * 10) / 10.0 })
 
     companion object {
         private fun JSONObject.dbl(k: String) = if (isNull(k) || !has(k)) null else getDouble(k)
@@ -64,11 +75,42 @@ data class Decision(
             o.str("dest"), o.str("zone"), o.str("parish"), o.str("arr"),
             o.getString("light"), o.optLong("gain"), o.str("day"), o.optBoolean("surge"),
             o.str("out"), o.optBoolean("hand"), o.optBoolean("conf"), if (o.isNull("rc") || !o.has("rc")) null else o.getInt("rc"), o.dbl("rmin"),
+            o.dbl("p10"), o.optBoolean("stuck"), if (o.isNull("stay") || !o.has("stay")) null else o.getLong("stay"),
         )
     }
 }
 
-/** A decision with how it turned out. [rating]: "boa", "razoavel", "fraca", "bem-recusada", "perdida", "neutra" or null (not enough to say). */
+/**
+ * What the PC found in the real trip histories for one offer (tools/collect/match-decisions.ts):
+ * taken or not and, when taken, the wait at the destination, what the next hour paid and the real
+ * net (trip + next hour − km × cost) against what staying was expected to make. [good] is null when
+ * there was not enough to say.
+ */
+data class RealOutcome(
+    val accepted: Boolean,
+    val waitMin: Int? = null,
+    val nextHourCents: Int? = null,
+    val realNetCents: Long? = null,
+    val good: Boolean? = null,
+) {
+    companion object {
+        fun fromJson(o: JSONObject) = RealOutcome(
+            o.optBoolean("aceite"),
+            if (o.isNull("esperaMin") || !o.has("esperaMin")) null else o.getInt("esperaMin"),
+            if (o.isNull("horaSeguinteCents") || !o.has("horaSeguinteCents")) null else o.getInt("horaSeguinteCents"),
+            if (o.isNull("liquidoReal") || !o.has("liquidoReal")) null else o.getLong("liquidoReal"),
+            if (o.isNull("boa") || !o.has("boa")) null else o.getBoolean("boa"),
+        )
+
+        /** Reads outcomes.json: {id: {aceite, esperaMin, horaSeguinteCents, liquidoReal, boa}}. */
+        fun parseAll(text: String): Map<String, RealOutcome> {
+            val o = JSONObject(text)
+            return o.keys().asSequence().mapNotNull { k -> o.optJSONObject(k)?.let { k to fromJson(it) } }.toMap()
+        }
+    }
+}
+
+/** A decision with how it turned out. [rating]: "boa", "ma", "razoavel", "fraca", "bem-recusada", "perdida", "neutra" or null (not enough to say). */
 data class Assessment(
     val decision: Decision,
     val rating: String?,
@@ -85,6 +127,7 @@ data class Assessment(
 object DecisionLog {
     private const val FILE = "decisions.jsonl"
     private const val RESOLVED = "decisions-resolved.jsonl"
+    private const val OUTCOMES = "outcomes.json"
     private val lock = Any()
 
     private fun file(context: Context) = File(context.filesDir, FILE)
@@ -101,6 +144,7 @@ object DecisionLog {
             light = v.verdict?.light ?: v.advice.light,
             gainCents = v.verdict?.gainCents ?: (v.advice.accept.net50 - v.advice.decline.net50),
             dayLabel = v.day?.label, surge = o.surge,
+            pNext10 = v.advice.accept.pNextWithin10, stuck = v.advice.stuckRisk, stayCents = v.advice.decline.net50,
         )
         synchronized(lock) { runCatching { file(context).appendText(d.toJson().toString() + "\n") } }
         return d.id
@@ -120,10 +164,17 @@ object DecisionLog {
         val f = file(context)
         val all = if (!f.exists()) emptyList() else f.readLines().mapNotNull { l -> runCatching { Decision.fromJson(JSONObject(l)) }.getOrNull() }
         val r = File(context.filesDir, RESOLVED)
-        if (!r.exists()) return@synchronized all
-        val resolved = r.readLines().mapNotNull { l -> runCatching { JSONObject(l) }.getOrNull() }.associateBy { it.optString("id") }
-        all.map { d -> resolved[d.id]?.let { applyResolved(d, it) } ?: d }
+        val resolved = if (!r.exists()) emptyMap() else r.readLines().mapNotNull { l -> runCatching { JSONObject(l) }.getOrNull() }.associateBy { it.optString("id") }
+        val f2 = File(context.filesDir, OUTCOMES)
+        val outcomes = if (!f2.exists()) emptyMap() else runCatching { RealOutcome.parseAll(f2.readText()) }.getOrDefault(emptyMap())
+        all.map { d ->
+            val withResolved = resolved[d.id]?.let { applyResolved(d, it) } ?: d
+            outcomes[d.id]?.let { applyOutcome(withResolved, it) } ?: withResolved
+        }
     }
+
+    /** The PC's finding wins over the guess from the screens and over a hand-set outcome. */
+    fun applyOutcome(d: Decision, r: RealOutcome) = d.copy(outcome = if (r.accepted) "aceite" else "recusada", confirmed = true, real = r)
 
     /** What the real histories say: accepted (a trip matches) or declined (none does), and what the trip really paid. */
     fun applyResolved(d: Decision, o: JSONObject) = d.copy(
@@ -178,6 +229,15 @@ object DecisionLog {
                     else -> Assessment(d, "neutra", "Recusada (o conselho era indiferente)", followed = followed)
                 }
                 "aceite" -> {
+                    val o = d.real
+                    if (o?.good != null) {
+                        val parts = listOfNotNull(
+                            o.realNetCents?.let { "líquido real ${eur(it)}" + (d.stayCents?.let { s -> " vs ficar ${eur(s)}" } ?: "") },
+                            o.waitMin?.let { "esperaste $it min" },
+                        ).joinToString(" · ")
+                        val head = if (o.good) "Boa escolha" else "Má escolha"
+                        return@map Assessment(d, if (o.good) "boa" else "ma", if (parts.isEmpty()) head else "$head · $parts", o.waitMin, real[d.id]?.perHour, followed)
+                    }
                     val r = real[d.id]
                     val avg = average[d.date]
                     if (r == null) Assessment(d, null, "Aceite · sem dados para avaliar", followed = followed)
