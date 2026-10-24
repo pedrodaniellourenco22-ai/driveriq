@@ -68,7 +68,7 @@ class HomeSnapshotTest {
         return false
     }
 
-    private val running = HomeState(true, today = today, running = true, goalCents = 8000, plan = realPlan?.first, outlines = realPlan?.second.orEmpty(), history = history)
+    private val running = HomeState(true, today = today, running = true, goalCents = 8000, plan = realPlan?.first, outlines = realPlan?.second.orEmpty(), history = history, jobCents = 140_000, car = CarProfile())
 
     @Test
     fun inicio_diaACorrer() {
@@ -92,6 +92,13 @@ class HomeSnapshotTest {
         val v = screen(running, NavBar.EARNINGS, 900)
         click(v, "Dias")
         paparazzi.snapshot(v)
+    }
+
+    /** The balance at the end of Ganhos: the month against another job, and the car. */
+    @Test
+    fun ganhos_balanco() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 3400))
+        paparazzi.snapshot(screen(running, NavBar.EARNINGS))
     }
 
     @Test

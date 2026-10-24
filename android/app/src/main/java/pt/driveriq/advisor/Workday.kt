@@ -126,6 +126,7 @@ object Workday {
         val running = current(context) ?: return null
         val day = (if (kmByHand != null && kmByHand > 0) DaySummary.of(running.date, running.startedAt, now, kmByHand, running.grossCents, car(context), running.tollsCents, ExpensePlan.load(context)).copy(pausedMs = running.pausedMs) else running.copy(endedAt = now))
         runCatching { File(context.filesDir, HISTORY).appendText(day.toJson().toString() + "\n") }
+        CarStore.addKm(context, day.km)
         p(context).edit().remove("start").remove("km").remove("date").remove("extraTolls").remove("paused").remove("pauseStart").apply()
         return day
     }

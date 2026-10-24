@@ -140,6 +140,8 @@ class MainActivity : Activity() {
             outlines = outlines,
             history = Workday.history(this),
             decisions = DecisionLog.load(this),
+            jobCents = prefs.jobCents,
+            car = CarStore.load(this),
         )
         val y = scroll.scrollY
         scroll.removeAllViews()

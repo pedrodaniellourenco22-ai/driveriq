@@ -90,6 +90,10 @@ class Prefs(context: Context) {
     var idleAdvice: Boolean
         get() = p.getBoolean("idleAdvice", true)
         set(v) = p.edit().putBoolean("idleAdvice", v).apply()
+    /** What the driver would earn net per month in another job, in cents (the page Ganhos compares each month with it; 0 = off). */
+    var jobCents: Int
+        get() = p.getInt("jobNet", 140_000)
+        set(v) = p.edit().putInt("jobNet", v).apply()
     /** Least share of Uber "Exclusivo" offers to accept to keep the category, in % (0 = off). */
     var exclusiveMinPct: Int
         get() = p.getInt("exclusiveMin", 10)

@@ -369,6 +369,7 @@ class SettingsActivity : Activity() {
         val secRules = section("📏", "As tuas regras", "Mínimos, Exclusivo da Uber, casa, objetivo do dia, viagem grande")
         val secCar = section("🚗", "Carro, custos e portagens", "Custo por km, consumo, preço da eletricidade, portagens")
         val secExp = section("🧾", "Despesas e impostos", "Seguro, pneus, desvalorização, recibos verdes e outras despesas")
+        val secBal = section("⚖️", "Balanço: trabalho e carro", "O que ganharias noutro trabalho e quando vender o carro")
         val secDay = section("🌅", "Dia e avisos", "Dia de hoje, conselho diário, GPS e zona melhor")
         val secAddr = section("📍", "Moradas", "Procura de moradas na internet")
         val secPerm = section("🔑", "Permissões e leitura", "Acessibilidade, localização, bateria, captura de ecrãs")
@@ -599,6 +600,47 @@ class SettingsActivity : Activity() {
             )
             refreshSummary()
             saved("Despesas guardadas")
+        }
+
+        // ---- Balanço: trabalho e carro
+        val profile = CarStore.load(this)
+        secBal.note("Dois sinais no fim da página Ganhos, só para te ajudarem a decidir: cada mês contra o que ganharias noutro trabalho, e o carro contra o dia em que o queres vender. A decisão é sempre tua.")
+        secBal.heading("Noutro trabalho")
+        val job = secBal.field("Líquido por mês", "O que ganharias, líquido, por mês noutro trabalho. Cada mês da página Ganhos é comparado com este valor. Vazio = sem comparação.", "€", "1400", true, euros(prefs.jobCents))
+        secBal.heading("O carro")
+        val odo = secBal.field("Quilómetros do carro", "Os do conta-quilómetros. A app soma sozinha os km dos dias de trabalho; se andares com o carro sem trabalhar, corrige aqui.", "km", "72000", true, Math.round(profile.odometerKm).toString())
+        val buy = secBal.field("Preço de compra", null, "€", "28000", true, euros(profile.buyPriceCents))
+        val buyKm = secBal.field("Km quando o compraste", null, "km", "16000", true, profile.buyKm.toString())
+        val sell = secBal.field("Valor esperado de venda", "O preço por que contas vender.", "€", "21500", true, euros(profile.sellValueCents))
+        val sellKm = secBal.field("Vender aos", "Os km em que contas vender, por exemplo o fim da garantia (confirma o do teu modelo).", "km", "160000", true, profile.sellKm.toString())
+        val balSummary = text("", 12.5f, cText).apply {
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(cTile, 12)
+        }
+        fun refreshBal(p: CarProfile) {
+            balSummary.text = "Desvalorização: " + comma(p.depreciationCentsPerKm) + " c/km.\nValor estimado hoje: " + Engine.eur(p.valueNowCents.toLong()) + ".\n" + Balance.carAdvice(p).text
+        }
+        secBal.addView(balSummary, lp(top = 16))
+        refreshBal(profile)
+        secBal.save("Guardar balanço") {
+            val num = { e: EditText -> e.text.toString().replace(',', '.').toDoubleOrNull() }
+            val cents = { e: EditText -> num(e)?.let { Math.round(it * 100).toInt() } ?: 0 }
+            val old = CarStore.load(this)
+            val bk = num(buyKm)?.toInt() ?: old.buyKm
+            val sk = num(sellKm)?.toInt() ?: old.sellKm
+            if (sk <= bk) {
+                Toast.makeText(this, "A venda tem de ser a mais km do que a compra.", Toast.LENGTH_SHORT).show()
+                return@save
+            }
+            val p = CarProfile(num(odo) ?: old.odometerKm, cents(buy), bk, cents(sell), sk)
+            CarStore.save(this, p)
+            prefs.jobCents = cents(job)
+            // The depreciation of the expenses follows the car.
+            getSharedPreferences("driveriq", MODE_PRIVATE).edit().putFloat("deprec", p.depreciationCentsPerKm.toFloat()).apply()
+            deprec.setText(comma(p.depreciationCentsPerKm))
+            refreshBal(p)
+            refreshSummary()
+            saved("Balanço guardado")
         }
 
         // ---- Dia e avisos

@@ -61,7 +61,7 @@ object HelpContent {
             "Quando a rua existe em várias freguesias, o comprimento da viagem elimina as que ficam longe.",
         )),
         HelpSection("🗂", "Os separadores", listOf(
-            "Início: ligar a leitura e o dia de trabalho. Conselho: onde estar ao longo do dia, no mapa. Ganhos: por semana e por mês, já com todas as despesas e os impostos descontados (líquido real). Propostas: o registo e se foi boa ou má escolha.",
+            "Início: ligar a leitura e o dia de trabalho. Conselho: onde estar ao longo do dia, no mapa. Ganhos: por semana e por mês, já com todas as despesas e os impostos descontados (líquido real). No fim dos Ganhos, o Balanço compara cada mês com o que ganharias noutro trabalho e diz quantos km faltam para vender o carro. Propostas: o registo e se foi boa ou má escolha.",
             "Ganhos: histórico por dia, semana e mês. Definições: grupos que abrem com um toque (Cartão, Regras, Carro, Dia e avisos, Moradas, Permissões, Ferramentas, Ajuda) e o Estado.",
         )),
         HelpSection("🚗", "Dia de trabalho", listOf(

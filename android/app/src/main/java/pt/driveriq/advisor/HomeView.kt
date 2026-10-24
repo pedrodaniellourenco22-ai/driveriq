@@ -36,6 +36,9 @@ data class HomeState(
     val history: List<DaySummary> = emptyList(),
     /** Offers seen with the advice and what happened, from the log. */
     val decisions: List<Decision> = emptyList(),
+    /** What the driver would earn net per month in another job (cents; 0 = no comparison). */
+    val jobCents: Int = 0,
+    val car: CarProfile? = null,
 )
 
 /** What the buttons on the home page do. */
@@ -117,7 +120,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     }
 
     private fun eur(c: Int) = Engine.eur(c.toLong())
-    private fun eurShort(c: Int) = "${(c / 100.0).roundToInt()} €"
+    private fun eurShort(c: Int) = "${(c / 100.0).roundToInt().toString().reversed().chunked(3).joinToString(" ").reversed().replace("- ", "-")} €"
     /** Hours as "1 h 10 min" (never "1,2 h"). */
     private fun hours(h: Double): String {
         val total = (h * 60).roundToInt().coerceAtLeast(0)
@@ -150,7 +153,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             }
             NavBar.EARNINGS -> {
                 col.addView(text("Ganhos", 24f, C.text, bold = true))
-                col.below(earningsPage(s.history), 12)
+                col.below(earningsPage(s.history, s.jobCents, s.car), 12)
             }
             else -> {
                 col.addView(text("DriverIQ", 24f, C.text, bold = true))
@@ -629,14 +632,70 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         return box
     }
 
+    /** Km with a space between thousands: 72 340. */
+    private fun kmText(km: Double) = km.roundToInt().toString().reversed().chunked(3).joinToString(" ").reversed()
+
+    /**
+     * The balance, at the end of Ganhos: this month against what another job would pay, how the last months went, and the car against its
+     * planned sale (the km left, its estimated value). Only signals: the decision is the driver's.
+     */
+    private fun balanceCard(days: List<DaySummary>, jobCents: Int, car: CarProfile?): View? {
+        if (jobCents <= 0 && car == null) return null
+        val c = card()
+        c.addView(spread(title("Balanço"), text("só um sinal", 11f, C.faint)))
+        if (jobCents > 0) {
+            val months = Balance.months(days, jobCents, LocalDate.now().toString().take(7))
+            val netNow = months.firstOrNull { it.current }?.netCents ?: 0
+            c.below(text("Trabalho · este mês", 13f, C.muted), 12)
+            c.below(spread(text(eur(netNow), 22f, if (netNow >= jobCents) C.green else C.text, bold = true), text("de ${eur(jobCents)} noutro trabalho", 12f, C.muted)), 4)
+            val share = (netNow.toDouble() / jobCents).coerceIn(0.0, 1.0)
+            val bar = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; background = rounded(C.grayBg, 4) }
+            bar.addView(View(context).apply { background = rounded(if (netNow >= jobCents) C.green else C.amber, 4) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, share.toFloat().coerceAtLeast(0.001f)))
+            bar.addView(View(context), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, (1 - share).toFloat().coerceAtLeast(0.001f)))
+            c.below(bar, 8, dp(8))
+            c.below(text(if (netNow >= jobCents) "Já passaste o que ganharias noutro trabalho ✓" else "Faltam ${eur(jobCents - netNow)} para igualar", 12f, C.muted), 6)
+            months.firstOrNull { !it.current }?.let { last ->
+                val verdict = when (last.verdict) {
+                    "verde" -> chip("Compensou", C.green, C.greenBg)
+                    "amarelo" -> chip("Por pouco", C.amber, C.amberBg)
+                    else -> chip("Abaixo", C.red, Color.parseColor("#3D1F1F"))
+                }
+                val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                row.addView(text("Mês passado: ${eur(last.netCents)}", 13f, C.text, bold = true))
+                row.addView(verdict, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+                c.below(row, 12)
+            }
+            val streak = Balance.belowStreak(months, jobCents)
+            if (streak >= 2) c.below(text("Há $streak meses seguidos abaixo do que ganharias noutro trabalho.", 12f, C.amber, bold = true), 8)
+        }
+        if (car != null) {
+            if (jobCents > 0) c.divider(16)
+            val advice = Balance.carAdvice(car)
+            c.below(text("Carro", 13f, C.muted), 12)
+            c.below(spread(text("${kmText(car.odometerKm)} km", 22f, C.text, bold = true), text("vale ≈ ${eurShort(car.valueNowCents)}", 13f, C.muted)), 4)
+            val (fg, bg) = when (advice.level) {
+                "vender", "passou" -> C.red to Color.parseColor("#3D1F1F")
+                "atencao" -> C.amber to C.amberBg
+                else -> C.muted to C.grayBg
+            }
+            c.below(text(advice.text, 12f, fg, bold = true).apply {
+                background = rounded(bg, 10)
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+            }, 8)
+            c.below(text(String.format(pt, "Perde cerca de %.1f c por km (de %s a %s).", car.depreciationCentsPerKm, eurShort(car.buyPriceCents), eurShort(car.sellValueCents)), 11f, C.faint), 6)
+        }
+        return c
+    }
+
     /** Earnings by week and by month (and by day): this week and this month on top, then the list, each with every expense taken off. */
-    private fun earningsPage(days: List<DaySummary>): View {
+    private fun earningsPage(days: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null): View {
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         if (days.isEmpty()) {
             col.addView(card().apply {
                 addView(title("Ainda sem dias terminados"))
                 below(text("Cada dia que terminas fica aqui, com o líquido real (depois do seguro, dos pneus, da desvalorização e dos impostos), somado por semana e por mês.", 14f, C.muted), 10)
             })
+            balanceCard(days, jobCents, car)?.let { col.below(it, 12) }
             return col
         }
         val today = LocalDate.now()
@@ -690,6 +749,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         col.below(tabs, 14)
         col.below(list, 4)
         show(0)
+        balanceCard(days, jobCents, car)?.let { col.below(it, 16) }
         return col
     }
 }
