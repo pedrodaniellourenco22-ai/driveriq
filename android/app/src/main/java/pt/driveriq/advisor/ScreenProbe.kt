@@ -14,7 +14,7 @@ data class FreeBand(val topPx: Int, val bottomPx: Int) {
  * Where on the screen the card can go without covering the driver app: below Bolt's "Recusar" button
  * (top right) and above the offer sheet at the bottom (where Aceitar is). The two are read from the
  * screen itself, so it follows each app's layout; when they cannot be found, fixed fractions of the
- * screen are used (Recusar ends by 13% of the height, the sheet starts after 46%).
+ * screen are used (Recusar ends by 15% of the height, the sheet starts after 46%).
  */
 object ScreenProbe {
     /** The band from the positions of the two things to keep clear (null = not found). Pure, for the tests. */
@@ -22,7 +22,7 @@ object ScreenProbe {
         val gap = (8 * density).toInt()
         var top = statusBarPx + gap
         if (recusarBottomPx != null) top = max(top, recusarBottomPx + gap)
-        else if (platform == "bolt") top = max(top, (screenH * 0.13).toInt())
+        else if (platform == "bolt") top = max(top, (screenH * 0.15).toInt())
         val bottom = min((screenH * 0.62).toInt(), (sheetTopPx ?: (screenH * 0.46).toInt()) - gap)
         return FreeBand(top, max(top, bottom))
     }

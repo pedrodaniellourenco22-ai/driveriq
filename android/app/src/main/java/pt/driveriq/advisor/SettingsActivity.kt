@@ -69,8 +69,8 @@ class SettingsActivity : Activity() {
         col.addView(text("Cartão por cima da Uber/Bolt", 18f, Color.WHITE))
         col.addView(text("Escolhe quanto queres ver sobre a proposta. Toca no cartão para passares de um nível ao seguinte.", 13f, Color.parseColor("#9CA3AF")))
         col.addView(RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
-            listOf("bola" to "Simples (bola)", "resumido" to "Médio", "completo" to "Completo").forEach { (level, label) ->
+            orientation = RadioGroup.VERTICAL
+            listOf("bola" to "Simples (só a bola)", "compacto" to "Compacto (metade da altura)", "resumido" to "Médio", "completo" to "Completo").forEach { (level, label) ->
                 addView(RadioButton(this@SettingsActivity).apply {
                     text = label
                     setTextColor(Color.WHITE)
@@ -280,7 +280,7 @@ class SettingsActivity : Activity() {
                     preview.removeAllViews()
                     result.text = if (v == null) Engine.loadError ?: "Sem modelo." else ""
                     // The same card the driver sees over Uber/Bolt.
-                    v?.let { showPreview(it, step = mapOf("bola" to 0, "completo" to 2).getOrElse(prefs.cardLevel) { 1 }) }
+                    v?.let { showPreview(it, step = mapOf("bola" to 0, "compacto" to 1, "resumido" to 2, "completo" to 3).getOrElse(prefs.cardLevel) { 1 }) }
                 }
             }
         })
@@ -318,7 +318,8 @@ class SettingsActivity : Activity() {
         preview.addView(
             when (step) {
                 0 -> card.buildDot(v) { showPreview(v, 1) }
-                1 -> card.build(v, false) { showPreview(v, 2) }
+                1 -> card.buildCompact(v) { showPreview(v, 2) }
+                2 -> card.build(v, false) { showPreview(v, 3) }
                 else -> card.build(v, true) { preview.removeAllViews() }
             },
         )

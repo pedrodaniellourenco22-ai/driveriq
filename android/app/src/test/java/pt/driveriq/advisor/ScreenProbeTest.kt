@@ -22,7 +22,7 @@ class ScreenProbeTest {
     @Test
     fun withoutRecusarFoundBoltKeepsClearOfItAnyway() {
         val b = ScreenProbe.band("bolt", null, 1290, h, sb, density)
-        assertTrue(b.topPx >= (h * 0.13).toInt())
+        assertTrue(b.topPx >= (h * 0.15).toInt())
     }
 
     @Test

@@ -142,6 +142,111 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
     }
 
     /**
+     * The compact card, about half the height of the summary (≈150 dp): the verdict and the gain, the value
+     * with €/h and €/km, the destination with the chance of a trip there in 10 min, and one line with the
+     * arrival, time, km and the remark that matters most. Fits any free band without scrolling.
+     */
+    fun buildCompact(v: AdviceView, onTap: () -> Unit): View {
+        val a = v.advice
+        val o = v.offer
+        val vd = v.verdict
+        val light = vd?.light ?: a.light
+        val (verdictLabel, verdictAccent, verdictBg) = when (light) {
+            "verde" -> Triple("Compensa  →", C.green, C.greenBg)
+            "amarelo" -> Triple("No limite", C.yellow, C.yellowBg)
+            "vermelho" -> Triple("Não compensa", C.red, C.redBg)
+            else -> Triple("Sem dados", C.muted, C.grayBg)
+        }
+        val accent = if (v.big) C.purple else verdictAccent
+        val accentBg = if (v.big) C.purpleBg else verdictBg
+        val label = if (v.big) "Viagem grande" else verdictLabel
+        val gain = vd?.gainCents ?: (a.accept.net50 - a.decline.net50)
+        val km = (o.tripKm ?: 0.0) + (o.pickupKm ?: 0.0)
+        val hours = v.offerMin / 60.0
+        val perKm = if (km > 0) o.earningsCents / km else null
+        val perHour = if (hours > 0) o.earningsCents / hours else null
+        val okHour = perHour == null || vd == null || vd.minHourToday <= 0 || perHour >= vd.minHourToday
+        val okKm = perKm == null || vd == null || vd.minKmToday <= 0 || perKm >= vd.minKmToday
+        val dest = v.destination?.let { d ->
+            d.freguesia?.let { shortParish(it) }?.let { p -> if (p.equals(d.zone.label, ignoreCase = true)) p else "$p, ${d.zone.label}" } ?: d.zone.locality
+        }
+        val platformName = o.platform.replaceFirstChar { it.uppercase() }
+        val better = v.other?.let { if (gain >= it.gainCents) o.platform else it.platform }
+        val title = if (better != null) "Melhor na ${better.replaceFirstChar { it.uppercase() }}" else if (o.platform in OfferReaderService.PLATFORMS.values) platformName else "Proposta"
+        val homeNote = vd?.notes?.firstOrNull { it.text.startsWith("Regresso a casa") || it.text.startsWith("Afasta-te de casa") }
+        val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
+        val (remark, remarkColor) = when {
+            a.stuckRisk -> "⚠ Sem retorno" to C.red
+            a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
+            homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
+            belowMin -> "Abaixo do mínimo" to C.red
+            v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
+            v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
+            else -> "" to C.muted
+        }
+        val tripTime = (o.tripMin ?: v.offerMin).roundToInt().let { if (it >= 60) "${it / 60}h${String.format("%02d", it % 60)}" else "$it min" }
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(C.card, 16, accent, 2)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+
+            // Verdict and gain
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(accentBg)
+                    val r = dp(14).toFloat()
+                    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                }
+                addView(text("⚡ $title", 14f, C.text, bold = true))
+                addView(text(label, 12f, C.card, bold = true).apply {
+                    setPadding(dp(10), dp(2), dp(10), dp(2))
+                    background = rounded(accent, 999)
+                }, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(8) })
+                addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+                addView(text((if (gain >= 0) "+" else "−") + Engine.eur(abs(gain)), 18f, accent, bold = true))
+            })
+
+            // The value, €/h and €/km
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                addView(text(Engine.eur(o.earningsCents.toLong()), 28f, C.text, bold = true), LinearLayout.LayoutParams(0, wrap, 1.1f))
+                addView(centered(perHour?.let { "${Engine.eur(Math.round(it))}/h" } ?: "—", "por hora", if (okHour) C.green else C.red), LinearLayout.LayoutParams(0, wrap, 1f))
+                addView(centered(perKm?.let { "${Engine.eur(Math.round(it))}/km" } ?: "—", "por km", if (okKm) C.green else C.red), LinearLayout.LayoutParams(0, wrap, 1f))
+            })
+            rule()
+
+            // Destination and the chance of a trip there in 10 minutes
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(5), dp(12), dp(5))
+                addView(text("⌖", 16f, C.green, bold = true))
+                addView(text(dest ?: "Destino desconhecido", 14f, C.text).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(8) })
+                addView(text(pct(a.accept.pNextWithin10), 18f, if (a.stuckRisk) C.red else if (a.accept.pNextWithin10 >= 0.4) C.green else C.amber, bold = true))
+                addView(text("  viagem em 10 min", 11f, C.muted))
+            })
+            rule()
+
+            // Arrival, time, km and the remark that matters most
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(5), dp(12), dp(7))
+                addView(text("Chegas ${v.arrival.format(DateTimeFormatter.ofPattern("HH:mm"))}  ·  $tripTime  ·  ${if (km > 0) "${km.roundToInt()} km" else "—"}", 12f, C.muted), LinearLayout.LayoutParams(0, wrap, 1f))
+                if (remark.isNotEmpty()) addView(text(remark, 12f, remarkColor, bold = true))
+            })
+            setOnClickListener { onTap() }
+        }
+    }
+
+    /**
      * The card itself (also shown inside the app as a preview), in the approved dark style: a tinted
      * header with the verdict and the gain, the value in big type, €/h and €/km (green above the
      * minimums of the day, red below), the destination, and a strip with time, km and the one remark
@@ -428,7 +533,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         }
     }
 
-    /** Shows the card at the chosen [level]: "bola" opens the summary on tap, the summary the details. */
+    /** Shows the card at the chosen [level] ("bola", "compacto", "resumido", "completo"); each tap goes one level further. */
     fun show(v: AdviceView, level: String = "resumido", dotPosition: String = "centro", band: FreeBand? = null) {
         handler.post {
             dismiss()
@@ -446,10 +551,11 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             }
             fun place(step: Int) {
                 view?.let { runCatching { wm.removeView(it) } }
-                // step 0 = dot, 1 = summary, 2 = complete
+                // step 0 = dot, 1 = compact, 2 = summary, 3 = complete
                 val card = when (step) {
                     0 -> buildDot(v) { place(1) }
-                    1 -> build(v, false) { place(2) }
+                    1 -> buildCompact(v) { place(2) }
+                    2 -> build(v, false) { place(3) }
                     else -> build(v, true) { dismiss() }
                 }
                 // A card taller than the free band scrolls inside it instead of covering the app.
@@ -475,8 +581,9 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                     level == "bola" -> 0
                     // No room for a card between Recusar and the sheet: the dot, which opens the card on a tap.
                     band != null && band.heightPx < dp(150) -> 0
-                    level == "completo" -> 2
-                    else -> 1
+                    level == "completo" -> 3
+                    level == "resumido" -> 2
+                    else -> 1 // "compacto"
                 },
             )
             handler.postDelayed(hide, 25_000)

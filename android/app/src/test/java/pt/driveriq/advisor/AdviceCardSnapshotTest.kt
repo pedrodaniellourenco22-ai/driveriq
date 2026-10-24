@@ -39,7 +39,7 @@ class AdviceCardSnapshotTest {
         )
 
     /** The card on a dark "map" with a neutral offer sheet at the bottom, like on the phone. */
-    private fun screen(v: AdviceView, expanded: Boolean = false, dot: Boolean = false): View {
+    private fun screen(v: AdviceView, expanded: Boolean = false, dot: Boolean = false, compact: Boolean = false): View {
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
         return FrameLayout(ctx).apply {
@@ -63,7 +63,7 @@ class AdviceCardSnapshotTest {
                 })
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (190 * dp).toInt(), Gravity.BOTTOM))
             val card = AdviceCard(ctx, 0)
-            addView(if (dot) card.buildDot(v) {} else card.build(v, expanded) {}, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.TOP).apply {
+            addView(if (dot) card.buildDot(v) {} else if (compact) card.buildCompact(v) {} else card.build(v, expanded) {}, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.TOP).apply {
                 setMargins((12 * dp).toInt(), (40 * dp).toInt(), (12 * dp).toInt(), 0)
             })
         }
@@ -131,7 +131,7 @@ class AdviceCardSnapshotTest {
      * A stand-in for the driver app with the things the card must not cover: Bolt's Recusar button at the top
      * right and the offer sheet at the bottom. The card goes where ScreenProbe.band says, scrolling if taller.
      */
-    private fun inBand(v: AdviceView, platform: String, recusarBottomDp: Int?, sheetTopDp: Int, dot: Boolean = false): View {
+    private fun inBand(v: AdviceView, platform: String, recusarBottomDp: Int?, sheetTopDp: Int, dot: Boolean = false, compact: Boolean = false): View {
         val ctx = paparazzi.context
         val d = ctx.resources.displayMetrics.density
         val screenH = (891 * d).toInt()
@@ -147,7 +147,7 @@ class AdviceCardSnapshotTest {
                 background = GradientDrawable().apply { setColor(Color.parseColor("#0F1115")); cornerRadius = 20 * d }
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, screenH - (sheetTopDp * d).toInt(), Gravity.BOTTOM))
             val card = AdviceCard(ctx, 0)
-            val content = if (dot) card.buildDot(v) {} else card.build(v, false) {}
+            val content = if (dot) card.buildDot(v) {} else if (compact) card.buildCompact(v) {} else card.build(v, false) {}
             val box = if (dot) content else MaxHeightScrollView(ctx, maxOf(band.heightPx, (120 * d).toInt())).apply { addView(content) }
             addView(box, FrameLayout.LayoutParams(if (dot) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (dot) Gravity.TOP or Gravity.END else Gravity.TOP).apply {
                 setMargins((12 * d).toInt(), band.topPx, (12 * d).toInt(), 0)
@@ -172,5 +172,32 @@ class AdviceCardSnapshotTest {
         card.measure(View.MeasureSpec.makeMeasureSpec((387 * d).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         // The Bolt band is about 390 dp (from 92 to 477 dp of 891): the summary has to fit it without scrolling.
         org.junit.Assert.assertTrue("summary is " + (card.measuredHeight / d) + " dp", card.measuredHeight / d <= 340)
+    }
+
+    @Test
+    fun compacto_bolt_entreRecusarEFolha() = paparazzi.snapshot(inBand(venteira, "bolt", recusarBottomDp = 84, sheetTopDp = 485, compact = true))
+
+    @Test
+    fun compacto_verde() = paparazzi.snapshot(screen(oeirasVerdeCompacto, compact = true))
+
+    @Test
+    fun compacto_vermelho() = paparazzi.snapshot(screen(venteira.copy(verdict = Verdict("vermelho", -250, listOf(Note("Abaixo do teu mínimo: 0,32 €/km (mín. 0,43 €)", true)), 43, 1280)), compact = true))
+
+    @Test
+    fun compacto_roxo() = paparazzi.snapshot(screen(grande, compact = true))
+
+    private val oeirasVerdeCompacto get() = view("verde", false, 2000, 1.5, 24.0, 69.0, "09:09", "Campo de Ourique", "Lisboa",
+        forecast(2592, 0.417, 0.7925, 0.0845, 11.5, listOf("Lisboa" to 0.5955, "Amadora" to 0.143, "Oeiras" to 0.1), "rua", 65), 1789, diaNormal)
+
+    @Test
+    fun theCompactCardIsAboutHalfTheSummary() {
+        val ctx = paparazzi.context
+        val d = ctx.resources.displayMetrics.density
+        val spec = View.MeasureSpec.makeMeasureSpec((387 * d).toInt(), View.MeasureSpec.EXACTLY)
+        val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val compact = AdviceCard(ctx, 0).buildCompact(venteira) {}.apply { measure(spec, any) }
+        val summary = AdviceCard(ctx, 0).build(venteira, false) {}.apply { measure(spec, any) }
+        org.junit.Assert.assertTrue("compact is " + (compact.measuredHeight / d) + " dp", compact.measuredHeight / d <= 190)
+        org.junit.Assert.assertTrue(compact.measuredHeight < summary.measuredHeight * 0.65)
     }
 }

@@ -61,9 +61,9 @@ class Prefs(context: Context) {
     var planTime: String
         get() = p.getString("planTime", "06:00") ?: "06:00"
         set(v) = p.edit().putString("planTime", v).apply()
-    /** How much the card shows: "completo", "resumido" (default) or "bola" (just the coloured dot). */
+    /** How much the card shows: "completo", "resumido", "compacto" (default: fits any free strip) or "bola" (just the coloured dot). */
     var cardLevel: String
-        get() = p.getString("cardLevel", "resumido") ?: "resumido"
+        get() = p.getString("cardLevel", "compacto") ?: "compacto"
         set(v) = p.edit().putString("cardLevel", v).apply()
     /** Where the dot sits at the top: "esquerda", "centro" (default) or "direita". */
     var dotPosition: String
