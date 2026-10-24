@@ -36,11 +36,11 @@ class RulesTest {
         val r = Rules.apply(v, DriverRules(minPerKmCents = 43, minPerHourCents = 0), 600, null, false)
         assertEquals("vermelho", r.light)
         assertTrue(r.notes.single().text.startsWith("Abaixo do teu mínimo: 0,40 €/km"))
-        // On a slow day the minimum drops 5% (0,41 €/km): 0,36 €/km is still below it. The advisor's green is lowered to amber and the note
-        // says what the trip adds over staying (+3,00 €) and to weigh it.
+        // On a slow day the minimum drops 5% (0,41 €/km): 0,36 €/km is still below it, but the advisor already counts the lack of work, so its
+        // green stands; the note says what the trip adds over staying (+3,00 €).
         val slow = Rules.apply(view(360, 10.0, 20.0, 1500, 1200, "verde", day = DayView(DayLevel.FRACO, "Dia fraco", "", 1.7)), DriverRules(minPerKmCents = 43, minPerHourCents = 0), 600, null, false)
-        assertEquals("amarelo", slow.light)
-        assertEquals("Paga pouco: 0,36 €/km (mín. 0,41 €), e hoje há pouco trabalho. Face a ficar: +3,00 €. Pesa bem se compensa.", slow.notes.single().text)
+        assertEquals("verde", slow.light)
+        assertEquals("Paga pouco: 0,36 €/km (mín. 0,41 €), mas hoje há pouco trabalho. Face a ficar: +3,00 €.", slow.notes.single().text)
     }
 
     @Test

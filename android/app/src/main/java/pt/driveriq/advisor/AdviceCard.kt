@@ -212,7 +212,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
-            weakCheap -> "⚠ Paga pouco e dia fraco: pesa bem" to C.amber
+            weakCheap -> "⚠ Paga pouco, mas dia fraco" to C.amber
             belowMin -> "Abaixo do mínimo" to C.red
             v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.cyan
             v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.blue
@@ -340,7 +340,7 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${ev.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
-            weakCheap -> "⚠ Paga pouco e dia fraco: pesa bem" to C.amber
+            weakCheap -> "⚠ Paga pouco, mas dia fraco" to C.amber
             belowMin -> "Abaixo do mínimo" to C.red
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
             v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green

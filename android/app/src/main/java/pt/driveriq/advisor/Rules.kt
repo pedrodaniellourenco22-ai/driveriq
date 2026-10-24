@@ -119,13 +119,12 @@ object Rules {
                 if (belowHour) "${eur(perHour!!)}/h (mín. ${eur(minHour)})" else null,
             ).joinToString(" e ")
             if (v.day?.level == DayLevel.FRACO) {
-                // Little work in the city: waiting is worth less, so the advisor's colour stands, but a trip that pays below the minimum is
-                // never green on such a day: the driver is told what it adds over staying and to weigh it.
-                if (light == "verde") light = "amarelo"
+                // Little work in the city: waiting is worth less and the advisor already counts the longer waits, so its colour stands (green
+                // stays green). The note says what the trip adds over staying, to weigh against the low pay.
                 val over = (if (gain >= 0) "+" else "−") + eur(abs(gain))
                 notes += Note(
-                    if (light == "vermelho") "Abaixo do teu mínimo: $what" else "Paga pouco: $what, e hoje há pouco trabalho. Face a ficar: $over. Pesa bem se compensa.",
-                    true,
+                    if (light == "vermelho") "Abaixo do teu mínimo: $what" else "Paga pouco: $what, mas hoje há pouco trabalho. Face a ficar: $over.",
+                    light == "vermelho",
                 )
             } else {
                 light = "vermelho"
