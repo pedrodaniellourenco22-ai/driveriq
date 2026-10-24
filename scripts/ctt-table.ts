@@ -125,6 +125,32 @@ export function targetConcelhos(dir: string): Set<string> {
   }
 }
 
+/**
+ * Localities that belong to one municipality only (Rio de Mouro → Sintra), from the CTT list: the name an offer writes instead of the
+ * municipality. Only names with a single municipality; those in [known] (NAME_ALIASES) are left to it.
+ */
+export function localityAliases(dir: string, known: Record<string, string> = {}): Record<string, string> {
+  const conc = new Map<string, string>();
+  for (const l of readFileSync(`${dir}/ctt-ruas/concelhos.csv`, 'utf8').split('\n').slice(1)) {
+    const [d, c, ...n] = l.trim().split(',');
+    if (d && c) conc.set(`${d}-${c}`, n.join(','));
+  }
+  const seen = new Map<string, Set<string>>();
+  for (const l of readFileSync(`${dir}/ctt-ruas/codigos_postais.csv`, 'utf8').split('\n').slice(1)) {
+    const c = l.split(',');
+    const name = conc.get(`${c[0]}-${c[1]}`);
+    if (!name || !c[4]) continue;
+    for (const loc of [c[3], c[16]]) {
+      const k = (loc ?? '').trim().toLowerCase();
+      if (k.length < 3 || k in known) continue;
+      seen.set(k, (seen.get(k) ?? new Set()).add(name));
+    }
+  }
+  const out: Record<string, string> = {};
+  for (const [k, set] of seen) if (set.size === 1) out[k] = [...set][0];
+  return out;
+}
+
 export type StreetsModelOptions = {
   /** Past addresses of the driver (with their postal codes): they place the streets the CTT list does not have. */
   addresses?: (string | null | undefined)[];

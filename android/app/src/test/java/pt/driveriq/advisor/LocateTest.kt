@@ -6,7 +6,7 @@ import org.junit.Test
 
 /** Where an address is, from the model alone (Engine.locateOffline), and how a trip's length narrows a street in several parishes. */
 class LocateTest {
-    private val tables = ZoneTables(listOf(Triple(1000, 1999, "Lisboa")), emptyMap(), mapOf("lisboa" to "Lisboa"))
+    private val tables = ZoneTables(listOf(Triple(1000, 1999, "Lisboa")), emptyMap(), mapOf("lisboa" to "Lisboa", "rio de mouro" to "Sintra"))
     private val zones = Zones(tables)
 
     // Estrela has an outline around its postal code; Santo António and Avenidas Novas are two parishes a street crosses.
@@ -18,6 +18,7 @@ class LocateTest {
         streetTable = mapOf(
             "rua correia teles|lisboa" to "W,0:38.7151:-9.1651",
             "avenida liberdade|lisboa" to "S,1:38.72:-9.14;2:38.74:-9.15",
+            "praceta antonio gedeao|sintra" to "W,0:38.76479:-9.32104",
         ),
     )
 
@@ -46,6 +47,13 @@ class LocateTest {
         assertNull(l.freguesia)
         assertEquals(listOf("Santo António", "Avenidas Novas"), l.candidates.map { it.parish })
         assertEquals(listOf("Santo António", "Avenidas Novas"), Engine.situation(l).freguesias)
+    }
+
+    @Test
+    fun aLocalityWrittenInPlaceOfTheMunicipalityFindsTheStreet() {
+        val l = locate("Praceta António Gedeão 3, Rio de Mouro")!!
+        assertEquals("rua", l.source)
+        assertEquals("Sintra", l.zone.label)
     }
 
     @Test

@@ -14,7 +14,7 @@ import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos'
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
 import { ParishIndex } from '@/domain/advisor/parishes';
 import { zoneFromAddress } from '@/domain/advisor/zones';
-import { buildStreetsModel, lookup, parseGeocoderCache, pointSightings } from './ctt-table';
+import { buildStreetsModel, localityAliases, lookup, parseGeocoderCache, pointSightings } from './ctt-table';
 
 /** Douglas–Peucker simplification of a ring of [lng, lat] points (tolerance in degrees). */
 function simplify(ring: number[][], tol: number): number[][] {
@@ -109,7 +109,7 @@ async function main() {
     windows,
     lunch: DEFAULT_LUNCH,
     defaults: { costPerKmCents: costPerKmCents(), emptyKmPerTrip: 6, horizonMin: 120, runs: 2000 },
-    zones: { cp4Ranges: CP4_RANGES, overrides: OVERRIDES, nameAliases: NAME_ALIASES },
+    zones: { cp4Ranges: CP4_RANGES, overrides: OVERRIDES, nameAliases: { ...localityAliases(dataDir, NAME_ALIASES), ...NAME_ALIASES } },
     // Compact rows: zone, label, band, day, season, wait, next earnings, duration, km, zone, label, hour, weekday,
     // month, lat, lng, parish, next parish, next hour (earnings, km, trips; null when the driver stopped), empty km driven back after a long wait at a far place.
     after: after.map((a) => [
