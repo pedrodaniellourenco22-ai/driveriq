@@ -290,20 +290,22 @@ object Engine {
         val opts = SimOptions(costPerKmCents = cost, emptyKmPerTrip = m.emptyKmPerTrip, waitFactor = day.waitFactor, runs = if (fast) 1000 else 2000, acceptRadiusKm = KnownPlaces.find(offer.destinationAddress)?.radiusKm)
         val pickupMin = offer.pickupMin ?: estimatePickupMin(offer.pickupKm)
         val tripMin = offer.tripMin ?: estimateTripMin(offer.tripKm)
-        val advice = Advisor.adviseOffer(
-            m.after,
-            Offer(
-                earningsCents = offer.earningsCents,
-                pickupMin = pickupMin,
-                tripMin = tripMin,
-                destination = situation(dest),
-                pickupKm = offer.pickupKm,
-                tripKm = offer.tripKm,
-                returnTollCents = offer.tollCents,
-            ),
-            situation(here),
-            opts,
+        val asOffer = Offer(
+            earningsCents = offer.earningsCents,
+            pickupMin = pickupMin,
+            tripMin = tripMin,
+            destination = situation(dest),
+            pickupKm = offer.pickupKm,
+            tripKm = offer.tripKm,
+            returnTollCents = offer.tollCents,
         )
+        val started = System.currentTimeMillis()
+        var advice = Advisor.adviseOffer(m.after, asOffer, situation(here), opts)
+        // Close to the line between two colours, the draw of the simulation could tip it: more runs (same seed) before the card is
+        // drawn, so the colour is settled when it first appears. Only while the first pass was quick, to keep the card fast.
+        if (fast && System.currentTimeMillis() - started <= NEAR_EDGE_BUDGET_MS && nearColourEdge(advice)) {
+            advice = Advisor.adviseOffer(m.after, asOffer, situation(here), opts.copy(runs = EXTRA_RUNS))
+        }
         val arrival = java.time.LocalTime.now(Zones.LISBON).plusMinutes(Math.round(pickupMin + tripMin))
         val nowMs = System.currentTimeMillis()
         val flow = FlowMeter.read(DayMeter.seen(context), offer, nowMs, m.normalMinPerKm(Zones.timeBand(java.time.LocalTime.now(Zones.LISBON).hour)))
@@ -342,6 +344,19 @@ object Engine {
 
     /** Without a trip time on screen: about 2.2 min per km in the city (from the history), at least 8 min. */
     private fun estimateTripMin(km: Double?): Double = if (km == null) 20.0 else maxOf(8.0, km * 2.2)
+
+    /** Simulation runs of the second pass for an offer on the edge of a colour. */
+    const val EXTRA_RUNS = 3000
+    /** The second pass only runs if the first took at most this long (ms). */
+    const val NEAR_EDGE_BUDGET_MS = 120L
+
+    /** True when the gain is within 1 euro of a colour limit (the margin of the advisor, in either direction). */
+    fun nearColourEdge(a: Advice): Boolean {
+        if (a.light == "sem-dados") return false
+        val gain = a.accept.net50 - a.decline.net50
+        val margin = maxOf(200.0, a.decline.net50 * 0.1)
+        return Math.abs(gain - margin) < 100 || Math.abs(gain + margin) < 100
+    }
 
     /** Milliseconds from the offer appearing to the card, kept on the phone to check the speed. */
     fun logTiming(context: Context, ms: Long) {
