@@ -43,7 +43,14 @@ export const CP4_RANGES: [number, number, string][] = [
   [2900, 2929, 'Setúbal'],
 ];
 
-export const OVERRIDES: Record<string, string> = { '2775': 'Cascais' }; // Carcavelos, Parede
+// Carcavelos, Parede (2775); and the areas where the ranges above are wrong, checked against the CTT list of postal codes:
+// Estoril, Cascais (2765) are Cascais, Barcarena, Porto Salvo (2730, 2740) are Oeiras, Moita (2860), Terrugem, Colares (2705) are Sintra.
+export const OVERRIDES: Record<string, string> = {
+  '2775': 'Cascais', '2765': 'Cascais', '2769': 'Cascais', '2779': 'Cascais',
+  '2730': 'Oeiras', '2734': 'Oeiras', '2740': 'Oeiras', '2744': 'Oeiras',
+  '2860': 'Moita', '2864': 'Moita',
+  '2705': 'Sintra', '2706': 'Sintra', '2709': 'Sintra', '2609': 'Sintra', '2639': 'Sintra',
+};
 
 export function concelhoFromCp4(cp4: string): string | null {
   if (OVERRIDES[cp4]) return OVERRIDES[cp4];

@@ -17,6 +17,11 @@ describe('zoneFromAddress', () => {
     expect(zoneFromAddress('Rua X, 2620-001 Olival Basto, PT')?.label).toBe('Odivelas');
     expect(zoneFromAddress('Rua Y, 1495-001 Algés, PT')?.label).toBe('Oeiras');
     expect(zoneFromAddress('Rua Z, 2775-001 Carcavelos, PT')?.label).toBe('Cascais');
+    // Areas the postal ranges get wrong, fixed from the CTT list
+    expect(zoneFromAddress('R. Melo e Sousa, 2765-253 Estoril, Portugal')?.label).toBe('Cascais');
+    expect(zoneFromAddress('Lagoas Park, 2740-244 Porto Salvo, Portugal')?.label).toBe('Oeiras');
+    expect(zoneFromAddress('R. Bento de Jesus Caraça, 2730-048 Barcarena, Portugal')?.label).toBe('Oeiras');
+    expect(zoneFromAddress('Rua Particular, 2860-094 Moita, PRT')?.label).toBe('Moita');
     expect(zoneFromAddress('Rua W, 2650-186 Amadora, PT')?.label).toBe('Amadora');
     expect(zoneFromAddress('Rua V, 2635-001 Rio de Mouro, PT')?.label).toBe('Sintra');
     expect(zoneFromAddress('Rua U, 2645-001 Alcabideche, PT')?.label).toBe('Cascais');

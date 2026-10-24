@@ -230,6 +230,14 @@ class RealOfferPreview {
     @Test fun aveiroReport() = report(aveiro)
     @Test fun aveiroResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(aveiro, expanded = false, dot = false)) }
 
+    @Test fun modelLoadTime() {
+        val path = System.getenv("DRIVERIQ_MODEL")
+        assumeTrue(path != null && File(path).exists())
+        val text = File(path!!).readText()
+        val times = (1..4).map { val t0 = System.nanoTime(); AdvisorModel.parse(text); (System.nanoTime() - t0) / 1e6 }
+        File("build/modelo-tempo.txt").writeText("modelo ${text.length / 1000} KB · leitura (ms): " + times.joinToString { "%.0f".format(it) })
+    }
+
     @Test fun helenReport() = report(helen)
     @Test fun helenResumido() { assumeTrue(load() != null); paparazzi.snapshot(screen(helen, expanded = false, dot = false)) }
     @Test fun helenCompacto() { assumeTrue(load() != null); paparazzi.snapshot(screen(helen, expanded = false, dot = false)) }

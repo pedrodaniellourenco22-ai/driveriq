@@ -29,19 +29,20 @@ object Streets {
         "urb" to "urbanizacao", "qta" to "quinta", "dr" to "doutor", "dra" to "doutora", "eng" to "engenheiro", "prof" to "professor",
         "gen" to "general", "cap" to "capitao", "cmdt" to "comandante", "alm" to "almirante", "mal" to "marechal", "cel" to "coronel",
         "ten" to "tenente", "pe" to "padre", "sto" to "santo", "sta" to "santa", "sr" to "senhor", "sra" to "senhora", "s" to "sao", "nsra" to "nossa senhora",
-        "vc" to "visconde", "cde" to "conde", "dom" to "dom", "d" to "dom", "ex" to "ex",
+        "vc" to "visconde", "cde" to "conde", "dom" to "dom", "d" to "dom", "ex" to "ex", "cmte" to "comandante", "maj" to "major", "tte" to "tenente",
     )
     private val stopwords = setOf("de", "da", "do", "das", "dos", "e", "a", "o", "as", "os")
     private val noise = setOf("n", "no", "lote", "lt", "bloco", "bl", "lj", "loja", "piso", "andar", "esq", "dto", "rc", "fraccao", "fr", "ap", "apt")
     private val marks = Regex("\\p{M}")
     private val nonAlnum = Regex("[^a-z0-9]+")
+    private val quinta = Regex("""\bq\.\s?ta\b""")
 
     private fun strip(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(marks, "").lowercase(Locale.ROOT)
 
     /** The words that identify a street, in a fixed form: "R. Dr. Júlio de Matos 12" → "rua doutor julio matos". */
     fun normalizeStreet(raw: String): String {
         val out = ArrayList<String>()
-        for (w in strip(raw).replace(nonAlnum, " ").trim().split(' ').filter { it.isNotEmpty() }) {
+        for (w in strip(raw).replace(quinta, "qta").replace(nonAlnum, " ").trim().split(' ').filter { it.isNotEmpty() }) {
             if (w.all { it.isDigit() }) continue
             if (w in noise || w in stopwords) continue
             out += abbreviations[w] ?: w

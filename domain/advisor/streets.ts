@@ -17,7 +17,7 @@ const ABBREVIATIONS: Record<string, string> = {
   urb: 'urbanizacao', qta: 'quinta', dr: 'doutor', dra: 'doutora', eng: 'engenheiro', prof: 'professor',
   gen: 'general', cap: 'capitao', cmdt: 'comandante', alm: 'almirante', mal: 'marechal', cel: 'coronel',
   ten: 'tenente', pe: 'padre', sto: 'santo', sta: 'santa', sr: 'senhor', sra: 'senhora', s: 'sao', nsra: 'nossa senhora',
-  vc: 'visconde', cde: 'conde', dom: 'dom', d: 'dom', ex: 'ex',
+  vc: 'visconde', cde: 'conde', dom: 'dom', d: 'dom', ex: 'ex', cmte: 'comandante', maj: 'major', tte: 'tenente',
 };
 const STOPWORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os']);
 const NOISE = new Set(['n', 'no', 'lote', 'lt', 'bloco', 'bl', 'lj', 'loja', 'piso', 'andar', 'esq', 'dto', 'rc', 'fraccao', 'fr', 'ap', 'apt']);
@@ -26,7 +26,7 @@ const strip = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
 
 /** The words that identify a street, in a fixed form: "R. Dr. Júlio de Matos 12" → "rua doutor julio matos". */
 export function normalizeStreet(raw: string): string {
-  const words = strip(raw).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  const words = strip(raw).replace(/\bq\.\s?ta\b/g, 'qta').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
   const out: string[] = [];
   for (const w of words) {
     if (/^\d+$/.test(w)) continue; // house numbers and the like

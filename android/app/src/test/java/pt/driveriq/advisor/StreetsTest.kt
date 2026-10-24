@@ -11,6 +11,9 @@ class StreetsTest {
         assertEquals("rua doutor julio matos", Streets.normalizeStreet("R. Dr. Júlio de Matos 12"))
         assertEquals("avenida nossa senhora rosario", Streets.normalizeStreet("Av. Nossa Sra. do Rosario"))
         assertEquals("rua sao joao deus", Streets.normalizeStreet("R. S. João de Deus"))
+        assertEquals("rua quinta ladeira", Streets.normalizeStreet("R. Q.ta da Ladeira"))
+        assertEquals("rua comandante augusto castilho", Streets.normalizeStreet("R. Cmte. Augusto Castilho"))
+        assertEquals("rua major neutel abreu", Streets.normalizeStreet("R. Maj. Neutel de Abreu"))
     }
 
     @Test

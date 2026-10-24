@@ -8,6 +8,9 @@ describe('street names', () => {
     expect(normalizeStreet('R. Dr. Júlio de Matos 12')).toBe('rua doutor julio matos');
     expect(normalizeStreet('Av. Nossa Sra. do Rosario')).toBe('avenida nossa senhora rosario');
     expect(normalizeStreet('R. S. João de Deus')).toBe('rua sao joao deus');
+    expect(normalizeStreet('R. Q.ta da Ladeira')).toBe('rua quinta ladeira');
+    expect(normalizeStreet('R. Cmte. Augusto Castilho')).toBe('rua comandante augusto castilho');
+    expect(normalizeStreet('R. Maj. Neutel de Abreu')).toBe('rua major neutel abreu');
   });
 
   it('reads the street and number from the first part of an address', () => {
