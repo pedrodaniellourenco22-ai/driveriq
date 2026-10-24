@@ -35,6 +35,10 @@ class Prefs(context: Context) {
     var homeFrom: String
         get() = p.getString("homeFrom", "") ?: ""
         set(v) = p.edit().putString("homeFrom", v).apply()
+    /** "Regresso a casa" switch: off, the way home never counts. On from the start for drivers who had set a time. */
+    var homeReturn: Boolean
+        get() = p.getBoolean("homeReturn", homeFrom.isNotBlank())
+        set(v) = p.edit().putBoolean("homeReturn", v).apply()
     /** Daily earnings goal in cents (0 = off). */
     var dailyGoalCents: Int
         get() = p.getInt("goal", 0)
@@ -246,7 +250,7 @@ object Engine {
     fun rules(context: Context, prefs: Prefs = Prefs(context)): DriverRules {
         val address = prefs.homeAddress.trim()
         val home = homeCache?.takeIf { it.first == address }?.second ?: locateHome(context, address).also { homeCache = address to it }
-        val from = Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeFrom.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+        val from = if (!prefs.homeReturn) null else Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeFrom.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
         return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.dailyGoalCents)
     }
 

@@ -148,11 +148,25 @@ class SettingsActivity : Activity() {
         val minHour = input("Mínimo €/hora, ex. 12,80", true, euros(prefs.minPerHourCents))
         col.addView(minKm)
         col.addView(minHour)
-        col.addView(text("Regresso a casa: a partir desta hora, contam os km que a proposta te poupa (ou acrescenta) até casa.", 13f, Color.parseColor("#9CA3AF")))
         val home = input("Casa (morada ou código postal), ex. 2840 Seixal", false, prefs.homeAddress)
-        val homeFrom = input("Hora de regresso a casa (vazio = desligado), ex. 15:00", false, prefs.homeFrom)
-        col.addView(home)
-        col.addView(homeFrom)
+        val homeFrom = input("A partir de que horas, ex. 15:00", false, prefs.homeFrom)
+        val homeBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text("A partir da hora indicada, contam os km que a proposta te poupa (ou acrescenta) até casa. Antes dessa hora, e com o interruptor desligado, não conta.", 13f, Color.parseColor("#9CA3AF")))
+            addView(home)
+            addView(homeFrom)
+            visibility = if (prefs.homeReturn) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        col.addView(Switch(this).apply {
+            text = "Regresso a casa"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.homeReturn
+            setOnCheckedChangeListener { _, v ->
+                prefs.homeReturn = v
+                homeBox.visibility = if (v) android.view.View.VISIBLE else android.view.View.GONE
+            }
+        })
+        col.addView(homeBox)
         col.addView(text("Objetivo do dia: perto dele (90%), as zonas sem retorno descem um nível.", 13f, Color.parseColor("#9CA3AF")))
         val goal = input("Objetivo do dia em € (vazio = desligado), ex. 150", true, euros(prefs.dailyGoalCents))
         col.addView(goal)
