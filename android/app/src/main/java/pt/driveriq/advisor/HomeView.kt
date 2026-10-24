@@ -577,17 +577,30 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
 
     private fun euroH(cents: Int) = String.format(pt, "~%.0f €/h", cents / 100.0)
 
-    /** A strip of the hours 06h to 22h of a weekday: each cell greener the more the hour paid (grey without data). */
-    private fun heatStrip(d: WeekDay, best: Int): View {
+    /** Red (weak) to amber to green (strong) for [t] between 0 and 1: a scale with a clear difference between the hours. */
+    private fun heat(t: Double): Int {
+        val x = t.coerceIn(0.0, 1.0)
+        fun mix(from: Int, to: Int, k: Double) = Color.rgb(
+            (Color.red(from) + (Color.red(to) - Color.red(from)) * k).toInt(),
+            (Color.green(from) + (Color.green(to) - Color.green(from)) * k).toInt(),
+            (Color.blue(from) + (Color.blue(to) - Color.blue(from)) * k).toInt(),
+        )
+        val red = Color.parseColor("#DC2626")
+        val amber = Color.parseColor("#FACC15")
+        val green = Color.parseColor("#22C55E")
+        return if (x < 0.5) mix(red, amber, x * 2) else mix(amber, green, (x - 0.5) * 2)
+    }
+
+    /** A strip of the hours 06h to 22h of a weekday: each cell from red (weak) to green (strong) between the [low] and the [high] of the week (grey without data). */
+    private fun heatStrip(d: WeekDay, low: Int, high: Int): View {
         val byHour = d.hours.associateBy { it.hour }
         val strip = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         for (h in 6..22) {
             val v = byHour[h]
-            val share = if (v == null || best <= 0) 0.0 else (v.centsPerHour.toDouble() / best).coerceIn(0.0, 1.0)
-            val color = if (v == null) C.grayBg else Color.argb((60 + 195 * share).toInt(), 74, 222, 128)
+            val color = if (v == null || high <= low) C.grayBg else heat((v.centsPerHour - low).toDouble() / (high - low))
             strip.addView(
                 View(context).apply { background = rounded(color, 3) },
-                LinearLayout.LayoutParams(0, dp(16), 1f).apply { setMargins(if (h == 6) 0 else dp(1), 0, dp(1), 0) },
+                LinearLayout.LayoutParams(0, dp(18), 1f).apply { setMargins(if (h == 6) 0 else dp(1), 0, dp(1), 0) },
             )
         }
         return strip
@@ -599,7 +612,10 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
      */
     private fun weekCard(week: List<WeekDay>): View {
         val rank = WeekPlan.ranking(week)
-        val best = week.flatMap { it.hours }.maxOfOrNull { it.centsPerHour } ?: 0
+        // The scale runs from the weakest to the strongest hour of the whole week, so the colours are comparable between the days.
+        val all = week.flatMap { it.hours }.map { it.centsPerHour }
+        val scaleLow = all.minOrNull() ?: 0
+        val scaleHigh = all.maxOrNull() ?: 0
         val today = java.time.LocalDate.now().dayOfWeek.value % 7
         val c = card()
         c.addView(spread(title("Semana tipo"), text("pelo teu histórico", 11f, C.faint)))
@@ -626,7 +642,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 text(WeekPlan.NAMES[wd].orEmpty() + if (wd == today) " · hoje" else "", 15f, C.text, bold = true),
                 text(euroH(d.grossPerHourCents), 14f, fg, bold = true).apply { background = rounded(bg, 10); setPadding(dp(10), dp(4), dp(10), dp(4)) },
             ))
-            box.below(heatStrip(d, best), 10)
+            box.below(heatStrip(d, scaleLow, scaleHigh), 10)
             val morning = WeekPlan.morning(d)
             val afternoon = WeekPlan.afternoon(d)
             val windows = listOfNotNull(morning?.let { "manhã ${span(it)} (${euroH(it.centsPerHour)})" }, afternoon?.let { "tarde ${span(it)} (${euroH(it.centsPerHour)})" }).joinToString(" · ")
@@ -636,7 +652,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             c.below(box, 10)
         }
         c.below(scale, 4)
-        c.below(text("Verde mais forte = a hora pagou mais quando estavas a trabalhar nela. Pode incluir as tuas pausas (à hora de almoço costuma cair).", 11f, C.faint), 8)
+        c.below(text("Vermelho = hora fraca, amarelo = média, verde = forte (quanto a hora pagou quando estavas a trabalhar nela). Inclui as tuas pausas: à hora de almoço costuma cair.", 11f, C.faint), 8)
         return c
     }
 
