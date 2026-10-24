@@ -391,3 +391,18 @@ describe('waits already spent', () => {
     expect(b.decline.firstWait50).not.toBe(a.decline.firstWait50);
   });
 });
+
+describe('the street radius widens in quiet areas', () => {
+  // Drop-offs 1.5 km from the point (too far for 1 km), all in one parish
+  const near = (i: number): AfterDropoff => ({ ...drop('centro', 5, 1000, 'centro'), lat: 38.7 + 0.0135, lng: -9.15 + (i % 3) * 0.0005, freguesia: 'Estrela' });
+  const rows = [...history, ...Array.from({ length: 10 }, (_, i) => near(i))];
+  const here: Situation = { ...at('centro'), lat: 38.7, lng: -9.15, freguesia: 'Outra' };
+
+  it('finds them at 2 km when 1 km has too few', () => {
+    expect(forecast(rows, here).evidence).toMatchObject({ level: 'rua', samples: 10 });
+  });
+
+  it('keeps the exact radius when asked (a place judged within its own radius)', () => {
+    expect(forecast(rows, here, { cents: 0, minutes: 0 }, { widenRadius: false }).evidence.level).not.toBe('rua');
+  });
+});

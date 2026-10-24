@@ -81,10 +81,23 @@ private fun farLabels(history: List<AfterDropoff>): Set<String> {
 }
 
 /** Finest level with enough past drop-offs: street (within radius), parish, CP4 area, locality, everything. */
-private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int, radiusKm: Double, far: Set<String>): Pool {
+private fun buildPool(history: List<AfterDropoff>, s: Situation, minSamples: Int, radiusKm: Double, far: Set<String>, widen: Boolean = true): Pool {
     val levels = mutableListOf<Triple<String, () -> List<AfterDropoff>, Int>>()
     if (s.lat != null && s.lng != null) {
-        levels += Triple("rua", { history.filter { it.lat != null && it.lng != null && Places.distanceKm(s.lat, s.lng, it.lat, it.lng) <= radiusKm } }, max(minSamples, MIN_STREET_SAMPLES))
+        val min = max(minSamples, MIN_STREET_SAMPLES)
+        val within = { r: Double -> history.filter { it.lat != null && it.lng != null && Places.distanceKm(s.lat, s.lng, it.lat, it.lng) <= r } }
+        levels += Triple(
+            "rua",
+            {
+                var found: List<AfterDropoff>? = null
+                for (r in if (widen) listOf(radiusKm, radiusKm * 2, radiusKm * 3) else listOf(radiusKm)) {
+                    val f = within(r)
+                    if (f.size >= min) { found = f; break }
+                }
+                found ?: within(radiusKm)
+            },
+            min,
+        )
     }
     if (!s.freguesia.isNullOrEmpty()) levels += Triple("freguesia", { history.filter { it.freguesia == s.freguesia } }, max(minSamples, MIN_PARISH_SAMPLES))
     else if (s.freguesias.size >= 2) {
@@ -170,7 +183,7 @@ object Advisor {
         val horizon = opts.horizonMin
         val random = Mulberry32(opts.seed)
         val far = farLabels(history)
-        var first = buildPool(history, start, opts.minSamples, opts.radiusKm, far)
+        var first = buildPool(history, start, opts.minSamples, opts.radiusKm, far, opts.widenRadius)
         if (first.level == "sem-dados") return Forecast(0, 0, 0, 0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, emptyList(), null, Evidence("sem-dados", 0, false))
         // Already waited: only the waits that last longer are possible, and the first wait is what is left of them.
         var spent = 0.0
@@ -186,7 +199,7 @@ object Advisor {
 
         val pools = HashMap<String, Pool>()
         fun poolFor(s: Situation) =
-            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.freguesias.joinToString(",")}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm, far) }
+            pools.getOrPut("${s.zone}|${s.zoneLabel}|${s.freguesia ?: ""}|${s.freguesias.joinToString(",")}|${s.minuteOfDay?.let { it / 60 } ?: s.band}") { buildPool(history, s, opts.minSamples, opts.radiusKm, far, opts.widenRadius) }
 
         val totals = ArrayList<Long>(opts.runs)
         val kms = ArrayList<Double>(opts.runs)
@@ -277,7 +290,7 @@ object Advisor {
         val arrival = later(offer.destination, minutes)
         // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
         val horizon = minutes + opts.horizonMin
-        var accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel, radiusKm = opts.acceptRadiusKm ?: opts.radiusKm, waitedMin = 0.0))
+        var accept = forecast(history, arrival, offer.earningsCents.toDouble(), minutes, upfrontKm, opts.copy(horizonMin = horizon, returnToLabel = current.zoneLabel, radiusKm = opts.acceptRadiusKm ?: opts.radiusKm, widenRadius = opts.acceptRadiusKm == null, waitedMin = 0.0))
         var decline = forecast(history, current, 0.0, 0.0, 0.0, opts.copy(horizonMin = horizon))
         var noZone = false
         var roundTrip = false

@@ -94,6 +94,11 @@ export type SimOptions = {
    * that, and what is left of it is what counts (when at least MIN_WAITED_POOL such waits exist). Used for staying put.
    */
   waitedMin?: number;
+  /**
+   * The street-level search starts at radiusKm and widens to 2x and 3x until it has enough drop-offs (default true): in a quiet
+   * area 1 km finds too few. Off for a place judged within its own radius (an airport terminal).
+   */
+  widenRadius?: boolean;
   /** Radius of the street-level search around a point, in km (default 1). */
   radiusKm?: number;
   /** Radius for the destination of an offer only (a known place such as one airport terminal is judged more tightly than a street). */
@@ -176,11 +181,23 @@ function farLabels(history: AfterDropoff[]): Set<string> {
  * `radiusKm` of the point (street), same parish, same postal-code area (CP4), same locality,
  * else everything.
  */
-function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, radiusKm: number, far: Set<string>): Pool {
+function buildPool(history: AfterDropoff[], s: Situation, minSamples: number, radiusKm: number, far: Set<string>, widen = true): Pool {
   const levels: [EvidenceLevel, () => AfterDropoff[], number][] = [];
   if (s.lat != null && s.lng != null) {
     const here = { lat: s.lat, lng: s.lng };
-    levels.push(['rua', () => history.filter((a) => a.lat != null && a.lng != null && distanceKm(here, { lat: a.lat, lng: a.lng }) <= radiusKm), Math.max(minSamples, MIN_STREET_SAMPLES)]);
+    const min = Math.max(minSamples, MIN_STREET_SAMPLES);
+    const within = (r: number) => history.filter((a) => a.lat != null && a.lng != null && distanceKm(here, { lat: a.lat, lng: a.lng }) <= r);
+    levels.push([
+      'rua',
+      () => {
+        for (const r of widen ? [radiusKm, radiusKm * 2, radiusKm * 3] : [radiusKm]) {
+          const found = within(r);
+          if (found.length >= min) return found;
+        }
+        return within(radiusKm);
+      },
+      min,
+    ]);
   }
   if (s.freguesia) levels.push(['freguesia', () => history.filter((a) => a.freguesia === s.freguesia), Math.max(minSamples, MIN_PARISH_SAMPLES)]);
   else if (s.freguesias && s.freguesias.length >= 2) {
@@ -271,7 +288,8 @@ export function forecast(
   const waited = opts.waitedMin ?? 0;
 
   const far = farLabels(history);
-  let first = buildPool(history, start, minSamples, radiusKm, far);
+  const widen = opts.widenRadius ?? true;
+  let first = buildPool(history, start, minSamples, radiusKm, far, widen);
   if (first.level === 'sem-dados') {
     return {
       runs: 0,
@@ -304,7 +322,7 @@ export function forecast(
   const pools = new Map<string, Pool>();
   const poolFor = (s: Situation) => {
     const k = `${s.zone}|${s.zoneLabel}|${s.freguesia ?? ""}|${(s.freguesias ?? []).join(',')}|${s.minuteOfDay == null ? s.band : Math.floor(s.minuteOfDay / 60)}`;
-    if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples, radiusKm, far));
+    if (!pools.has(k)) pools.set(k, buildPool(history, s, minSamples, radiusKm, far, widen));
     return pools.get(k)!;
   };
 
@@ -470,7 +488,7 @@ export function adviseOffer(history: AfterDropoff[], offer: Offer, current: Situ
   const arrival = later(offer.destination, minutes);
   // Same window for both: the offered trip plus an hour after arriving (default), or that long staying here.
   const horizonMin = minutes + (opts.horizonMin ?? 60);
-  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel, radiusKm: opts.acceptRadiusKm ?? opts.radiusKm, waitedMin: 0 });
+  let accept = forecast(history, arrival, { cents: offer.earningsCents, minutes, km: upfrontKm }, { ...opts, horizonMin, returnToLabel: current.zoneLabel, radiusKm: opts.acceptRadiusKm ?? opts.radiusKm, widenRadius: opts.acceptRadiusKm == null, waitedMin: 0 });
   let decline = forecast(history, current, { cents: 0, minutes: 0 }, { ...opts, horizonMin });
   let noZone = false;
   let roundTrip = false;

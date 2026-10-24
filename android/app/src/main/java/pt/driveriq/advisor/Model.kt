@@ -119,6 +119,8 @@ data class SimOptions(
     val waitFactor: Double = 1.0,
     /** Minutes already waited here for the next trip: the first wait can only be a longer one (see simulate.ts). */
     val waitedMin: Double = 0.0,
+    /** The street-level search widens from the radius to 2x and 3x until it has enough drop-offs (see simulate.ts). */
+    val widenRadius: Boolean = true,
     /** Radius of the street-level search around a point, in km. */
     val radiusKm: Double = 1.0,
     /** Radius for the destination of an offer only (as in simulate.ts). */
