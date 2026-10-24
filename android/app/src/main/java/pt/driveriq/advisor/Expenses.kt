@@ -39,7 +39,7 @@ data class ExpensePlan(
     val workDaysPerMonth: Int = 24,
     /** The four tyres, and how many km they last. */
     val tyresCents: Int = 90_000,
-    val tyreLifeKm: Int = 40_000,
+    val tyreLifeKm: Int = 80_000,
     /** Depreciation and cleaning, cents per km. */
     val depreciationCentsPerKm: Double = 5.0,
     val cleaningCentsPerKm: Double = 0.4,
@@ -48,7 +48,7 @@ data class ExpensePlan(
     val socialRate: Double = SOCIAL_RATE,
     val socialBase: Double = SOCIAL_BASE,
     /** IRS to set aside, in % of what is invoiced. */
-    val irsPct: Double = 10.0,
+    val irsPct: Double = 6.0,
     val other: List<OtherExpense> = emptyList(),
 ) {
     /** Tyres per km, in cents. */

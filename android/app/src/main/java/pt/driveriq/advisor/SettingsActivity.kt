@@ -500,7 +500,7 @@ class SettingsActivity : Activity() {
         val workDays = secExp.field("Dias que trabalhas por mês", "Serve para repartir o seguro e as outras despesas pelos dias de trabalho.", "dias", "24", true, exp.workDaysPerMonth.toString())
         secExp.heading("Pneus")
         val tyres = secExp.field("Preço dos 4 pneus", null, "€", "900", true, euros(exp.tyresCents))
-        val tyreLife = secExp.field("Duração dos pneus", "Quantos km fazem antes de os trocar. Num Tesla costumam durar 30 000 a 50 000 km.", "km", "40000", true, exp.tyreLifeKm.toString())
+        val tyreLife = secExp.field("Duração dos pneus", "Quantos km fazem antes de os trocar. Os teus fazem, no mínimo, 80 000 km.", "km", "80000", true, exp.tyreLifeKm.toString())
         secExp.heading("Desvalorização e limpeza")
         val deprec = secExp.field("Desvalorização do carro", "O que o carro perde de valor por cada km.", "c/km", "5", true, comma(exp.depreciationCentsPerKm))
         val cleaning = secExp.field("Limpeza e pequenas reparações", "Lavagens, consumíveis, arranjos pequenos.", "c/km", "0,4", true, comma(exp.cleaningCentsPerKm))
@@ -508,7 +508,7 @@ class SettingsActivity : Activity() {
         secExp.note("Segurança Social dos independentes: 21,4% sobre 70% do que faturas, ou seja cerca de 15% do faturado, paga por trimestre. No 1.º ano de atividade estás isento. IRS: no regime simplificado só parte do que faturas é tributada; o valor abaixo é uma estimativa do que pôr de lado. IVA: isento até 15 000 € de faturação por ano. Confirma tudo com o teu contabilista.")
         var socialOn = exp.socialSecurity
         secExp.toggle("Pôr de lado a Segurança Social", "Desconta 14,98% do faturado. Desliga durante o 1.º ano de atividade (isento).", socialOn) { socialOn = it }
-        val irs = secExp.field("Pôr de lado para o IRS", "Parte do faturado a reservar. Depende do regime e do teu contabilista: entre cerca de 3% e 12%. Por defeito 10%.", "%", "10", true, comma(exp.irsPct))
+        val irs = secExp.field("Pôr de lado para o IRS", "Parte do faturado a reservar. Depende do regime e do teu contabilista (no 1.º ano costuma ser pouco). Por defeito 6%.", "%", "6", true, comma(exp.irsPct))
         secExp.heading("Outras despesas")
         secExp.help("Despesas que não estão previstas: lavagens, telemóvel, inspeção, multas, o que for.")
         val others = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

@@ -13,19 +13,19 @@ class ExpensesTest {
     }
 
     @Test fun theTyresAreSharedOverTheKm() {
-        // 900 € for 40 000 km = 2,25 c/km; with 5 c depreciation and 0,4 c cleaning: 7,65 c/km. 300 km: 22,95 €
+        // 900 € for 80 000 km = 1,125 c/km; with 5 c depreciation and 0,4 c cleaning: 6,525 c/km. 300 km: 19,58 €
         val plan = ExpensePlan()
-        assertEquals(2.25, plan.tyreCentsPerKm, 1e-9)
-        assertEquals(7.65, plan.wearCentsPerKm, 1e-9)
-        assertEquals(2295, plan.dayCosts(300.0, 0).wearCents)
+        assertEquals(1.125, plan.tyreCentsPerKm, 1e-9)
+        assertEquals(6.525, plan.wearCentsPerKm, 1e-9)
+        assertEquals(1958, plan.dayCosts(300.0, 0).wearCents)
     }
 
     @Test fun theSocialSecurityIs214PercentOfSeventyPercentOfWhatIsInvoiced() {
-        // 21,4% × 70% = 14,98% of 150 € = 22,47 €; IRS 10% = 15 €
+        // 21,4% × 70% = 14,98% of 150 € = 22,47 €; IRS 6% = 9 €
         val c = ExpensePlan().dayCosts(0.0, 15_000)
         assertEquals(2247, c.socialCents)
-        assertEquals(1500, c.irsCents)
-        assertEquals(2247 + 1500, c.taxCents)
+        assertEquals(900, c.irsCents)
+        assertEquals(2247 + 900, c.taxCents)
         // the first year is exempt: nothing is set aside for the social security
         assertEquals(0, ExpensePlan(socialSecurity = false).dayCosts(0.0, 15_000).socialCents)
     }
