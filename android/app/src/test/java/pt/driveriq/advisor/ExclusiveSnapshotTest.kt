@@ -27,10 +27,18 @@ class ExclusiveSnapshotTest {
         return base.copy(verdict = Rules.apply(base, DriverRules(0, 0), 600, null, false, guard))
     }
 
-    private fun screen(level: String): View {
+    /** A weak day and a 30 € offer paying 0,38 €/km (79 km): never green, and the card says what is at stake. */
+    private fun weakDayView(): AdviceView {
+        val offer = ParsedOffer("uber", 3000, 5.0, 1.5, 70.0, 77.5, "Avenida da República 50, Lisboa", "Estação de Autocarros, Leiria")
+        val day = DayView(DayLevel.FRACO, "Dia fraco", "2 propostas/h (normal 6)", 1.7)
+        val base = AdviceView(offer, Advice("verde", fc(2400), fc(1500), false), Engine.Located(Zone("2400", "Leiria", "Leiria")), null, 15.0, 75.0, LocalTime.of(11, 15), day)
+        return base.copy(verdict = Rules.apply(base, DriverRules(43, 1280), 600, null, false))
+    }
+
+    private fun screen(level: String, weak: Boolean = false): View {
         val ctx = paparazzi.context
         val dp = ctx.resources.displayMetrics.density
-        val v = view()
+        val v = if (weak) weakDayView() else view()
         val card = AdviceCard(ctx, 0)
         val dot = level == "bola"
         return FrameLayout(ctx).apply {
@@ -49,4 +57,6 @@ class ExclusiveSnapshotTest {
     @Test fun bola() = paparazzi.snapshot(screen("bola"))
     @Test fun medio() = paparazzi.snapshot(screen("medio"))
     @Test fun grande() = paparazzi.snapshot(screen("grande"))
+    @Test fun diaFracoBarataMedio() = paparazzi.snapshot(screen("medio", weak = true))
+    @Test fun diaFracoBarataGrande() = paparazzi.snapshot(screen("grande", weak = true))
 }

@@ -51,14 +51,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val purpleBg = Color.parseColor("#2E2150")
         // The flow of recent offers has its own colours, apart from the verdict: wait = white, go = blue.
         val blue = Color.parseColor("#3B82F6")
-        val gold = Color.parseColor("#FBBF24")
+        val gold = Color.parseColor("#EC4899") // pink: the category alert, not confusable with the amber of the verdict
         val cyan = Color.parseColor("#F9FAFB")
     }
 
-    /** "⭐ ACEITA" in gold, when this Uber Exclusivo offer should be taken to keep the category. */
+    /** "⭐ ACEITA" in pink, when this Uber Exclusivo offer should be taken to keep the category. */
     private fun categoryPill(v: AdviceView, sp: Float): View? {
         if (v.verdict?.keepCategory != true) return null
-        return text("⭐ ACEITA · categoria", sp, Color.parseColor("#1F1500"), bold = true).apply {
+        return text("⭐ ACEITA · categoria", sp, Color.WHITE, bold = true).apply {
             setPadding(dp(10), dp(2), dp(10), dp(2))
             background = rounded(C.gold, 999)
         }
@@ -205,12 +205,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         val title = if (better != null) "Melhor na ${better.replaceFirstChar { it.uppercase() }}" else if (o.platform in OfferReaderService.PLATFORMS.values) platformName else "Proposta"
         val homeNote = vd?.notes?.firstOrNull { it.text.startsWith("Regresso a casa") || it.text.startsWith("Afasta-te de casa") }
         val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
+        val weakCheap = vd?.notes?.any { it.text.startsWith("Paga pouco") } == true
         val (remark, remarkColor) = when {
             v.verdict?.keepCategory == true -> "⭐ Aceita: Exclusivo, para manter a categoria" to C.gold
             a.stuckRisk -> "⚠ Sem retorno" to C.red
             a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${a.accept.evidence.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
+            weakCheap -> "⚠ Paga pouco e dia fraco: pesa bem" to C.amber
             belowMin -> "Abaixo do mínimo" to C.red
             v.flow?.hint == "esperar" -> FlowMeter.remark(v.flow)!! to C.cyan
             v.flow?.hint == "avancar" -> FlowMeter.remark(v.flow)!! to C.blue
@@ -331,11 +333,14 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         // The one remark for the bottom strip, most important first.
         val homeNote = vd?.notes?.firstOrNull { it.text.startsWith("Regresso a casa") || it.text.startsWith("Afasta-te de casa") }
         val belowMin = vd?.notes?.any { it.text.startsWith("Abaixo do teu mínimo") } == true
+        val weakCheap = vd?.notes?.any { it.text.startsWith("Paga pouco") } == true
         val (remark, remarkColor) = when {
+            v.verdict?.keepCategory == true -> "⭐ Aceita: Exclusivo, para manter a categoria" to C.gold
             a.stuckRisk -> "⚠ Sem retorno" to C.red
             a.roundTrip -> "Ida e volta (sem histórico)" to C.amber
             a.fewData -> "Pouco histórico (${ev.samples})" to C.amber
             homeNote != null -> (if (homeNote.warn) "Afasta de casa" else "Regresso a casa") to (if (homeNote.warn) C.amber else C.green)
+            weakCheap -> "⚠ Paga pouco e dia fraco: pesa bem" to C.amber
             belowMin -> "Abaixo do mínimo" to C.red
             v.day?.level == DayLevel.FRACO -> "Dia fraco" to C.amber
             v.day?.level == DayLevel.FORTE -> "Dia forte" to C.green
@@ -570,8 +575,8 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
             addView(glowDot(dots[0].second, 64))
             // The flow of offers as a second, smaller dot at the corner of the verdict dot.
             if (hint != null) addView(flowBadge(hint, 40), android.widget.FrameLayout.LayoutParams(dp(40), dp(40), Gravity.BOTTOM or Gravity.END))
-            // The category alert: a gold star at the top corner of the dot.
-            if (v.verdict?.keepCategory == true) addView(text("⭐", 18f, Color.parseColor("#1F1500"), bold = true).apply { gravity = Gravity.CENTER; background = rounded(C.gold, 999, Color.WHITE, 2) }, android.widget.FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END))
+            // The category alert: a pink star at the top corner of the dot.
+            if (v.verdict?.keepCategory == true) addView(text("⭐", 18f, Color.WHITE, bold = true).apply { gravity = Gravity.CENTER; background = rounded(C.gold, 999, Color.WHITE, 2) }, android.widget.FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END))
             setOnClickListener { onTap() }
         }
         return LinearLayout(context).apply {

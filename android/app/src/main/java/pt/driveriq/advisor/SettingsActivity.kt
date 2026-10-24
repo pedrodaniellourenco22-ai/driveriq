@@ -100,7 +100,6 @@ class SettingsActivity : Activity() {
         col.addView(text("Estado", 18f, Color.WHITE))
         status = text("")
         col.addView(status)
-        col.addView(button("📖 Cábula: como a app funciona") { startActivity(Intent(this, HelpActivity::class.java)) })
         col.addView(button("Recarregar o modelo") { bg.execute { Engine.reload(this); runOnUiThread { refresh() } } })
 
         val secCard = section("Cartão e sons", "Tamanho do cartão, posição da bola, vibração e som")
@@ -110,6 +109,8 @@ class SettingsActivity : Activity() {
         val secAddr = section("Moradas", "Procura de moradas na internet")
         val secPerm = section("Permissões e leitura", "Acessibilidade, localização, bateria, captura de ecrãs")
         val secTools = section("Ferramentas", "Onde rende mais agora, testar uma proposta, notas")
+        val secHelp = section("Ajuda", "Cábula: como a app funciona")
+        secHelp.addView(button("📖 Abrir a cábula") { startActivity(Intent(this, HelpActivity::class.java)) })
 
         col = secCard
         col.addView(text("Escolhe quanto queres ver sobre a proposta. Toca no cartão para passares de um nível ao seguinte.", 13f, Color.parseColor("#9CA3AF")))
