@@ -40,4 +40,32 @@ class IdleAdvisorTest {
         assertNull(IdleAdvisor.suggest(history, at("Lenta", 38.700).copy(lat = null), 13.0, 6.0, 2.0))
         assertNull(IdleAdvisor.suggest(emptyList(), at("Lenta", 38.700), 13.0, 6.0, 2.0))
     }
+
+    // --- when the parked driver is told, and told again
+    private val min = 60_000L
+    private fun due(now: Long, idle: Int?, onScreen: Boolean = false, goneAt: Long = 0, tripAt: Long = 0, shownAt: Long = 0) = IdleGate.due(now, idle, onScreen, goneAt, tripAt, shownAt)
+
+    @Test fun speaksAfterFiveMinutesParkedAndNotBefore() {
+        org.junit.Assert.assertTrue(due(10 * min, 5))
+        org.junit.Assert.assertFalse(due(10 * min, 4))
+        org.junit.Assert.assertFalse(due(10 * min, null))
+    }
+
+    @Test fun staysQuietWhileAnOfferIsOnScreenOrJustLeft() {
+        org.junit.Assert.assertFalse(due(10 * min, 8, onScreen = true))
+        org.junit.Assert.assertFalse(due(10 * min, 8, goneAt = 10 * min - 10_000))
+        org.junit.Assert.assertTrue(due(10 * min, 8, goneAt = 10 * min - 25_000))
+    }
+
+    @Test fun staysQuietRightAfterATrip() {
+        org.junit.Assert.assertFalse(due(10 * min, 8, tripAt = 9 * min))
+        org.junit.Assert.assertTrue(due(10 * min, 8, tripAt = 6 * min))
+    }
+
+    @Test fun comesBackEveryFiveMinutesWhileStillParkedEvenAfterADeclinedOffer() {
+        val shown = 20 * min
+        org.junit.Assert.assertFalse(due(24 * min, 9, shownAt = shown))
+        // an offer came and was declined at 22 min: nothing resets, the notice is due again at 25 min
+        org.junit.Assert.assertTrue(due(25 * min + 5_000, 10, goneAt = 22 * min, shownAt = shown))
+    }
 }

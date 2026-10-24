@@ -19,19 +19,28 @@ import java.util.Locale
 object IdleWatcher {
     private const val CHANNEL = "move"
     private const val NOTIFICATION_ID = 21
-    private const val TRIP_QUIET_MS = 3 * 60_000L
+
+    /** What was shown: the suggestion, where the driver is and how long he has been parked. */
+    data class Shown(val s: MoveSuggestion, val lat: Double, val lng: Double, val herePlace: String?, val idleMin: Int)
 
     @Volatile private var lastFix: Location? = null
+    /** Where the driver last moved to: a fix within [PARKED_M] of it is GPS drift, not a move. */
+    @Volatile private var anchor: Location? = null
     @Volatile private var lastMoveAt = 0L
     @Volatile private var tripSeenAt = 0L
-    private var lastParish: String? = null
-    private var lastSuggestedAt = 0L
+    @Volatile private var offerGoneAt = 0L
+    @Volatile private var lastShownAt = 0L
+    private const val PARKED_M = 40f
 
-    /** A GPS fix: the car moved at least 20 m since the last one. */
+    /** A GPS fix (one comes every 20 m of movement). Drifting around the same spot does not count as moving. */
     fun onFix(loc: Location) {
         if (loc.hasAccuracy() && loc.accuracy > 50) return
         lastFix = loc
-        lastMoveAt = System.currentTimeMillis()
+        val a = anchor
+        if (a == null || a.distanceTo(loc) >= PARKED_M) {
+            anchor = loc
+            lastMoveAt = System.currentTimeMillis()
+        }
     }
 
     /** The driver app shows a trip under way (to the passenger or with one aboard). */
@@ -39,33 +48,38 @@ object IdleWatcher {
         tripSeenAt = System.currentTimeMillis()
     }
 
+    /** An offer left the screen (taken, declined or expired). */
+    fun offerGone() {
+        offerGoneAt = System.currentTimeMillis()
+    }
+
     /** Minutes without moving, or null when there is no fix yet. */
     fun idleMinutes(now: Long = System.currentTimeMillis()): Int? = lastFix?.let { ((now - lastMoveAt) / 60_000L).toInt() }
 
-    /** Called every 30 s from a worker thread: [offerOnScreen] is true while an offer shows. */
-    fun tick(context: Context, offerOnScreen: Boolean) {
+    /**
+     * Called every 30 s from a worker thread: [offerOnScreen] is true while an offer shows. When it is time and another parish is worth
+     * driving to, posts the notification and returns what to show over the apps; else null.
+     */
+    fun tick(context: Context, offerOnScreen: Boolean): Shown? {
         val now = System.currentTimeMillis()
-        val fix = lastFix ?: return
+        val fix = lastFix ?: return null
         val prefs = Prefs(context)
-        if (offerOnScreen || !prefs.idleAdvice) return
-        if ((idleMinutes(now) ?: 0) < IdleAdvisor.IDLE_MIN || now - tripSeenAt < TRIP_QUIET_MS) return
-        if (now - lastSuggestedAt < 5 * 60_000L) return
-        val m = Engine.model(context) ?: return
-        val here = Engine.placeAt(context, fix.latitude, fix.longitude) ?: return
+        if (!prefs.idleAdvice || !IdleGate.due(now, idleMinutes(now), offerOnScreen, offerGoneAt, tripSeenAt, lastShownAt)) return null
+        val m = Engine.model(context) ?: return null
+        val here = Engine.placeAt(context, fix.latitude, fix.longitude) ?: return null
         val cost = prefs.costPerKmCents.takeIf { it >= 0 } ?: m.defaultCostPerKmCents
         val clock = java.time.ZonedDateTime.now(Zones.LISBON)
         val day = DayMeter.today(context, prefs.dayMode, clock)
-        val s = IdleAdvisor.suggest(m.after, Engine.situation(here, clock), cost, m.emptyKmPerTrip, m.normalMinPerKm(Zones.timeBand(clock.hour)), day.waitFactor) ?: return
-        // The same place is not suggested again within the cooldown.
-        if (s.parish == lastParish && now - lastSuggestedAt < IdleAdvisor.COOLDOWN_MIN * 60_000L) return
-        lastParish = s.parish
-        lastSuggestedAt = now
-        notify(context, s, idleMinutes(now) ?: 0, fix.latitude, fix.longitude, here.freguesia)
+        val s = IdleAdvisor.suggest(m.after, Engine.situation(here, clock), cost, m.emptyKmPerTrip, m.normalMinPerKm(Zones.timeBand(clock.hour)), day.waitFactor) ?: return null
+        lastShownAt = now
+        val shown = Shown(s, fix.latitude, fix.longitude, here.freguesia, idleMinutes(now) ?: 0)
+        notify(context, shown)
         runCatching {
             File(context.filesDir, "moves.jsonl").appendText(
-                JSONObject().put("at", now).put("from", here.freguesia).put("to", s.parish).put("gain", s.gainCents).put("min", s.minutes).toString() + "\n",
+                JSONObject().put("at", now).put("from", here.freguesia).put("to", s.parish).put("gain", s.gainCents).put("min", s.minutes).put("idle", shown.idleMin).toString() + "\n",
             )
         }
+        return shown
     }
 
     fun text(s: MoveSuggestion, idleMin: Int): String =
@@ -74,9 +88,14 @@ object IdleWatcher {
             DayPlan.shortParish(s.parish), Engine.eur(s.gainCents), s.km, s.minutes, idleMin, Math.round(s.pThere10 * 100), Math.round(s.pHere10 * 100),
         )
 
-    private fun notify(context: Context, s: MoveSuggestion, idleMin: Int, lat: Double, lng: Double, herePlace: String?) {
+    private fun notify(context: Context, shown: Shown) {
+        val s = shown.s
+        val idleMin = shown.idleMin
+        val lat = shown.lat
+        val lng = shown.lng
+        val herePlace = shown.herePlace
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Zona melhor para esperar", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Zona melhor para esperar", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(context, CHANNEL)
             .setContentTitle("Zona melhor: ${DayPlan.shortParish(s.parish)}, ${s.zoneLabel}")
@@ -90,6 +109,7 @@ object IdleWatcher {
             .setSmallIcon(android.R.drawable.ic_menu_directions)
             .setContentIntent(open)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
             .setTimeoutAfter(10 * 60_000L)
             .build()
         runCatching { nm.notify(NOTIFICATION_ID, n) }

@@ -26,6 +26,21 @@ data class MoveSuggestion(
  * drive takes time (the hour shrinks by it) and km (at the cost per km). Only a clear gain is suggested: the simulation has noise of
  * a few tens of cents, so a small difference means nothing.
  */
+/**
+ * When the parked driver is told again: still parked after [IdleAdvisor.IDLE_MIN] minutes, no offer on screen (nor in the last
+ * [OFFER_GRACE_MS]), no trip under way, and [REMIND_MIN] minutes since the last notice. An offer that is declined does not reset
+ * anything: the driver is still where he was, so the notice comes back by itself.
+ */
+object IdleGate {
+    const val REMIND_MIN = 5
+    const val OFFER_GRACE_MS = 20_000L
+    const val TRIP_QUIET_MS = 3 * 60_000L
+
+    fun due(now: Long, idleMin: Int?, offerOnScreen: Boolean, offerGoneAt: Long, tripSeenAt: Long, lastShownAt: Long): Boolean =
+        idleMin != null && idleMin >= IdleAdvisor.IDLE_MIN && !offerOnScreen &&
+            now - offerGoneAt >= OFFER_GRACE_MS && now - tripSeenAt >= TRIP_QUIET_MS && now - lastShownAt >= REMIND_MIN * 60_000L
+}
+
 object IdleAdvisor {
     /** Minutes parked before a suggestion is considered. */
     const val IDLE_MIN = 5
@@ -35,8 +50,6 @@ object IdleAdvisor {
     /** And at least this share of what staying is worth. */
     const val MIN_GAIN_SHARE = 0.15
     const val MIN_PARISH_ROWS = 15
-    /** The same suggestion is not repeated within this many minutes. */
-    const val COOLDOWN_MIN = 20
     const val RUNS = 600
     /** Closer than this is "the same place". */
     const val MIN_KM = 0.8

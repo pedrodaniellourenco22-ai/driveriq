@@ -22,6 +22,7 @@ class OfferReaderService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var worker: Handler
     private lateinit var card: AdviceCard
+    private lateinit var moveCard: MoveCard
 
     /** An offer that is on screen now, for one platform. */
     private class Live(val signature: String, val seenAt: Long, @Volatile var band: FreeBand?, @Volatile var view: AdviceView? = null, @Volatile var shownAt: Long = 0L)
@@ -42,12 +43,21 @@ class OfferReaderService : AccessibilityService() {
         instance = this
         worker = Handler(HandlerThread("driveriq-advisor").apply { start() }.looper)
         card = AdviceCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        moveCard = MoveCard(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         // Load the model early and run one throw-away advice, so the first real offer does not pay for the start-up.
         worker.post { Engine.model(this); Engine.warmUp(this) }
         // Parked and waiting: every 30 s, is another parish worth driving to?
         worker.postDelayed(object : Runnable {
             override fun run() {
-                runCatching { IdleWatcher.tick(this@OfferReaderService, live.isNotEmpty()) }
+                runCatching {
+                    IdleWatcher.tick(this@OfferReaderService, live.isNotEmpty())?.let { sh ->
+                        val outlines = Engine.model(this@OfferReaderService)?.outlines.orEmpty()
+                        // Only while no offer is on screen (checked again on the main thread, where offers are handled).
+                        main.post { if (live.isEmpty()) moveCard.show(sh.s, sh.lat, sh.lng, sh.herePlace, outlines, sh.idleMin) }
+                        val prefs = Prefs(this@OfferReaderService)
+                        Feedback.signal(this@OfferReaderService, "mover", prefs.vibrate, prefs.sound)
+                    }
+                }
                 worker.postDelayed(this, 30_000L)
             }
         }, 30_000L)
@@ -130,6 +140,8 @@ class OfferReaderService : AccessibilityService() {
         if (current != null && current.signature == parsed.signature) return
         // A new offer while the last one of this platform has no outcome: the last one is gone, so it was not taken.
         resolve(platform, "recusada")
+        // An offer is on screen: the "zona melhor" card goes at once, before the offer card is drawn.
+        moveCard.hide()
         val entry = Live(parsed.signature, seenAt, probeBand(platform, probe))
         live[platform] = entry
         // Every distinct offer counts for reading the day, even when the card is off.
@@ -167,6 +179,7 @@ class OfferReaderService : AccessibilityService() {
     /** An offer left the screen: forget it and redraw the card for what is still there (or remove the card). */
     private fun dropOffer(platform: String) {
         live.remove(platform)
+        if (live.isEmpty()) IdleWatcher.offerGone()
         render(null)
     }
 
@@ -176,6 +189,8 @@ class OfferReaderService : AccessibilityService() {
         goneRunnable.clear()
         live.clear()
         card.dismiss()
+        moveCard.hide()
+        IdleWatcher.offerGone()
     }
 
     /**

@@ -45,4 +45,20 @@ class MoveNoticeSnapshotTest {
         }
         paparazzi.snapshot(root)
     }
+
+    /** The card over the driver app while parked and without an offer (it disappears the moment one appears). */
+    @Test fun overlay() {
+        val path = System.getenv("DRIVERIQ_MODEL")
+        assumeTrue(path != null && File(path).exists())
+        val outlines = AdvisorModel.parse(File(path!!).readText()).outlines
+        val ctx = paparazzi.context
+        val dp = ctx.resources.displayMetrics.density
+        val s = MoveSuggestion("Carnide", "Lisboa", 38.7545, -9.1890, 260, 1.6, 3, 774, 1034, 0.30, 0.55)
+        val root = FrameLayout(ctx).apply {
+            setBackgroundColor(Color.parseColor("#20242B"))
+            addView(TextView(ctx).apply { text = "(ecrã da Uber, sem propostas — simulação)"; setTextColor(Color.parseColor("#6B7280")); gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; setPadding(0, 0, 0, (80 * dp).toInt()) }, FrameLayout.LayoutParams(-1, -1))
+            addView(MoveCard(ctx, 0).build(s, 38.7480, -9.2000, "Benfica", outlines, 6) {}, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins((12 * dp).toInt(), (110 * dp).toInt(), (12 * dp).toInt(), 0) })
+        }
+        paparazzi.snapshot(root)
+    }
 }

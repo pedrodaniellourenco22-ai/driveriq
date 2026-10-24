@@ -33,6 +33,8 @@ object Feedback {
         "amarelo" -> listOf(Tone(880.0, 160, 0.55), Tone(0.0, 80, 0.0), Tone(880.0, 160, 0.55))
         // E5 → C5, twice: a soft alarm
         "vermelho" -> listOf(Tone(659.3, 220, 0.6), Tone(523.3, 260, 0.6), Tone(0.0, 120, 0.0), Tone(659.3, 220, 0.6), Tone(523.3, 260, 0.6))
+        // D5 → A5, slow and soft: nothing like a verdict
+        "mover" -> listOf(Tone(587.3, 200, 0.45), Tone(0.0, 60, 0.0), Tone(880.0, 320, 0.45))
         else -> emptyList()
     }
 
@@ -70,6 +72,7 @@ object Feedback {
         "verde" -> longArrayOf(0, 120)
         "amarelo" -> longArrayOf(0, 120, 120, 120)
         "vermelho" -> longArrayOf(0, 600)
+        "mover" -> longArrayOf(0, 60, 90, 60, 90, 60)
         else -> longArrayOf()
     }
 
