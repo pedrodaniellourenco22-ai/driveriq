@@ -6,11 +6,59 @@
 //   npx tsx --require dotenv/config scripts/export-advisor-model.ts --email you@example.com \
 //     --out ../data/advisor-model.json
 
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { prisma } from '@/lib/prisma';
 import { costPerKmCents, loadHistory } from '@/server/advisor/advisor-service';
 import { CP4_RANGES, NAME_ALIASES, OVERRIDES } from '@/domain/advisor/concelhos';
 import { DEFAULT_LUNCH } from '@/domain/advisor/history';
+
+/** Douglas–Peucker simplification of a ring of [lng, lat] points (tolerance in degrees). */
+function simplify(ring: number[][], tol: number): number[][] {
+  if (ring.length < 4) return ring;
+  const dist = (p: number[], a: number[], b: number[]) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = dx * dx + dy * dy;
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len));
+    return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+  };
+  const keep = new Array(ring.length).fill(false);
+  keep[0] = keep[ring.length - 1] = true;
+  const stack: [number, number][] = [[0, ring.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop()!;
+    let far = -1;
+    let max = tol;
+    for (let k = i + 1; k < j; k++) {
+      const d = dist(ring[k], ring[i], ring[j]);
+      if (d > max) {
+        max = d;
+        far = k;
+      }
+    }
+    if (far >= 0) {
+      keep[far] = true;
+      stack.push([i, far], [far, j]);
+    }
+  }
+  return ring.filter((_, k) => keep[k]);
+}
+
+/**
+ * Parish outlines for the plan map (public boundaries saved by tools/collect/geo-parishes.mjs),
+ * simplified to ~150 m: [{ name, concelho, rings: [[lat, lng, lat, lng, …]] }].
+ */
+function outlines(file: string) {
+  if (!existsSync(file)) return [];
+  const data: Record<string, { nome: string; polygons: number[][][][] }[]> = JSON.parse(readFileSync(file, 'utf8'));
+  return Object.entries(data).flatMap(([concelho, list]) =>
+    list.map((f) => ({
+      name: f.nome,
+      concelho,
+      rings: f.polygons.map((poly) => simplify(poly[0], 0.0015).flatMap(([lng, lat]) => [Math.round(lat * 1e4) / 1e4, Math.round(lng * 1e4) / 1e4])),
+    })),
+  );
+}
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -59,6 +107,7 @@ async function main() {
       a.nextHour?.trips ?? null,
     ]),
     // Postal codes seen in the trips: cp7, lat, lng, parish, concelho (to place offers on the phone).
+    outlines: outlines(arg('outlines') ?? '../data/freguesias.json'),
     places: (await prisma.postalPlace.findMany({ orderBy: { cp7: 'asc' } })).map((p) => [p.cp7, p.lat, p.lng, p.freguesia, p.concelho]),
   };
   writeFileSync(out, JSON.stringify(model));

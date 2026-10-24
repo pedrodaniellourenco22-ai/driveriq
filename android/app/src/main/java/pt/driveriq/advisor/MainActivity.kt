@@ -87,7 +87,19 @@ class MainActivity : Activity() {
             prefs.planTime = planTime.text.toString().trim()
             DayPlan.schedule(this)
         })
-        bg.execute { DayPlan.today(this)?.let { p -> runOnUiThread { planBox.text = p.heading() + "\n" + p.text() } } }
+        val planMap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(planMap)
+        bg.execute {
+            val plan = DayPlan.today(this)
+            val outlines = Engine.model(this)?.outlines.orEmpty()
+            runOnUiThread {
+                if (plan != null) {
+                    planBox.text = plan.heading() + "\n" + plan.text()
+                    planMap.removeAllViews()
+                    planMap.addView(PlanMap.MapView(this, plan, outlines))
+                }
+            }
+        }
         DayPlan.schedule(this)
 
         status = text("")

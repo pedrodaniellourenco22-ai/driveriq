@@ -121,6 +121,8 @@ class AdvisorModel(
     val emptyKmPerTrip: Double,
     /** Postal codes seen in the trips, with centroid and parish (street-level places). */
     val places: PlaceIndex = PlaceIndex(emptyList()),
+    /** Parish outlines for the plan map. */
+    val outlines: List<Outline> = emptyList(),
 ) {
     companion object {
         fun parse(text: String): AdvisorModel {
@@ -148,6 +150,13 @@ class AdvisorModel(
                         }
                     } ?: emptyList(),
                 ),
+                outlines = o.optJSONArray("outlines")?.let { a ->
+                    (0 until a.length()).map { i ->
+                        val x = a.getJSONObject(i)
+                        val rings = x.getJSONArray("rings")
+                        Outline(x.optString("name"), x.optString("concelho"), (0 until rings.length()).map { k -> rings.getJSONArray(k).let { r -> DoubleArray(r.length()) { j -> r.getDouble(j) } } })
+                    }
+                } ?: emptyList(),
             )
         }
 

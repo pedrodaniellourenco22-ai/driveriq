@@ -41,6 +41,9 @@ object DayPlan {
         val grossPerHourCents: Long = 0,
         /** Past hours the figures come from (0 = simulated). */
         val cases: Int = 0,
+        /** Where to be (centre of the parish, else of the locality), for the map. */
+        val lat: Double? = null,
+        val lng: Double? = null,
     )
 
     data class Plan(val title: String, val blocks: List<Block>, val goalCents: Int = 0) {
@@ -152,7 +155,9 @@ object DayPlan {
             val zone = picks[i].zone
             val parish = bestParish(after, at(from), zone, opts, date.dayOfWeek.value % 7, from / 60, costPerKmCents, emptyKmPerTrip)
             val stretch = picks.subList(i, j + 1)
-            blocks += Block(from, to, zone, parish?.let { shortParish(it) }, stretch.map { it.net }.average().roundToLong(), null, grossPerHourCents = stretch.map { it.gross }.average().roundToLong(), cases = stretch.sumOf { it.cases })
+            val spot = after.filter { it.zoneLabel == zone && it.lat != null && it.lng != null && (parish == null || it.freguesia == parish) }
+                .takeIf { it.isNotEmpty() }?.let { xs -> xs.map { it.lat!! }.average() to xs.map { it.lng!! }.average() } ?: centre[zone]
+            blocks += Block(from, to, zone, parish?.let { shortParish(it) }, stretch.map { it.net }.average().roundToLong(), null, grossPerHourCents = stretch.map { it.gross }.average().roundToLong(), cases = stretch.sumOf { it.cases }, lat = spot?.first, lng = spot?.second)
             i = j + 1
         }
 
@@ -235,7 +240,10 @@ object DayPlan {
         val n = Notification.Builder(context, CHANNEL)
             .setContentTitle(plan.heading())
             .setContentText(plan.text().lineSequence().first())
-            .setStyle(Notification.BigTextStyle().bigText(plan.text()))
+            .setStyle(
+                Engine.model(context)?.outlines?.let { o -> Notification.BigPictureStyle().bigPicture(PlanMap.bitmap(plan, o, context.resources.displayMetrics.density)).setSummaryText(plan.text().lineSequence().first()) }
+                    ?: Notification.BigTextStyle().bigText(plan.text()),
+            )
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentIntent(open)
             .setAutoCancel(true)
