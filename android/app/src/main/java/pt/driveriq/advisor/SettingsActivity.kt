@@ -636,18 +636,28 @@ class SettingsActivity : Activity() {
         refresh()
     }
 
-    /** The card as the driver sees it (0 = dot, 1 = summary, 2 = complete); a tap goes one step further. */
-    private fun showPreview(v: AdviceView, step: Int) {
+    /**
+     * The card as the driver sees it over the Uber/Bolt, at the level [step] (0 = dot, 1 = medium, 2 = large, 3 = complete). The four
+     * levels are buttons above it, so the dot (the smallest) can be seen before any real trip; a tap on the card goes one level further.
+     */
+    internal fun showPreview(v: AdviceView, step: Int) {
         preview.removeAllViews()
+        preview.segmented(listOf("0" to "Bola", "1" to "Médio", "2" to "Grande", "3" to "Completo"), step.toString()) { showPreview(v, it.toInt()) }
         val card = AdviceCard(this, 0)
-        preview.addView(
-            when (step) {
-                0 -> card.buildDot(v) { showPreview(v, 1) }
-                1 -> card.buildCompact(v) { showPreview(v, 2) }
-                2 -> card.build(v, false) { showPreview(v, 3) }
-                else -> card.build(v, true) { preview.removeAllViews() }
-            },
-        )
+        val shown = when (step) {
+            0 -> card.buildDot(v) { showPreview(v, 1) }
+            1 -> card.buildCompact(v) { showPreview(v, 2) }
+            2 -> card.build(v, false) { showPreview(v, 3) }
+            else -> card.build(v, true) { showPreview(v, 0) }
+        }
+        val side = when (prefs.dotPosition) {
+            "esquerda" -> Gravity.START
+            "direita" -> Gravity.END
+            else -> Gravity.CENTER_HORIZONTAL
+        }
+        // The dot is small: it sits where the driver chose; the others take the whole width.
+        preview.addView(shown, LinearLayout.LayoutParams(if (step == 0) -2 else -1, -2).apply { topMargin = dp(12); gravity = side })
+        preview.addView(text(if (step == 0) "A bola mostra só a cor do conselho e fica " + (when (prefs.dotPosition) { "esquerda" -> "à esquerda"; "direita" -> "à direita"; else -> "ao centro" }) + ". Toca nela para veres o nível seguinte." else "Toca no cartão para passares ao nível seguinte.", 12f, cMuted), lp(top = 8))
     }
 
     /** One line of the state: a coloured dot (✅ green, ⚠️ amber, ❌ red) and its words. */

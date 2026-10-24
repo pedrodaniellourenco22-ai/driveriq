@@ -39,6 +39,33 @@ class SettingsSnapshotTest {
         return view
     }
 
+    private fun sample() = AdviceView(
+        offer = ParsedOffer("uber", 1250, 5.0, 1.5, 20.0, 8.0, null, "Rua A 1, Sintra"),
+        advice = Advice("verde", Forecast(0, 0, 0, 0, 0.0, 1600, 0.4, 0.7, 0.1, 10.0, emptyList(), null, Evidence("rua", 20)), Forecast(0, 0, 0, 0, 0.0, 1000, 0.4, 0.7, 0.1, 10.0, emptyList(), null, Evidence("rua", 20)), false),
+        destination = null, current = null, costPerKmCents = 15.0, offerMin = 25.0, arrival = java.time.LocalTime.of(10, 0),
+    )
+
+    /** The test simulation of the tools group at a card level: the four buttons and the card. */
+    private fun preview(step: Int): View {
+        val activity = SettingsActivity()
+        ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", Context::class.java).apply { isAccessible = true }.invoke(activity, paparazzi.context)
+        android.view.ContextThemeWrapper::class.java.getDeclaredField("mTheme").apply { isAccessible = true }.set(activity, paparazzi.context.theme)
+        activity.openOnly = "Ferramentas"
+        val root = activity.buildContent()
+        activity.showPreview(sample(), step)
+        for (i in 0 until root.childCount) if (i != 9) root.getChildAt(i).visibility = View.GONE
+        val body = (root.getChildAt(9) as android.widget.LinearLayout).getChildAt(1) as android.widget.LinearLayout
+        val keep = body.childCount - 3 // the preview box is third from the end
+        for (i in 0 until body.childCount) if (i != keep) body.getChildAt(i).visibility = View.GONE
+        return FrameLayout(paparazzi.context).apply {
+            setBackgroundColor(Color.parseColor("#0B0F17"))
+            addView(root)
+        }
+    }
+
+    @Test fun previewDot() = paparazzi.snapshot(preview(0))
+    @Test fun previewMedium() = paparazzi.snapshot(preview(1))
+
     @Test fun closed() = paparazzi.snapshot(screen(false))
 
     @Test fun open() = paparazzi.snapshot(screen(true))
