@@ -351,9 +351,8 @@ object Engine {
         val home = homeCache?.takeIf { it.first == address }?.second ?: locateHome(context, address).also { homeCache = address to it }
         val from = if (!prefs.homeReturn) null else Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeFrom.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
         val deadline = Regex("""^(\d{1,2})[:h](\d{2})$""").find(prefs.homeDeadline.trim())?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
-        val driven = Workday.current(context)?.takeIf { it.endedAt == null }?.let { it.hours * 60 }
         val minPerKm = model(context)?.normalMinPerKm(Zones.timeBand(java.time.LocalTime.now(Zones.LISBON).hour)) ?: 2.0
-        return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.goalCents(), deadline, driven, minPerKm)
+        return DriverRules(prefs.minPerKmCents, prefs.minPerHourCents, home, from, prefs.goalCents(), deadline, minPerKm)
     }
 
     /** Without a pickup time on screen (Uber sometimes leaves it blank): about 2 min per km, at least 3 min; 5 min without a distance. */

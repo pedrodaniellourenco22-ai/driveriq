@@ -13,9 +13,8 @@ data class DriverRules(
     val homeFromMinute: Int? = null,
     /** Earnings goal for the day; 0 = off. */
     val dailyGoalCents: Int = 0,
-    /** Minute of the day to be home by (null = off), minutes driven so far today (null = no day started) and usual minutes per km. */
+    /** Minute of the day to be home by (null = off) and the usual minutes per km. */
     val homeDeadlineMinute: Int? = null,
-    val drivenMin: Double? = null,
     val minPerKm: Double = 2.0,
 )
 
@@ -49,9 +48,6 @@ object Rules {
     /** Road distance from a straight line (Lisbon streets and bridges). */
     const val ROAD_FACTOR = 1.3
     private const val MARGIN_CENTS = 200
-
-    /** The legal limit of driving in a day: 10 hours. */
-    const val LEGAL_LIMIT_MIN = 600.0
 
     private fun hhmm(minutes: Double) = String.format("%02d:%02d", (minutes.toInt() / 60) % 24, minutes.toInt() % 60)
 
@@ -130,7 +126,7 @@ object Rules {
             }
         }
 
-        // Time limits: be home by the set time (the way home from the destination by road at the usual pace) and the legal 10 hours of driving.
+        // Time limit: be home by the set time (the way home from the destination by road at the usual pace).
         if (rules.homeDeadlineMinute != null && home?.lat != null && home.lng != null) {
             val arrival = minuteOfDay + v.offerMin
             val backKm = if (dest?.lat != null && dest.lng != null) Places.distanceKm(dest.lat, dest.lng, home.lat, home.lng) * ROAD_FACTOR
@@ -139,15 +135,6 @@ object Rules {
             if (homeAt > rules.homeDeadlineMinute) {
                 light = lower(light)
                 notes += Note("Chegas a casa só às ${hhmm(homeAt)} (queres estar às ${hhmm(rules.homeDeadlineMinute.toDouble())})", true)
-            }
-        }
-        rules.drivenMin?.let { driven ->
-            val after = driven + v.offerMin
-            if (after > LEGAL_LIMIT_MIN) {
-                light = lower(light)
-                notes += Note("Passas das 10 h de condução (${(after / 60).toInt()} h ${(after % 60).toInt()} min)", true)
-            } else if (after > LEGAL_LIMIT_MIN - 45) {
-                notes += Note("Perto das 10 h de condução: ficam ${(LEGAL_LIMIT_MIN - after).toInt()} min", true)
             }
         }
 

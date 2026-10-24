@@ -204,7 +204,7 @@ class SettingsActivity : Activity() {
         col.addView(text("Objetivo só de hoje: vale até ao fim do dia (ex. hoje 150, amanhã volta ao de cima). Avisos aos 50%, 80% e 100%.", 13f, Color.parseColor("#9CA3AF")))
         val goalToday = input("Objetivo de hoje em € (vazio = o de cima)", true, if (prefs.goalCents() != prefs.dailyGoalCents) euros(prefs.goalCents()) else "")
         col.addView(goalToday)
-        col.addView(text("Hora para estar em casa: uma proposta que te faça chegar depois dela desce um nível e avisa. Conta também as 10 horas de condução (com o dia de trabalho começado).", 13f, Color.parseColor("#9CA3AF")))
+        col.addView(text("Hora para estar em casa: uma proposta que te faça chegar depois dela desce um nível e avisa.", 13f, Color.parseColor("#9CA3AF")))
         val deadline = input("Estar em casa às (ex. 14:00; vazio = desligado)", false, prefs.homeDeadline)
         col.addView(deadline)
         col.addView(text("Viagem grande: a partir deste valor, o aviso começa com um som e uma vibração só dela (mais fortes), seguidos do som da cor.", 13f, Color.parseColor("#9CA3AF")))

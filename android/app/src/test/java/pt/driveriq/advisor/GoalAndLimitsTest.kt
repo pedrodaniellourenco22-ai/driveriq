@@ -27,7 +27,7 @@ class GoalAndLimitsTest {
         assertTrue(GoalWatcher.message(50, 5000, 10000).first.startsWith("💪"))
     }
 
-    // --- deadline to be home, and the 10 hours
+    // --- deadline to be home
     private fun place(lat: Double, lng: Double) = Engine.Located(Zone("0000", "X", "X"), lat, lng, null)
     private val seixal = place(38.62, -9.10)
     private val mafra = place(38.94, -9.33) // ~45 km from Seixal by road
@@ -42,7 +42,7 @@ class GoalAndLimitsTest {
 
     @Test fun anOfferThatGetsTheDriverHomeAfterTheDeadlineIsLoweredAndSaysWhen() {
         // 10:00 + 65 min = 11:05 at Mafra; ~55 km back by road at 2 min/km = 110 min: home at ~12:55 -> fine for 14:00, not for 12:30
-        val rules = { deadline: Int -> DriverRules(0, 0, seixal, null, 0, deadline, null, 2.0) }
+        val rules = { deadline: Int -> DriverRules(0, 0, seixal, null, 0, deadline, 2.0) }
         val ok = Rules.apply(view(65.0, mafra), rules(14 * 60), 600, null, false)
         assertEquals("verde", ok.light)
         val late = Rules.apply(view(65.0, mafra), rules(12 * 60 + 30), 600, null, false)
@@ -51,19 +51,7 @@ class GoalAndLimitsTest {
     }
 
     @Test fun withTheDestinationUnknownTheWayHomeIsAnUpperBound() {
-        val late = Rules.apply(view(65.0, null), DriverRules(0, 0, seixal, null, 0, 12 * 60, null, 2.0), 600, null, false)
+        val late = Rules.apply(view(65.0, null), DriverRules(0, 0, seixal, null, 0, 12 * 60, 2.0), 600, null, false)
         assertEquals("amarelo", late.light)
-    }
-
-    @Test fun theTenHoursOfDrivingAreWatched() {
-        val rules = { driven: Double -> DriverRules(0, 0, null, null, 0, null, driven, 2.0) }
-        assertEquals("verde", Rules.apply(view(65.0, mafra), rules(300.0), 600, null, false).light) // 5 h + 65 min
-        val near = Rules.apply(view(65.0, mafra), rules(520.0), 600, null, false) // 585 min: 15 min left
-        assertEquals("verde", near.light)
-        assertEquals("Perto das 10 h de condução: ficam 15 min", near.notes.single().text)
-        val over = Rules.apply(view(65.0, mafra), rules(560.0), 600, null, false) // 625 min
-        assertEquals("amarelo", over.light)
-        assertEquals("Passas das 10 h de condução (10 h 25 min)", over.notes.single().text)
-        assertFalse(Rules.apply(view(65.0, mafra), DriverRules(0, 0, null, null, 0, null, null, 2.0), 600, null, false).notes.any { it.text.contains("10 h") }) // no day started: not counted
     }
 }
