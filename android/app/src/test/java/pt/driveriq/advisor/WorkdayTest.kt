@@ -62,6 +62,29 @@ class WorkdayTest {
     }
 
     @Test
+    fun theWeeklyTotalsPutInReplaceWhatTheDaysRead() {
+        val plan = ExpensePlan(socialSecurity = true, irsPct = 6.0, insuranceCents = 0, depreciationCentsPerKm = 0.0, cleaningCentsPerKm = 0.0, tyresCents = 0)
+        val day = { date: String, gross: Int -> DaySummary.of(LocalDate.parse(date), 0L, 3_600_000L * 10, 100.0, gross, CarCosts(), plan = plan) }
+        // 2026-10-19 and 2026-10-20 are in week 43; 2026-10-27 is in week 44
+        val days = listOf(day("2026-10-19", 10_000), day("2026-10-20", 5_000), day("2026-10-27", 8_000))
+        val week = Workday.weekKey(LocalDate.parse("2026-10-19"))
+        assertEquals("2026-S43", week)
+        val out = Workday.applyWeekly(days, mapOf(week to WeekEntry(uberCents = 12_000, boltCents = 6_000)), plan)
+        // 18 000 shared 2 : 1 over the two days, and the total is exact
+        assertEquals(listOf(12_000, 6_000), out.take(2).map { it.grossCents })
+        assertEquals(18_000, out.take(2).sumOf { it.grossCents })
+        // the taxes follow the new amount: 14,98% and 6% of 120 €
+        assertEquals(Math.round(12_000 * plan.socialShare).toInt(), out[0].costs.socialCents)
+        assertEquals(720, out[0].costs.irsCents)
+        assertEquals(out[0].grossCents - out[0].chargingCents - out[0].tollsCents - out[0].costs.totalCents, out[0].realNetCents)
+        // another week is untouched, and so is everything without entries
+        assertEquals(days[2], out[2])
+        assertEquals(days, Workday.applyWeekly(days, emptyMap(), plan))
+        // an entry for a week with no day changes nothing
+        assertEquals(days, Workday.applyWeekly(days, mapOf("2026-S10" to WeekEntry(uberCents = 5_000)), plan))
+    }
+
+    @Test
     fun chargesTheBridgesOnlyIntoLisbon() {
         // 25 de Abril: Almada (south) to Alcântara (north) pays; the way back does not.
         assertEquals(Tolls.PONTE_25_ABRIL, Tolls.crossed(38.684, -9.177, 38.694, -9.176))

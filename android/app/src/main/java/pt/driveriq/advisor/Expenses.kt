@@ -20,6 +20,30 @@ object ChargingActuals {
     }
 }
 
+/** What a platform paid in a week, as its app shows it (tolls and tips included), for Uber and Bolt; null = not put in. Cents. */
+data class WeekEntry(val uberCents: Int? = null, val boltCents: Int? = null) {
+    val any: Boolean get() = uberCents != null || boltCents != null
+    val total: Int get() = (uberCents ?: 0) + (boltCents ?: 0)
+}
+
+/** The weekly totals the driver puts in (the apps show them by week), by week "2026-S43". They replace what the days read from the apps. */
+object WeeklyActuals {
+    private fun p(context: Context) = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE)
+
+    fun load(context: Context): Map<String, WeekEntry> {
+        val all = p(context).all
+        val weeks = all.keys.filter { it.startsWith("week_uber_") || it.startsWith("week_bolt_") }.map { it.substringAfter("week_").substringAfter("_") }.toSet()
+        return weeks.associateWith { w -> WeekEntry(all["week_uber_$w"] as? Int, all["week_bolt_$w"] as? Int) }.filterValues { it.any }
+    }
+
+    fun set(context: Context, week: String, uber: Int?, bolt: Int?) {
+        val e = p(context).edit()
+        if (uber == null) e.remove("week_uber_$week") else e.putInt("week_uber_$week", uber)
+        if (bolt == null) e.remove("week_bolt_$week") else e.putInt("week_bolt_$week", bolt)
+        e.apply()
+    }
+}
+
 /** The tolls paid in a month besides the bridges (the Via Verde statement), by month "2026-10", in cents. */
 object TollActuals {
     private fun p(context: Context) = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE)

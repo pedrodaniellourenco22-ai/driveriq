@@ -108,6 +108,14 @@ class HomeSnapshotTest {
         paparazzi.snapshot(v)
     }
 
+    /** A week with the totals the driver put in (Uber and Bolt show them by week). */
+    @Test
+    fun ganhos_semanaComFaturado() {
+        val v = screen(running.copy(weeklyActuals = mapOf("2026-S43" to WeekEntry(uberCents = 40_288, boltCents = 73_169))), NavBar.EARNINGS, 1100)
+        open(v, "Semana 43")
+        paparazzi.snapshot(v)
+    }
+
     /** A month opened: the button for what was really paid for charging; and one with the amount already put in. */
     @Test
     fun ganhos_mesAberto() {

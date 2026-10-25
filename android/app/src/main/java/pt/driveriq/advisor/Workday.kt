@@ -49,6 +49,13 @@ data class DaySummary(
         }
     }
 
+    /** The day with another invoiced amount: the taxes set aside and the net follow it. */
+    fun withGross(gross: Int, plan: ExpensePlan): DaySummary {
+        val newCosts = costs.copy(socialCents = Math.round(gross * plan.socialShare).toInt(), irsCents = Math.round(gross * plan.irsPct / 100).toInt())
+        val net = gross - chargingCents - tollsCents
+        return copy(grossCents = gross, netCents = net, realNetCents = net - newCosts.totalCents, costs = newCosts)
+    }
+
     fun toJson(): JSONObject = JSONObject()
         .put("date", date.toString()).put("start", startedAt).put("end", endedAt).put("km", km)
         .put("gross", grossCents).put("charging", chargingCents).put("net", netCents).put("realNet", realNetCents).put("tolls", tollsCents).put("paused", pausedMs)
@@ -156,9 +163,34 @@ object Workday {
         DayCosts(days.sumOf { it.costs.wearCents }, days.sumOf { it.costs.insuranceCents }, days.sumOf { it.costs.otherCents }, days.sumOf { it.costs.socialCents }, days.sumOf { it.costs.irsCents }),
     )
 
+    /** The ISO week of a day, "2026-S43". */
+    fun weekKey(date: LocalDate) = "${date.get(IsoFields.WEEK_BASED_YEAR)}-S${String.format("%02d", date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))}"
+
+    /**
+     * The days with the weekly totals the driver put in ([entries], by week): each week's invoiced amount is the total he gave (Uber plus
+     * Bolt), shared over the week's days in proportion to what they had (equally if they had none). The taxes and the net follow. Weeks
+     * without an entry, and entries for weeks with no day, are left as they are.
+     */
+    fun applyWeekly(days: List<DaySummary>, entries: Map<String, WeekEntry>, plan: ExpensePlan): List<DaySummary> {
+        if (entries.isEmpty()) return days
+        val adjusted = HashMap<LocalDate, DaySummary>()
+        for ((key, list) in days.groupBy { weekKey(it.date) }) {
+            val target = entries[key]?.takeIf { it.any }?.total ?: continue
+            val current = list.sumOf { it.grossCents }
+            var given = 0
+            list.sortedBy { it.date }.forEachIndexed { i, d ->
+                val share = if (current > 0) d.grossCents.toDouble() / current else 1.0 / list.size
+                val gross = if (i == list.lastIndex) target - given else Math.round(target * share).toInt()
+                given += gross
+                adjusted[d.date] = d.withGross(gross, plan)
+            }
+        }
+        return days.map { adjusted[it.date] ?: it }
+    }
+
     /** Totals per ISO week ("2026-W43") and per month ("2026-10"), most recent first. */
     fun byWeek(days: List<DaySummary>): List<Pair<String, Totals>> =
-        days.groupBy { "${it.date.get(IsoFields.WEEK_BASED_YEAR)}-S${String.format("%02d", it.date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))}" }
+        days.groupBy { weekKey(it.date) }
             .map { (k, v) -> k to totals(v) }.sortedByDescending { it.first }
 
     /** A month's totals with the charging the driver really paid ([cents]) in place of the estimate from the km; the net follows. */

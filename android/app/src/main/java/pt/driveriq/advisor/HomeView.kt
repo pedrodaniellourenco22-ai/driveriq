@@ -43,6 +43,8 @@ data class HomeState(
     val actualCharging: Map<String, Int> = emptyMap(),
     /** The tolls paid by month besides the bridges (Via Verde). */
     val extraTolls: Map<String, Int> = emptyMap(),
+    /** The weekly totals put in by the driver, by week "2026-S43". */
+    val weeklyActuals: Map<String, WeekEntry> = emptyMap(),
     /** The usual goal for a day (cents of invoiced, 0 = off) and the goal for the month (cents of real net, 0 = off). */
     val dayGoalCents: Int = 0,
     val monthGoalCents: Int = 0,
@@ -64,6 +66,8 @@ class HomeActions(
     val setCharging: (String, Int?) -> Unit = { _, _ -> },
     /** The driver says what he paid in tolls in a month besides the bridges (Via Verde); null removes it. */
     val setTolls: (String, Int?) -> Unit = { _, _ -> },
+    /** The driver puts in what the Uber and the Bolt paid in a week ("2026-S43", cents; null = not put in). */
+    val setWeekly: (String, Int?, Int?) -> Unit = { _, _, _ -> },
     /** The driver edits a goal or an expense on the page Ganhos: "dayGoal", "monthGoal", "insurance" (euros), "irs" (%), "social" (1 = on, 0 = off). */
     val setValue: (String, Double) -> Unit = { _, _ -> },
 )
@@ -707,7 +711,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     }
 
     /** A week, a month or a day: the name and the real net; a tap opens the lines and, for a week or a month, its days. */
-    private fun periodRow(label: String, sub: String, t: Totals, days: List<DaySummary> = emptyList(), monthKey: String? = null): View {
+    private fun periodRow(label: String, sub: String, t: Totals, days: List<DaySummary> = emptyList(), monthKey: String? = null, weekKey: String? = null, weekEntry: WeekEntry? = null): View {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(C.card, 14, C.border)
@@ -728,6 +732,18 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val detail = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         detail.divider(10)
         detail.below(breakdown(t), 6)
+        if (weekKey != null) {
+            val entry = weekEntry
+            if (entry != null) detail.below(text("Faturado da semana posto por ti: Uber ${eur(entry.uberCents ?: 0)} · Bolt ${eur(entry.boltCents ?: 0)}", 12f, C.text), 8)
+            detail.below(
+                text(if (entry != null) "Alterar o faturado da semana" else "Colocar o faturado da semana (Uber e Bolt)", 13f, C.green, bold = true).apply {
+                    setPadding(0, dp(6), 0, dp(6))
+                    setOnClickListener { askWeekly(weekKey, label, entry) }
+                },
+                8,
+            )
+            if (entry == null) detail.below(text("A Uber e a Bolt mostram o total da semana. Se o que a app leu dos dias for diferente, pões aqui o valor certo.", 11f, C.faint), 2)
+        }
         if (monthKey != null) {
             detail.below(
                 text(if (t.chargingReal) "Alterar o valor real de carregamentos" else "Colocar o valor pago em carregamentos", 13f, C.green, bold = true).apply {
@@ -868,6 +884,32 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         return c
     }
 
+    /** Asks what the Uber and the Bolt paid in a week, as their apps show it (tolls and tips included). */
+    private fun askWeekly(weekKey: String, label: String, current: WeekEntry?) {
+        fun field(hint: String, cents: Int?) = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            this.hint = hint
+            if (cents != null) setText(String.format(pt, "%.2f", cents / 100.0))
+        }
+        val uber = field("Uber, ex. 402,88", current?.uberCents)
+        val bolt = field("Bolt, ex. 731,69", current?.boltCents)
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(uber)
+            addView(bolt)
+        }
+        fun cents(e: android.widget.EditText) = e.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }?.let { (it * 100).roundToInt() }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Faturado · " + label)
+            .setMessage("O que a plataforma te pagou nesta semana, com portagens e gorjetas. Uber: Rendimentos totais mais Reembolsos. Bolt: Ganhos.")
+            .setView(box)
+            .setPositiveButton("Guardar") { _, _ -> actions.setWeekly(weekKey, cents(uber), cents(bolt)) }
+            .setNeutralButton("Voltar ao lido") { _, _ -> actions.setWeekly(weekKey, null, null) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     /** Asks what was paid in tolls in the month besides the bridges (the Via Verde statement). */
     private fun askTolls(monthKey: String, label: String, current: Int?) {
         val input = android.widget.EditText(context).apply {
@@ -909,7 +951,9 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
     }
 
     /** Earnings by week and by month (and by day): this week and this month on top, then the list, each with every expense taken off. */
-    private fun earningsPage(days: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null, actual: Map<String, Int> = emptyMap(), state: HomeState? = null): View {
+    private fun earningsPage(rawDays: List<DaySummary>, jobCents: Int = 0, car: CarProfile? = null, actual: Map<String, Int> = emptyMap(), state: HomeState? = null): View {
+        // What the driver put in for a week (the apps show it by week) replaces what the days read.
+        val days = if (state != null) Workday.applyWeekly(rawDays, state.weeklyActuals, state.expenses) else rawDays
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         if (days.isEmpty()) {
             col.addView(card().apply {
@@ -948,7 +992,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                     val inWeek = days.filter { weekKey(it) == key }
                     val first = inWeek.minOf { it.date }.with(java.time.DayOfWeek.MONDAY)
                     val range = "${first.format(shortFmt).replace(".", "")} – ${first.plusDays(6).format(shortFmt).replace(".", "")}"
-                    list.below(periodRow("Semana ${key.substringAfter("-S").trimStart('0')}", "$range · ${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inWeek), 8)
+                    list.below(periodRow("Semana ${key.substringAfter("-S").trimStart('0')}", "$range · ${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inWeek, null, key, state?.weeklyActuals?.get(key)), 8)
                 }
                 1 -> for ((key, t) in Workday.byMonth(days, actual, state?.extraTolls.orEmpty()).take(12)) {
                     val inMonth = days.filter { it.date.toString().startsWith(key) }
