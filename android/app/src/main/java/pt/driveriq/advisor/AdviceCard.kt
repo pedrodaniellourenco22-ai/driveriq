@@ -607,10 +607,18 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
         }
     }
 
-    /** Shows the card at the chosen [level] ("bola", "compacto", "resumido", "completo"); each tap goes one level further. */
-    fun show(v: AdviceView, level: String = "resumido", dotPosition: String = "centro", band: FreeBand? = null) {
+    /**
+     * Shows the card at the chosen [level] ("bola", "compacto", "resumido", "completo"); each tap goes one level further. Where each
+     * level sits can be set in the settings (distance from the top, width and side); without it the card goes in the free band.
+     * With [adjust] the card can be dragged anywhere in height, each tap goes to the next level, and where it is let go is kept for the
+     * level it shows.
+     */
+    fun show(v: AdviceView, level: String = "resumido", dotPosition: String = "centro", band: FreeBand? = null, adjust: Boolean = false) {
         handler.post {
             dismiss()
+            val prefs = Prefs(context)
+            val dm = context.resources.displayMetrics
+            val levels = listOf("bola", "compacto", "resumido", "completo")
             val lp = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -619,30 +627,80 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 gravity = Gravity.TOP
-                // Inside the free band: below Bolt's Recusar and above the offer sheet (Aceitar).
-                y = band?.topPx ?: dp(44)
                 horizontalMargin = 0.03f
             }
             fun place(step: Int) {
                 view?.let { runCatching { wm.removeView(it) } }
                 // step 0 = dot, 1 = compact, 2 = summary, 3 = complete
+                val name = levels[step]
+                val fixedTop = prefs.cardTopDp(name).takeIf { it >= 0 }
+                val usedBand = if (adjust) null else band
                 val card = when (step) {
                     0 -> buildDot(v) { place(1) }
                     1 -> buildCompact(v) { place(2) }
                     2 -> build(v, false) { place(3) }
-                    else -> build(v, true) { dismiss() }
+                    else -> build(v, true) { if (adjust) place(0) else dismiss() }
                 }
-                // A card taller than the free band scrolls inside it instead of covering the app.
-                val box = if (step == 0 || band == null) card else MaxHeightScrollView(context, max(band.heightPx, dp(120))).apply { addView(card) }
-                lp.width = if (step == 0) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT
-                lp.gravity = if (step == 0) {
-                    Gravity.TOP or when (dotPosition) {
+                // A card taller than the free band scrolls inside it instead of covering the app; with a fixed place, only the offer sheet
+                // below (when it is known) limits it.
+                val maxH = when {
+                    step == 0 -> null
+                    fixedTop != null -> usedBand?.let { max(it.bottomPx - dp(fixedTop), dp(120)) }
+                    usedBand != null -> max(usedBand.heightPx, dp(120))
+                    else -> null
+                }
+                val box = if (maxH == null) card else MaxHeightScrollView(context, maxH).apply { addView(card) }
+                // Inside the free band: below Bolt's Recusar and above the offer sheet (Aceitar); or where the driver put it.
+                lp.y = fixedTop?.let { dp(it) } ?: (usedBand?.topPx ?: dp(44))
+                val pct = prefs.cardWidthPct(name)
+                val side = prefs.cardSide(name)
+                if (step == 0) {
+                    lp.width = WindowManager.LayoutParams.WRAP_CONTENT
+                    lp.horizontalMargin = 0.03f
+                    lp.gravity = Gravity.TOP or when (dotPosition) {
                         "esquerda" -> Gravity.START
                         "direita" -> Gravity.END
                         else -> Gravity.CENTER_HORIZONTAL
                     }
+                } else if (pct >= 94) {
+                    lp.width = WindowManager.LayoutParams.MATCH_PARENT
+                    lp.horizontalMargin = 0.03f
+                    lp.gravity = Gravity.TOP
                 } else {
-                    Gravity.TOP
+                    lp.width = (dm.widthPixels * pct / 100.0).toInt()
+                    lp.horizontalMargin = if (side == "centro") 0f else 0.03f
+                    lp.gravity = Gravity.TOP or when (side) {
+                        "esquerda" -> Gravity.START
+                        "direita" -> Gravity.END
+                        else -> Gravity.CENTER_HORIZONTAL
+                    }
+                }
+                if (adjust) {
+                    var downY = 0f
+                    var startY = 0
+                    var moved = false
+                    box.setOnTouchListener { _, e ->
+                        when (e.action) {
+                            android.view.MotionEvent.ACTION_DOWN -> { downY = e.rawY; startY = lp.y; moved = false }
+                            android.view.MotionEvent.ACTION_MOVE -> {
+                                if (Math.abs(e.rawY - downY) > dp(6)) moved = true
+                                if (moved) {
+                                    lp.y = (startY + (e.rawY - downY)).toInt().coerceIn(0, dm.heightPixels - dp(60))
+                                    runCatching { wm.updateViewLayout(box, lp) }
+                                }
+                            }
+                            android.view.MotionEvent.ACTION_UP -> {
+                                if (moved) {
+                                    val top = Math.round(lp.y / dm.density)
+                                    prefs.setCardTopDp(name, top)
+                                    android.widget.Toast.makeText(context, "Guardado: " + top + " dp do topo (" + name + ")", android.widget.Toast.LENGTH_SHORT).show()
+                                } else {
+                                    place((step + 1) % 4)
+                                }
+                            }
+                        }
+                        true
+                    }
                 }
                 try {
                     wm.addView(box, lp)
@@ -654,13 +712,13 @@ class AdviceCard(private val context: Context, private val windowType: Int) {
                 when {
                     level == "bola" -> 0
                     // No room for a card between Recusar and the sheet: the dot, which opens the card on a tap.
-                    band != null && band.heightPx < dp(150) -> 0
+                    !adjust && band != null && band.heightPx < dp(150) && prefs.cardTopDp("compacto") < 0 -> 0
                     level == "completo" -> 3
                     level == "resumido" -> 2
                     else -> 1 // "compacto"
                 },
             )
-            handler.postDelayed(hide, 25_000)
+            handler.postDelayed(hide, if (adjust) 120_000 else 25_000)
         }
     }
 

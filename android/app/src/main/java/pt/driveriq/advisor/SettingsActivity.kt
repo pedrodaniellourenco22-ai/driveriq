@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -279,6 +280,33 @@ class SettingsActivity : Activity() {
         addView(strip, lp(top = 8))
     }
 
+    /** A named slider with its value and unit; [onChange] gets the value while it is dragged. */
+    private fun LinearLayout.slider(label: String, unit: String, min: Int, max: Int, value: Int, onChange: (Int) -> Unit): SeekBar {
+        val shown = text("${value} $unit", 13f, cAccent, bold = true)
+        val head = LinearLayout(this@SettingsActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(text(label, 14f, Color.WHITE, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(shown)
+        }
+        addView(head, lp(top = 16))
+        val bar = SeekBar(this@SettingsActivity).apply {
+            this.max = max - min
+            progress = value - min
+            progressTintList = ColorStateList.valueOf(cAccent)
+            thumbTintList = ColorStateList.valueOf(cAccent)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                    shown.text = "${progress + min} $unit"
+                    if (fromUser) onChange(progress + min)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar) {}
+            })
+        }
+        addView(bar, lp(top = 4))
+        return bar
+    }
+
     private fun primary(label: String, onClick: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
@@ -366,6 +394,7 @@ class SettingsActivity : Activity() {
         root.addView(stateCard, lp(top = 14))
 
         val secCard = section("🎛️", "Cartão e sons", "Tamanho do cartão, posição da bola, vibração e som")
+        val secPos = section("📐", "Posição do cartão", "Onde ficam a bola e os cartões, a altura e a largura")
         val secRules = section("📏", "As tuas regras", "Mínimos, Exclusivo da Uber, casa, objetivo do dia, viagem grande")
         val secCar = section("🚗", "Carro, custos e portagens", "Custo por km, consumo, preço da eletricidade, portagens")
         val secExp = section("🧾", "Despesas e impostos", "Seguro, pneus, desvalorização, recibos verdes e outras despesas")
@@ -396,6 +425,67 @@ class SettingsActivity : Activity() {
         secCard.toggle("Mostrar o cartão por cima da Uber/Bolt", "Desligado: a app lê e regista, mas não mostra nada.", prefs.overlayEnabled) { prefs.overlayEnabled = it }
         secCard.toggle("Vibrar com o conselho", "Verde: 1 curta · amarelo: 2 curtas · vermelho: 1 longa.", prefs.vibrate) { prefs.vibrate = it }
         secCard.toggle("Som com o conselho", "Um som diferente para cada cor.", prefs.sound) { prefs.sound = it }
+
+        // ---- Posição do cartão
+        secPos.note("Por defeito o cartão procura sozinho o sítio livre, por baixo dos botões da Uber e da Bolt. Aqui podes fixar onde fica cada nível, por exemplo por baixo do aviso de rua do Waze, sem tapar a proposta da Uber.")
+        secPos.heading("Ver e arrastar")
+        secPos.help("Toca em arrastar, abre o Waze, a Uber ou a Bolt e põe o cartão com o dedo onde quiseres: o sítio onde o largas fica guardado para o nível que estás a ver. Cada toque no cartão passa ao nível seguinte (bola, médio, grande, completo).")
+        secPos.addView(
+            secondary("Arrastar o cartão com o dedo (2 min)") {
+                val service = OfferReaderService.instance
+                if (service == null) {
+                    Toast.makeText(this, "A leitura das propostas está desligada: liga a Acessibilidade.", Toast.LENGTH_LONG).show()
+                } else {
+                    service.showTest(SampleOffer.view(), adjust = true)
+                    moveTaskToBack(true)
+                }
+            },
+            lp(top = 12),
+        )
+        secPos.addView(
+            secondary("Ver por cima da app (25 s)") {
+                val service = OfferReaderService.instance
+                if (service == null) {
+                    Toast.makeText(this, "A leitura das propostas está desligada: liga a Acessibilidade.", Toast.LENGTH_LONG).show()
+                } else {
+                    service.showTest(SampleOffer.view())
+                    moveTaskToBack(true)
+                }
+            },
+            lp(top = 8),
+        )
+        for ((key, label) in listOf("bola" to "Bola", "compacto" to "Médio", "resumido" to "Grande", "completo" to "Completo")) {
+            secPos.heading(label)
+            var top = prefs.cardTopDp(key)
+            var topBar: SeekBar? = null
+            secPos.toggle("Posição automática", "Fica no sítio livre da proposta (por baixo do Recusar da Bolt).", top < 0) { auto ->
+                if (auto) {
+                    top = -1
+                    prefs.setCardTopDp(key, -1)
+                } else {
+                    top = topBar?.progress ?: 140
+                    prefs.setCardTopDp(key, top)
+                }
+                topBar?.isEnabled = !auto
+            }
+            topBar = secPos.slider("Distância ao topo", "dp", 0, 700, if (top >= 0) top else 140) { v -> if (top >= 0) { top = v; prefs.setCardTopDp(key, v) } }
+            topBar.isEnabled = top >= 0
+            if (key == "bola") {
+                secPos.help("A bola fica do lado escolhido em \"Onde fica a bola\" (Cartão e sons).")
+            } else {
+                secPos.slider("Largura", "%", 40, 100, prefs.cardWidthPct(key).coerceIn(40, 100)) { v -> prefs.setCardWidthPct(key, v) }
+                secPos.help("94% é o normal (de ponta a ponta). Mais estreito, escolhes o lado:")
+                secPos.segmented(listOf("esquerda" to "Esquerda", "centro" to "Centro", "direita" to "Direita"), prefs.cardSide(key)) { prefs.setCardSide(key, it) }
+            }
+        }
+        secPos.save("Voltar tudo ao automático") {
+            for (k in listOf("bola", "compacto", "resumido", "completo")) {
+                prefs.setCardTopDp(k, -1)
+                prefs.setCardWidthPct(k, 94)
+                prefs.setCardSide(k, "centro")
+            }
+            Toast.makeText(this, "Posições automáticas. Abre o grupo outra vez para ver.", Toast.LENGTH_SHORT).show()
+        }
 
         // ---- As tuas regras
         secRules.heading("Mínimos")

@@ -83,6 +83,15 @@ class Prefs(context: Context) {
     var dotPosition: String
         get() = p.getString("dotPosition", "centro") ?: "centro"
         set(v) = p.edit().putString("dotPosition", v).apply()
+    /** Where each card level sits ("bola", "compacto", "resumido", "completo"): distance from the top of the screen in dp (-1 = automatic, clear of the apps' buttons). */
+    fun cardTopDp(level: String): Int = p.getInt("cardTop_$level", -1)
+    fun setCardTopDp(level: String, dp: Int) = p.edit().putInt("cardTop_$level", dp).apply()
+    /** The width of a card in % of the screen (94 = the usual, edge to edge with a small margin). */
+    fun cardWidthPct(level: String): Int = p.getInt("cardWidth_$level", 94)
+    fun setCardWidthPct(level: String, pct: Int) = p.edit().putInt("cardWidth_$level", pct).apply()
+    /** The side a narrower card sits on: "esquerda", "centro" (default) or "direita". */
+    fun cardSide(level: String): String = p.getString("cardSide_$level", "centro") ?: "centro"
+    fun setCardSide(level: String, side: String) = p.edit().putString("cardSide_$level", side).apply()
     var overlayEnabled: Boolean
         get() = p.getBoolean("overlay", true)
         set(v) = p.edit().putBoolean("overlay", v).apply()

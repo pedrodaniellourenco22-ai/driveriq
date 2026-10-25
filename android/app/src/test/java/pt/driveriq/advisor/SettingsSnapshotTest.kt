@@ -53,8 +53,8 @@ class SettingsSnapshotTest {
         activity.openOnly = "Ferramentas"
         val root = activity.buildContent()
         activity.showPreview(sample(), step)
-        for (i in 0 until root.childCount) if (i != 11) root.getChildAt(i).visibility = View.GONE
-        val body = (root.getChildAt(11) as android.widget.LinearLayout).getChildAt(1) as android.widget.LinearLayout
+        for (i in 0 until root.childCount) if (i != 12) root.getChildAt(i).visibility = View.GONE
+        val body = (root.getChildAt(12) as android.widget.LinearLayout).getChildAt(1) as android.widget.LinearLayout
         val keep = body.childCount - 3 // the preview box is third from the end
         for (i in 0 until body.childCount) if (i != keep) body.getChildAt(i).visibility = View.GONE
         return FrameLayout(paparazzi.context).apply {
@@ -74,15 +74,17 @@ class SettingsSnapshotTest {
     @Test fun groupCard() = paparazzi.snapshot(screen(false, "Cartão e sons"))
     @Test fun groupDay() = paparazzi.snapshot(screen(false, "Dia e avisos"))
     @Test fun groupPermissions() = paparazzi.snapshot(screen(false, "Permissões e leitura"))
-    @Test fun rules1() = paparazzi.snapshot(slice(4, 0, 15, "As tuas regras"))
-    @Test fun rules2() = paparazzi.snapshot(slice(4, 15, 25, "As tuas regras"))
-    @Test fun rules3() = paparazzi.snapshot(slice(4, 25, 60, "As tuas regras"))
-    @Test fun car1() = paparazzi.snapshot(slice(5, 0, 14, "Carro, custos e portagens"))
-    @Test fun car2() = paparazzi.snapshot(slice(5, 14, 60, "Carro, custos e portagens"))
-    @Test fun expenses1() = paparazzi.snapshot(slice(6, 0, 13, "Despesas e impostos"))
-    @Test fun expenses2() = paparazzi.snapshot(slice(6, 13, 27, "Despesas e impostos"))
-    @Test fun expenses3() = paparazzi.snapshot(slice(6, 27, 80, "Despesas e impostos"))
-    @Test fun balance() = paparazzi.snapshot(slice(7, 0, 60, "Balanço: trabalho e carro"))
-    @Test fun tools1() = paparazzi.snapshot(slice(11, 0, 8, "Ferramentas"))
-    @Test fun tools2() = paparazzi.snapshot(slice(11, 8, 60, "Ferramentas"))
+    @Test fun rules1() = paparazzi.snapshot(slice(5, 0, 15, "As tuas regras"))
+    @Test fun rules2() = paparazzi.snapshot(slice(5, 15, 25, "As tuas regras"))
+    @Test fun rules3() = paparazzi.snapshot(slice(5, 25, 60, "As tuas regras"))
+    @Test fun car1() = paparazzi.snapshot(slice(6, 0, 14, "Carro, custos e portagens"))
+    @Test fun car2() = paparazzi.snapshot(slice(6, 14, 60, "Carro, custos e portagens"))
+    @Test fun expenses1() = paparazzi.snapshot(slice(7, 0, 13, "Despesas e impostos"))
+    @Test fun expenses2() = paparazzi.snapshot(slice(7, 13, 27, "Despesas e impostos"))
+    @Test fun expenses3() = paparazzi.snapshot(slice(7, 27, 80, "Despesas e impostos"))
+    @Test fun balance() = paparazzi.snapshot(slice(8, 0, 60, "Balanço: trabalho e carro"))
+    @Test fun position1() = paparazzi.snapshot(slice(4, 0, 12, "Posição do cartão"))
+    @Test fun position2() = paparazzi.snapshot(slice(4, 12, 60, "Posição do cartão"))
+    @Test fun tools1() = paparazzi.snapshot(slice(12, 0, 8, "Ferramentas"))
+    @Test fun tools2() = paparazzi.snapshot(slice(12, 8, 60, "Ferramentas"))
 }
