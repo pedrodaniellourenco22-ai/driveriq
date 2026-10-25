@@ -13,7 +13,7 @@ data class CarProfile(
     val odometerKm: Double = 72_000.0,
     val buyPriceCents: Int = 2_800_000,
     val buyKm: Int = 72_000,
-    val sellValueCents: Int = 2_300_000,
+    val sellValueCents: Int = 2_330_000,
     val sellKm: Int = 160_000,
 ) {
     /** What the car loses per km between the purchase and the planned sale, in cents. */

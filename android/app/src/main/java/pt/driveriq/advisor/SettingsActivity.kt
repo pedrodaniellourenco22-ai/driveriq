@@ -595,7 +595,7 @@ class SettingsActivity : Activity() {
         val tyres = secExp.field("Preço dos 4 pneus", null, "€", "900", true, euros(exp.tyresCents))
         val tyreLife = secExp.field("Duração dos pneus", "Quantos km fazem antes de os trocar. Os teus fazem, no mínimo, 80 000 km.", "km", "80000", true, exp.tyreLifeKm.toString())
         secExp.heading("Desvalorização e limpeza")
-        val deprec = secExp.field("Desvalorização do carro", "O que o carro perde de valor por cada km. Vale 28 000 € aos 72 000 km e esperas vender por 23 000 € aos 160 000 km: 5,7 c/km.", "c/km", "5,7", true, comma(exp.depreciationCentsPerKm))
+        val deprec = secExp.field("Desvalorização do carro", "O que o carro perde de valor por cada km. Vale 28 000 € aos 72 000 km e esperas vender por 23 300 € aos 160 000 km (daqui a uns 15 meses): 5,3 c/km.", "c/km", "5,3", true, comma(exp.depreciationCentsPerKm))
         val cleaning = secExp.field("Limpeza e pequenas reparações", "Lavagens, consumíveis, arranjos pequenos.", "c/km", "0,4", true, comma(exp.cleaningCentsPerKm))
         secExp.heading("Recibos verdes")
         secExp.note("Segurança Social dos independentes: 21,4% sobre 70% do que faturas, ou seja cerca de 15% do faturado, paga por trimestre. No 1.º ano de atividade estás isento. IRS: no regime simplificado só parte do que faturas é tributada; o valor abaixo é uma estimativa do que pôr de lado. IVA: isento até 15 000 € de faturação por ano. Confirma tudo com o teu contabilista.")
@@ -703,7 +703,7 @@ class SettingsActivity : Activity() {
         val odo = secBal.field("Quilómetros do carro", "Os do conta-quilómetros. A app soma sozinha os km dos dias de trabalho; se andares com o carro sem trabalhar, corrige aqui.", "km", "72000", true, Math.round(profile.odometerKm).toString())
         val buy = secBal.field("Valor do carro agora", "O que o carro vale hoje no mercado, aos km da linha de baixo. Só conta o que vem daqui para a frente: confirma num site de usados.", "€", "28000", true, euros(profile.buyPriceCents))
         val buyKm = secBal.field("Km a que vale esse valor", "Os km do carro nesse momento.", "km", "72000", true, profile.buyKm.toString())
-        val sell = secBal.field("Valor esperado de venda", "O preço por que contas vender.", "€", "21500", true, euros(profile.sellValueCents))
+        val sell = secBal.field("Valor esperado de venda", "O preço por que contas vender nos km da linha de baixo. Mais depressa chegares lá, mais vale (carro mais novo).", "€", "23300", true, euros(profile.sellValueCents))
         val sellKm = secBal.field("Vender aos", "Os km em que contas vender, por exemplo o fim da garantia (confirma o do teu modelo).", "km", "160000", true, profile.sellKm.toString())
         val balSummary = text("", 12.5f, cText).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
