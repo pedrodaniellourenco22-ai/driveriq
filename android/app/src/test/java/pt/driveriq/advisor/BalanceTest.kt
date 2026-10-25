@@ -7,12 +7,12 @@ import java.time.LocalDate
 class BalanceTest {
     @Test fun theCarLosesValueInAStraightLineBetweenPurchaseAndSale() {
         val car = CarProfile()
-        // 28 000 € at 16 000 km, 21 500 € at 160 000 km: 6 500 € over 144 000 km = 4,51 c/km
-        assertEquals(4.514, car.depreciationCentsPerKm, 0.001)
-        assertEquals(2_800_000, car.valueAt(16_000.0))
-        assertEquals(2_150_000, car.valueAt(160_000.0))
-        // at 72 000 km: 56 000 km driven, 2 527,8 € lost
-        assertEquals(2_547_222, CarProfile(odometerKm = 72_000.0).valueNowCents)
+        // worth 28 000 € at 72 000 km, expected 23 000 € at 160 000 km: 5 000 € over 88 000 km = 5,68 c/km
+        assertEquals(5.682, car.depreciationCentsPerKm, 0.001)
+        assertEquals(2_800_000, car.valueAt(72_000.0))
+        assertEquals(2_300_000, car.valueAt(160_000.0))
+        // at 100 000 km: 28 000 km further, 1 590,9 € lost
+        assertEquals(2_640_909, CarProfile(odometerKm = 100_000.0).valueNowCents)
         assertEquals(88_000, car.kmLeft)
     }
 

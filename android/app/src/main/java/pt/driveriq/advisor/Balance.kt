@@ -4,14 +4,16 @@ import android.content.Context
 import kotlin.math.roundToInt
 
 /**
- * The car: what it cost, how far it has gone, and the km at which the driver plans to sell it (the end of the warranty, say).
- * Money in cents, distances in km. The value between the purchase and the sale falls in a straight line.
+ * The car: what it is worth at a reference point ([buyPriceCents] at [buyKm]: today's value, or the purchase), how far it has gone, and the
+ * value the driver expects at the km where he plans to sell it (the end of the warranty, say). Money in cents, distances in km. What the car
+ * loses per km is the fall between the two points in a straight line: only the way forward counts, so the reference should be what it is
+ * worth now.
  */
 data class CarProfile(
     val odometerKm: Double = 72_000.0,
     val buyPriceCents: Int = 2_800_000,
-    val buyKm: Int = 16_000,
-    val sellValueCents: Int = 2_150_000,
+    val buyKm: Int = 72_000,
+    val sellValueCents: Int = 2_300_000,
     val sellKm: Int = 160_000,
 ) {
     /** What the car loses per km between the purchase and the planned sale, in cents. */
