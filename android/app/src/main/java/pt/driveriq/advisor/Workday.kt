@@ -49,6 +49,12 @@ data class DaySummary(
         }
     }
 
+    /** The day with what was really paid for charging in place of the estimate: the net follows. */
+    fun withCharging(cents: Int): DaySummary {
+        val delta = chargingCents - cents
+        return copy(chargingCents = cents, netCents = netCents + delta, realNetCents = realNetCents + delta)
+    }
+
     /** The day with another invoiced amount: the taxes set aside and the net follow it. */
     fun withGross(gross: Int, plan: ExpensePlan): DaySummary {
         val newCosts = costs.copy(socialCents = Math.round(gross * plan.socialShare).toInt(), irsCents = Math.round(gross * plan.irsPct / 100).toInt())
@@ -115,6 +121,7 @@ object Workday {
         val tolls = daily + pr.getInt("extraTolls", 0)
         val paused = pr.getLong("paused", 0L) + pr.getLong("pauseStart", 0L).let { if (it > 0) System.currentTimeMillis() - it else 0L }
         return DaySummary.of(date, start, null, pr.getFloat("km", 0f).toDouble(), TodayEarnings.today(context, date) ?: 0, car(context), tolls, ExpensePlan.load(context)).copy(pausedMs = paused)
+            .let { d -> ChargingDay.get(context, date)?.let { d.withCharging(it) } ?: d }
     }
 
     fun isPaused(context: Context) = p(context).getLong("pauseStart", 0L) > 0
@@ -139,7 +146,7 @@ object Workday {
     /** Ends the day and keeps its summary; [kmByHand] (from the odometer) replaces the GPS km when given. */
     fun end(context: Context, now: Long = System.currentTimeMillis(), kmByHand: Double? = null): DaySummary? {
         val running = current(context) ?: return null
-        val day = (if (kmByHand != null && kmByHand > 0) DaySummary.of(running.date, running.startedAt, now, kmByHand, running.grossCents, car(context), running.tollsCents, ExpensePlan.load(context)).copy(pausedMs = running.pausedMs) else running.copy(endedAt = now))
+        val day = (if (kmByHand != null && kmByHand > 0) DaySummary.of(running.date, running.startedAt, now, kmByHand, running.grossCents, car(context), running.tollsCents, ExpensePlan.load(context)).copy(pausedMs = running.pausedMs) else running.copy(endedAt = now)).let { d -> ChargingDay.get(context, d.date)?.let { d.withCharging(it) } ?: d }
         runCatching { File(context.filesDir, HISTORY).appendText(day.toJson().toString() + "\n") }
         CarStore.addKm(context, day.km)
         p(context).edit().remove("start").remove("km").remove("date").remove("extraTolls").remove("paused").remove("pauseStart").apply()

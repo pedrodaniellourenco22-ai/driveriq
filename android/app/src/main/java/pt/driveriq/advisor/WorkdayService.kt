@@ -121,7 +121,9 @@ class WorkdayService : Service(), LocationListener {
 
         fun stop(context: Context, kmByHand: Double? = null): DaySummary? {
             context.stopService(Intent(context, WorkdayService::class.java))
-            return Workday.end(context, kmByHand = kmByHand)
+            val day = Workday.end(context, kmByHand = kmByHand)
+            day?.let { runCatching { DayEnd.notify(context, it) } }
+            return day
         }
     }
 }

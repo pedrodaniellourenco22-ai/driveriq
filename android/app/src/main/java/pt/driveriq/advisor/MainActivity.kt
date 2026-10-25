@@ -65,6 +65,10 @@ class MainActivity : Activity() {
                 }
                 refresh()
             },
+            setChargingToday = { cents ->
+                ChargingDay.set(this, java.time.LocalDate.now(Zones.LISBON), cents)
+                refresh()
+            },
             addReading = { km ->
                 Odometer.add(this, java.time.LocalDate.now(Zones.LISBON), km)
                 refresh()

@@ -78,6 +78,8 @@ class HomeActions(
     val setKm: (String, Double?) -> Unit = { _, _ -> },
     /** The driver puts in the km of the car's odometer, as it is now. */
     val addReading: (Double) -> Unit = {},
+    /** The driver says what he paid for charging today (cents); null goes back to the estimate. */
+    val setChargingToday: (Int?) -> Unit = {},
     /** The driver edits a goal or an expense on the page Ganhos: "dayGoal", "monthGoal", "insurance" (euros), "irs" (%), "social" (1 = on, 0 = off). */
     val setValue: (String, Double) -> Unit = { _, _ -> },
 )
@@ -428,6 +430,13 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         row("IRS (reserva)", "− " + eur(d.costs.irsCents), C.red, false)
         c.divider(10)
         row("Líquido real", eur(d.realNetCents), if (d.realNetCents >= 0) C.green else C.red, true)
+        c.below(
+            text("Colocar o carregamento de hoje (valor real)", 13f, C.green, bold = true).apply {
+                setPadding(0, dp(6), 0, dp(6))
+                setOnClickListener { askChargingToday() }
+            },
+            10,
+        )
         c.below(text("Estimativa: o seguro, o desgaste e os impostos são repartidos pelos dias. Muda-os em Definições → Despesas e impostos.", 11f, C.faint), 8)
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         if (s.running) {
@@ -962,6 +971,40 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             .show()
     }
 
+    /** Asks what was paid for charging today, when it is known (a receipt, the charger's app). */
+    private fun askChargingToday() {
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "ex. 14,60"
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Carregamento de hoje")
+            .setMessage("Quanto pagaste em carregamentos hoje, em euros. Fica no lugar da estimativa pelos km e o líquido de hoje acompanha.")
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()
+                if (v != null && v >= 0) actions.setChargingToday((v * 100).roundToInt())
+            }
+            .setNeutralButton("Voltar ao estimado") { _, _ -> actions.setChargingToday(null) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /** What to set aside for the social security and the IRS: this quarter so far and the last one (the social security is declared in the month after). */
+    private fun taxCard(days: List<DaySummary>, e: ExpensePlan): View {
+        val c = card()
+        c.addView(spread(title("Impostos a pôr de lado"), text("estimativa", 11f, C.faint)))
+        val now = TaxReserve.quarterStart(LocalDate.now())
+        fun row(label: String, r: TaxReserve.Reserve) {
+            c.below(spread(text(label, 14f, C.text, bold = true), text(eur(r.totalCents), 16f, C.green, bold = true)), 12)
+            c.addView(text(if (e.socialSecurity) "Segurança Social ${eur(r.socialCents)} · IRS ${eur(r.irsCents)}" else "só IRS ${eur(r.irsCents)} (isento de Segurança Social)", 12f, C.muted))
+        }
+        row("Este trimestre (${TaxReserve.label(now)})", TaxReserve.reserve(days, now))
+        row("Trimestre anterior (${TaxReserve.label(now.minusMonths(3))})", TaxReserve.reserve(days, now.minusMonths(3)))
+        c.below(text("A Segurança Social declara-se em janeiro, abril, julho e outubro. Confirma os valores com o teu contabilista.", 11f, C.faint), 10)
+        return c
+    }
+
     /** Asks the km driven for work in the month, from the odometer: they replace the GPS ones for the costs that depend on the km. */
     private fun askKm(monthKey: String, label: String, current: Double?) {
         val input = android.widget.EditText(context).apply {
@@ -1090,6 +1133,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         col.below(list, 4)
         show(0)
         balanceCard(days, jobCents, car, actual, state?.extraTolls.orEmpty(), state?.monthKm.orEmpty())?.let { col.below(it, 16) }
+        if (state != null) col.below(taxCard(days, state.expenses), 16)
         if (state != null) col.below(editCard(state), 16)
         return col
     }

@@ -4,6 +4,8 @@
 #   ./android/phone.sh model     export the model again from the database and copy it
 #   ./android/phone.sh captures  bring the saved offer screens to ../data/captures
 #   ./android/phone.sh decisions bring the offers log to ../data/decisions.jsonl and match it with the real trips (also the geocoder answers, and a list of addresses still unresolved)
+#   ./android/phone.sh backup    copy what the app keeps on the phone (days, readings, weekly totals, settings, offers log) to ../data/backup-telemovel
+#   ./android/phone.sh restore   put the latest backup back (after a reinstall; the app is stopped while it is copied)
 #   ./android/phone.sh outcomes  judge the accepted offers (good / bad choice) and send ../data/outcomes.json to the phone
 # Run from the app/ folder. EMAIL defaults to the local test account.
 set -euo pipefail
@@ -74,6 +76,38 @@ case "${1:-}" in
       "$ADB" shell "run-as $PKG sh -c 'cp /data/local/tmp/outcomes.json files/outcomes.json'"
       "$ADB" shell rm -f /data/local/tmp/outcomes.json
     fi
+    ;;
+  backup)
+    # What an uninstall would lose: the settings and every figure put in the app, the days worked and the offers log.
+    DEST="$ROOT/data/backup-telemovel/$(date +%Y-%m-%d_%H%M)"
+    mkdir -p "$DEST"
+    N=0
+    for f in shared_prefs/driveriq.xml shared_prefs/driveriq-day.xml files/days.jsonl files/decisions.jsonl files/decisions-resolved.jsonl files/outcomes.json files/geocoder-cache.json; do
+      OUT="$DEST/$(basename "$f")"
+      "$ADB" exec-out "run-as $PKG cat $f" > "$OUT" 2>/dev/null || true
+      if [ -s "$OUT" ]; then N=$((N+1)); else rm -f "$OUT"; fi
+    done
+    rm -rf "$ROOT/data/backup-telemovel/ultima"
+    cp -r "$DEST" "$ROOT/data/backup-telemovel/ultima"
+    echo "Cópia de segurança: $N ficheiros em data/backup-telemovel/ultima"
+    ;;
+  restore)
+    SRC="$ROOT/data/backup-telemovel/ultima"
+    [ -d "$SRC" ] || { echo "Sem cópia em data/backup-telemovel/ultima"; exit 1; }
+    "$ADB" shell am force-stop $PKG
+    for f in driveriq.xml driveriq-day.xml; do
+      [ -s "$SRC/$f" ] || continue
+      "$ADB" push "$SRC/$f" /data/local/tmp/$f >/dev/null
+      "$ADB" shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/$f shared_prefs/$f'"
+      "$ADB" shell rm -f /data/local/tmp/$f
+    done
+    for f in days.jsonl decisions.jsonl decisions-resolved.jsonl outcomes.json geocoder-cache.json; do
+      [ -s "$SRC/$f" ] || continue
+      "$ADB" push "$SRC/$f" /data/local/tmp/$f >/dev/null
+      "$ADB" shell "run-as $PKG sh -c 'mkdir -p files && cp /data/local/tmp/$f files/$f'"
+      "$ADB" shell rm -f /data/local/tmp/$f
+    done
+    echo "Cópia posta de volta. Abre a DriverIQ."
     ;;
   *)
     sed -n '2,7p' "$0"

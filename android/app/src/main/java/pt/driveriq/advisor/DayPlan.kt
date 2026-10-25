@@ -234,6 +234,8 @@ object DayPlan {
 
     fun notify(context: Context) {
         val plan = today(context) ?: return
+        // How strong today is in the driver's typical week (the model carries it).
+        val extra = runCatching { Engine.model(context)?.week?.let { WeekPlan.todayLine(it, java.time.LocalDate.now(Zones.LISBON).dayOfWeek.value % 7) } }.getOrNull()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Conselho do dia", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -241,8 +243,8 @@ object DayPlan {
             .setContentTitle(plan.heading())
             .setContentText(plan.text().lineSequence().first())
             .setStyle(
-                Engine.model(context)?.outlines?.let { o -> Notification.BigPictureStyle().bigPicture(PlanMap.bitmap(plan, o, context.resources.displayMetrics.density)).setSummaryText(plan.text().lineSequence().first()) }
-                    ?: Notification.BigTextStyle().bigText(plan.text()),
+                Engine.model(context)?.outlines?.let { o -> Notification.BigPictureStyle().bigPicture(PlanMap.bitmap(plan, o, context.resources.displayMetrics.density)).setSummaryText(plan.text().lineSequence().first() + (extra?.let { "\n" + it } ?: "")) }
+                    ?: Notification.BigTextStyle().bigText(plan.text() + (extra?.let { "\n\n" + it } ?: "")),
             )
             .setSmallIcon(R.drawable.ic_stat_logo)
             .setContentIntent(open)
@@ -274,6 +276,7 @@ class PlanReceiver : BroadcastReceiver() {
             try {
                 DayPlan.notify(context)
                 runCatching { Odometer.remind(context) }
+                runCatching { TaxReserve.remind(context) }
             } finally {
                 pending.finish()
             }

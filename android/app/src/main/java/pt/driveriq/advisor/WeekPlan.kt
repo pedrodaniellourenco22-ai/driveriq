@@ -46,6 +46,27 @@ object WeekPlan {
     /** The best three hours of the afternoon (starting from 14:00, ending by 22:00). */
     fun afternoon(day: WeekDay): DayWindow? = best(day, 3, 14, 22)
 
+    /** "06–10h", from the hours of a window. */
+    fun span(w: DayWindow) = String.format("%02d–%02dh", w.from, w.to)
+
+    /** One line about [weekday] for the morning advice: how strong the day is, its best windows and when to start; null without data for it. */
+    fun todayLine(week: List<WeekDay>, weekday: Int): String? {
+        val d = week.firstOrNull { it.weekday == weekday } ?: return null
+        val rank = ranking(week)
+        val position = rank.indexOf(d)
+        val kind = when {
+            position < 2 -> "dos dias mais fortes"
+            position >= rank.size - 2 -> "dos dias mais fracos"
+            else -> "um dia médio"
+        }
+        val morning = morning(d)
+        val afternoon = afternoon(d)
+        val windows = listOfNotNull(morning?.let { "manhã " + span(it) }, afternoon?.let { "tarde " + span(it) }).joinToString(" e ")
+        return NAMES[weekday] + ": " + kind + " por hora (~" + Math.round(d.grossPerHourCents / 100.0) + " €/h)." +
+            (if (windows.isNotEmpty()) " Melhor: $windows." else "") +
+            (morning?.let { " Arranque sugerido " + String.format("%02d:00", it.from) + "." } ?: "")
+    }
+
     /** The weekdays from best to worst by what they pay per hour of the day. */
     fun ranking(week: List<WeekDay>): List<WeekDay> = week.sortedByDescending { it.grossPerHourCents }
 }

@@ -38,6 +38,16 @@ class WeekPlanTest {
         assertEquals(listOf(6, 1, 3), WeekPlan.ranking(week).map { it.weekday })
     }
 
+    @Test fun theMorningLineSaysHowStrongTheDayIsAndWhenToStart() {
+        val hours = listOf(6 to 1300, 7 to 1400, 8 to 1300, 9 to 1200, 10 to 900, 14 to 700, 15 to 900, 16 to 1000, 17 to 1250, 18 to 1300)
+        val week = listOf(day(1, 1100, hours), day(2, 900, hours), day(3, 950, hours), day(4, 1000, hours), day(6, 1200, hours))
+        val line = WeekPlan.todayLine(week, 6)!!
+        assertEquals("Sábado: dos dias mais fortes por hora (~12 €/h). Melhor: manhã 06–10h e tarde 16–19h. Arranque sugerido 06:00.", line)
+        assertEquals(true, WeekPlan.todayLine(week, 2)!!.contains("dos dias mais fracos"))
+        assertEquals(true, WeekPlan.todayLine(week, 4)!!.contains("um dia médio"))
+        assertNull(WeekPlan.todayLine(week, 0)) // no data for Sunday
+    }
+
     /** With the real model (personal data, outside the repository) the week is there and every weekday has its hours. */
     @Test fun theRealModelCarriesTheWeek() {
         val path = System.getenv("DRIVERIQ_MODEL") ?: return

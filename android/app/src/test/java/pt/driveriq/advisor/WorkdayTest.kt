@@ -107,6 +107,16 @@ class WorkdayTest {
     }
 
     @Test
+    fun theChargingOfADayPutInReplacesTheEstimate() {
+        val d = DaySummary.of(LocalDate.of(2026, 10, 21), 0L, 3_600_000L * 10, 200.0, 12_000, CarCosts(), plan = ExpensePlan())
+        val real = d.withCharging(1_000)
+        assertEquals(1_000, real.chargingCents)
+        assertEquals(d.netCents + d.chargingCents - 1_000, real.netCents)
+        assertEquals(d.realNetCents + d.chargingCents - 1_000, real.realNetCents)
+        assertEquals(d.grossCents, real.grossCents)
+    }
+
+    @Test
     fun chargesTheBridgesOnlyIntoLisbon() {
         // 25 de Abril: Almada (south) to Alcântara (north) pays; the way back does not.
         assertEquals(Tolls.PONTE_25_ABRIL, Tolls.crossed(38.684, -9.177, 38.694, -9.176))
