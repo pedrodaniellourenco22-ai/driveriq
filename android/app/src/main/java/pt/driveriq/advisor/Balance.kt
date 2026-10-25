@@ -53,8 +53,8 @@ object Balance {
     }
 
     /** Every month with days worked, newest first; [currentKey] ("2026-10") is the month still running. */
-    fun months(days: List<DaySummary>, jobCents: Int, currentKey: String, actualCharging: Map<String, Int> = emptyMap(), extraTolls: Map<String, Int> = emptyMap()): List<MonthBalance> =
-        Workday.byMonth(days, actualCharging, extraTolls).map { (key, t) -> MonthBalance(key, t.realNetCents, t.days, t.hours, verdict(t.realNetCents, jobCents), key == currentKey) }
+    fun months(days: List<DaySummary>, jobCents: Int, currentKey: String, actualCharging: Map<String, Int> = emptyMap(), extraTolls: Map<String, Int> = emptyMap(), actualKm: Map<String, Double> = emptyMap()): List<MonthBalance> =
+        Workday.byMonth(days, actualCharging, extraTolls, actualKm).map { (key, t) -> MonthBalance(key, t.realNetCents, t.days, t.hours, verdict(t.realNetCents, jobCents), key == currentKey) }
 
     /** How many of the latest finished months in a row (with enough days) fell short of the reference. */
     fun belowStreak(months: List<MonthBalance>, jobCents: Int): Int =

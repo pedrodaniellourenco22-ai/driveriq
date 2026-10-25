@@ -85,6 +85,28 @@ class WorkdayTest {
     }
 
     @Test
+    fun theKmOfTheMonthFromTheOdometerReplaceTheGpsOnes() {
+        val plan = ExpensePlan()
+        val day = { date: String -> DaySummary.of(LocalDate.parse(date), 0L, 3_600_000L * 10, 100.0, 10000, CarCosts(), plan = plan) }
+        val days = listOf(day("2026-09-01"), day("2026-09-02"))
+        val gps = Workday.byMonth(days).first().second
+        assertEquals(200.0, gps.km, 1e-9)
+        // the odometer says 300 km: the charging and the wear scale by 1,5
+        val real = Workday.byMonth(days, actualKm = mapOf("2026-09" to 300.0)).first().second
+        assertEquals(300.0, real.km, 1e-9)
+        assertEquals(true, real.kmReal)
+        assertEquals(Math.round(gps.chargingCents * 1.5).toInt(), real.chargingCents)
+        assertEquals(Math.round(gps.costs.wearCents * 1.5).toInt(), real.costs.wearCents)
+        val moreKmCost = (real.chargingCents - gps.chargingCents) + (real.costs.wearCents - gps.costs.wearCents)
+        assertEquals(gps.realNetCents - moreKmCost, real.realNetCents)
+        // the charging really paid still wins over the estimate
+        val both = Workday.byMonth(days, mapOf("2026-09" to 2500), actualKm = mapOf("2026-09" to 300.0)).first().second
+        assertEquals(2500, both.chargingCents)
+        // taxes do not depend on the km
+        assertEquals(gps.costs.socialCents, real.costs.socialCents)
+    }
+
+    @Test
     fun chargesTheBridgesOnlyIntoLisbon() {
         // 25 de Abril: Almada (south) to Alcântara (north) pays; the way back does not.
         assertEquals(Tolls.PONTE_25_ABRIL, Tolls.crossed(38.684, -9.177, 38.694, -9.176))

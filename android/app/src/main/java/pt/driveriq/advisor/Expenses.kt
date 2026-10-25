@@ -44,6 +44,21 @@ object WeeklyActuals {
     }
 }
 
+/** The km driven for work in a month, from the odometer, by month "2026-10": they replace what the GPS counted (which misses stretches and empty km). */
+object KmActuals {
+    private fun p(context: Context) = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE)
+
+    fun load(context: Context): Map<String, Double> =
+        p(context).all.filterKeys { it.startsWith("kmmonth_") }.mapNotNull { (k, v) -> (v as? Float)?.let { k.removePrefix("kmmonth_") to it.toDouble() } }.toMap()
+
+    /** Sets the month's km; null removes them. */
+    fun set(context: Context, month: String, km: Double?) {
+        val e = p(context).edit()
+        if (km == null) e.remove("kmmonth_$month") else e.putFloat("kmmonth_$month", km.toFloat())
+        e.apply()
+    }
+}
+
 /** The tolls paid in a month besides the bridges (the Via Verde statement), by month "2026-10", in cents. */
 object TollActuals {
     private fun p(context: Context) = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE)

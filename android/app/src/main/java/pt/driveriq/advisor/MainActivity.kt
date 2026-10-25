@@ -65,6 +65,10 @@ class MainActivity : Activity() {
                 }
                 refresh()
             },
+            setKm = { month, km ->
+                KmActuals.set(this, month, km)
+                refresh()
+            },
             setWeekly = { week, uber, bolt ->
                 WeeklyActuals.set(this, week, uber, bolt)
                 refresh()
@@ -171,6 +175,7 @@ class MainActivity : Activity() {
             actualCharging = ChargingActuals.load(this),
             extraTolls = TollActuals.load(this),
             weeklyActuals = WeeklyActuals.load(this),
+            monthKm = KmActuals.load(this),
             dayGoalCents = prefs.dailyGoalCents,
             monthGoalCents = prefs.monthGoalCents,
             expenses = ExpensePlan.load(this),

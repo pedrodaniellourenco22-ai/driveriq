@@ -70,6 +70,8 @@ data class Totals(
     val chargingReal: Boolean = false,
     /** Tolls the driver put in for the month (from the Via Verde statement): taken off the net on top of the bridges counted by the GPS. */
     val viaVerdeCents: Int = 0,
+    /** The km are what the driver put in (from the odometer), not what the GPS counted. */
+    val kmReal: Boolean = false,
 )
 
 /**
@@ -197,6 +199,19 @@ object Workday {
     fun withActualCharging(t: Totals, cents: Int?): Totals =
         if (cents == null) t else t.copy(chargingCents = cents, netCents = t.netCents + t.chargingCents - cents, realNetCents = t.realNetCents + t.chargingCents - cents, chargingReal = true)
 
+    /**
+     * A month's totals with the km the driver put in ([km], from the odometer) in place of the GPS ones: what depends on the km (the
+     * estimated charging and the wear of tyres, depreciation and cleaning) follows them, and so does the net.
+     */
+    fun withActualKm(t: Totals, km: Double?): Totals {
+        if (km == null || km <= 0 || t.km <= 0) return t
+        val k = km / t.km
+        val charging = Math.round(t.chargingCents * k).toInt()
+        val wear = Math.round(t.costs.wearCents * k).toInt()
+        val extra = (charging - t.chargingCents) + (wear - t.costs.wearCents)
+        return t.copy(km = km, chargingCents = charging, netCents = t.netCents - (charging - t.chargingCents), realNetCents = t.realNetCents - extra, costs = t.costs.copy(wearCents = wear), kmReal = true)
+    }
+
     /** A month's totals with the tolls the driver paid on top of the bridges ([cents], from the Via Verde statement) taken off the net. */
     fun withExtraTolls(t: Totals, cents: Int?): Totals =
         if (cents == null || cents <= 0) t else t.copy(netCents = t.netCents - cents, realNetCents = t.realNetCents - cents, viaVerdeCents = cents)
@@ -205,8 +220,8 @@ object Workday {
      * The months, newest first; [actualCharging] (month "2026-10" → cents paid) replaces the estimated charging of those months, and
      * [extraTolls] (month → cents) is what was paid in tolls besides the bridges.
      */
-    fun byMonth(days: List<DaySummary>, actualCharging: Map<String, Int> = emptyMap(), extraTolls: Map<String, Int> = emptyMap()): List<Pair<String, Totals>> =
-        days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to withExtraTolls(withActualCharging(totals(v), actualCharging[k]), extraTolls[k]) }.sortedByDescending { it.first }
+    fun byMonth(days: List<DaySummary>, actualCharging: Map<String, Int> = emptyMap(), extraTolls: Map<String, Int> = emptyMap(), actualKm: Map<String, Double> = emptyMap()): List<Pair<String, Totals>> =
+        days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to withExtraTolls(withActualCharging(withActualKm(totals(v), actualKm[k]), actualCharging[k]), extraTolls[k]) }.sortedByDescending { it.first }
 }
 
 /**
