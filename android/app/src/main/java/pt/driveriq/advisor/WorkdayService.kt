@@ -55,7 +55,11 @@ class WorkdayService : Service(), LocationListener {
         val meters = prev.distanceTo(loc)
         val seconds = (loc.time - prev.time) / 1000.0
         if (seconds <= 0 || meters / seconds > 50) return // > 180 km/h: a GPS jump, not driving
-        if (Workday.current(this) != null) {
+        if (Personal.running(this)) {
+            // A personal trip: its km are not the work's, and no bridge toll is counted for it.
+            Personal.addKm(this, meters / 1000.0)
+            nm.notify(ID, notification())
+        } else if (Workday.current(this) != null) {
             Workday.addKm(this, meters / 1000.0)
             Tolls.onMove(this, prev.latitude, prev.longitude, loc.latitude, loc.longitude)
             nm.notify(ID, notification())
@@ -63,11 +67,12 @@ class WorkdayService : Service(), LocationListener {
     }
 
     private fun notification(): Notification {
+        val personal = Personal.running(this)
         val day = Workday.current(this)
-        val text = day?.let { String.format(Locale("pt", "PT"), "%.1f km · faturado %s · líquido real %s", it.km, Engine.eur(it.grossCents.toLong()), Engine.eur(it.realNetCents.toLong())) } ?: "GPS ligado (zona melhor quando parado)"
+        val text = if (personal) String.format(Locale("pt", "PT"), "%.1f km · fora dos ganhos", Personal.currentKm(this)) else day?.let { String.format(Locale("pt", "PT"), "%.1f km · faturado %s · líquido real %s", it.km, Engine.eur(it.grossCents.toLong()), Engine.eur(it.realNetCents.toLong())) } ?: "GPS ligado (zona melhor quando parado)"
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle(if (day != null) "Dia de trabalho" else "DriverIQ")
+            .setContentTitle(if (personal) "Viagem pessoal" else if (day != null) "Dia de trabalho" else "DriverIQ")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_logo)
             .setOngoing(true)
@@ -111,7 +116,7 @@ class WorkdayService : Service(), LocationListener {
 
         /** Stops the GPS started by [startGps] (not the working day's). */
         fun stopGps(context: Context) {
-            if (Workday.current(context) == null) context.stopService(Intent(context, WorkdayService::class.java))
+            if (Workday.current(context) == null && !Personal.running(context)) context.stopService(Intent(context, WorkdayService::class.java))
         }
 
         fun start(context: Context) {

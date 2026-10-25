@@ -72,7 +72,8 @@ class HomeSnapshotTest {
 
     @Test
     fun inicio_diaACorrer() {
-        paparazzi.snapshot(screen(running, NavBar.HOME, 740))
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2300))
+        paparazzi.snapshot(screen(running, NavBar.HOME))
     }
 
     @Test
@@ -123,6 +124,26 @@ class HomeSnapshotTest {
         click(v, "Meses")
         open(v, "Outubro 2026")
         paparazzi.snapshot(v)
+    }
+
+    private val personalTrips = listOf(
+        PersonalTrip(LocalDate.parse("2026-09-20"), 1L, 1L, 18.0, "Fim de semana", manual = true),
+        PersonalTrip(LocalDate.parse("2026-10-03"), day("2026-10-03", 9, 9.5, 0.0, 0).startedAt, day("2026-10-03", 9, 9.5, 0.0, 0).endedAt ?: 0L, 12.4, "Supermercado"),
+        PersonalTrip(LocalDate.parse("2026-10-17"), day("2026-10-17", 18, 19.0, 0.0, 0).startedAt, day("2026-10-17", 18, 19.0, 0.0, 0).endedAt ?: 0L, 46.0, "Jantar fora"),
+        PersonalTrip(LocalDate.parse("2026-10-22"), 3L, 3L, 8.0, null, manual = true),
+    )
+
+    /** The personal trips page (apart from the earnings), and the card on the home page. */
+    @Test
+    fun pessoal_pagina() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2900))
+        paparazzi.snapshot(screen(running.copy(personalTrips = personalTrips, monthKm = mapOf("2026-10" to 4_720.0)), NavBar.PERSONAL))
+    }
+
+    @Test
+    fun pessoal_aCorrer() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 1500))
+        paparazzi.snapshot(screen(running.copy(personalRunning = true, personalSince = personalTrips[2].startedAt, personalKm = 3.4, personalTrips = personalTrips), NavBar.PERSONAL))
     }
 
     /** A month opened: the button for what was really paid for charging; and one with the amount already put in. */

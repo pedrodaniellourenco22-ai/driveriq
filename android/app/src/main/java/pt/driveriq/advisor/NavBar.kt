@@ -30,6 +30,9 @@ class NavBar(private val context: Context, private val selected: Int, private va
         const val OFFERS = 2
         const val EARNINGS = 3
         const val SETTINGS = 4
+
+        /** Not in the bar: opened from the home page (the personal trips). */
+        const val PERSONAL = 5
         private val LABELS = listOf("Início", "Conselho", "Propostas", "Ganhos", "Definições")
     }
 

@@ -69,6 +69,24 @@ class MainActivity : Activity() {
                 ChargingDay.set(this, java.time.LocalDate.now(Zones.LISBON), cents)
                 refresh()
             },
+            startPersonal = { startPersonal() },
+            stopPersonal = { km, note ->
+                Personal.stop(this, km, note)
+                if (Workday.current(this) == null) WorkdayService.stopGps(this)
+                refresh()
+            },
+            addPersonal = { date, km, note ->
+                Personal.add(this, date, km, note)
+                refresh()
+            },
+            deletePersonal = { startedAt ->
+                Personal.delete(this, startedAt)
+                refresh()
+            },
+            setPersonalCharging = { month, cents ->
+                PersonalCharging.set(this, month, cents)
+                refresh()
+            },
             addReading = { km ->
                 Odometer.add(this, java.time.LocalDate.now(Zones.LISBON), km)
                 refresh()
@@ -183,8 +201,14 @@ class MainActivity : Activity() {
             actualCharging = ChargingActuals.load(this),
             extraTolls = TollActuals.load(this),
             weeklyActuals = WeeklyActuals.load(this),
-            // The km read from the odometer readings; the month's total put in by hand wins over them.
-            monthKm = Odometer.monthKms(Odometer.load(this)) + KmActuals.load(this),
+            // The work km: the odometer ones minus the personal trips'; the month's total put in by hand wins over them.
+            monthKm = Personal.workKms(Odometer.monthKms(Odometer.load(this)), Personal.monthKm(Personal.load(this))) + KmActuals.load(this),
+            personalRunning = Personal.running(this),
+            personalSince = Personal.startedAt(this),
+            personalKm = Personal.currentKm(this),
+            personalTrips = Personal.load(this),
+            personalCharging = PersonalCharging.load(this),
+            carCosts = Workday.car(this),
             odometerDue = Odometer.due(Odometer.load(this), java.time.LocalDate.now(Zones.LISBON)),
             carKm = CarStore.load(this).odometerKm,
             dayGoalCents = prefs.dailyGoalCents,
@@ -206,6 +230,17 @@ class MainActivity : Activity() {
     }
 
     /** Ends the day; the odometer km, if given, replace the GPS km. */
+    /** Starts a personal trip: the GPS must be allowed; the permission is asked first when it is not. */
+    private fun startPersonal() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 3)
+            return
+        }
+        Personal.start(this)
+        WorkdayService.startGps(this)
+        refresh()
+    }
+
     private fun endDay() {
         val km = EditText(this).apply {
             hint = "Km pelo conta-km (opcional)"
@@ -225,6 +260,10 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 3 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            startPersonal()
+            return
+        }
         if (requestCode == 2 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             WorkdayService.start(this)
             refresh()

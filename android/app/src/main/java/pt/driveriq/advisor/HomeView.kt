@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -51,6 +52,13 @@ data class HomeState(
     val odometerDue: Boolean = false,
     /** The car's km now, to start the dialog from. */
     val carKm: Double = 0.0,
+    /** The personal trips, apart from the work (their own page). */
+    val personalRunning: Boolean = false,
+    val personalSince: Long = 0L,
+    val personalKm: Double = 0.0,
+    val personalTrips: List<PersonalTrip> = emptyList(),
+    val personalCharging: Map<String, Int> = emptyMap(),
+    val carCosts: CarCosts = CarCosts(),
     /** The usual goal for a day (cents of invoiced, 0 = off) and the goal for the month (cents of real net, 0 = off). */
     val dayGoalCents: Int = 0,
     val monthGoalCents: Int = 0,
@@ -80,6 +88,12 @@ class HomeActions(
     val addReading: (Double) -> Unit = {},
     /** The driver says what he paid for charging today (cents); null goes back to the estimate. */
     val setChargingToday: (Int?) -> Unit = {},
+    /** The personal trips (apart from the work): start, stop (km of the odometer and a note), add by hand, delete, and the real charging of the month. */
+    val startPersonal: () -> Unit = {},
+    val stopPersonal: (Double?, String?) -> Unit = { _, _ -> },
+    val addPersonal: (LocalDate, Double, String?) -> Unit = { _, _, _ -> },
+    val deletePersonal: (Long) -> Unit = {},
+    val setPersonalCharging: (String, Int?) -> Unit = { _, _ -> },
     /** The driver edits a goal or an expense on the page Ganhos: "dayGoal", "monthGoal", "insurance" (euros), "irs" (%), "social" (1 = on, 0 = off). */
     val setValue: (String, Double) -> Unit = { _, _ -> },
 )
@@ -152,6 +166,211 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         background = rounded(fill, 14)
         setPadding(dp(12), dp(12), dp(12), dp(12))
         setOnClickListener { onClick() }
+    }
+
+    // ---- Viagens pessoais: the car's own use, apart from the work ----
+
+    /** A button for something that stops (red outline). */
+    private fun dangerButton(label: String, onClick: () -> Unit) = text(label, 13.5f, C.red, bold = true).apply {
+        gravity = Gravity.CENTER
+        minHeight = dp(44)
+        background = rounded(Color.TRANSPARENT, 12, Color.parseColor("#5B2B2B"))
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        setOnClickListener { onClick() }
+    }
+
+    private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.of("Europe/Lisbon")).toLocalTime().toString().take(5)
+
+    /** On the home page: start or stop a personal trip, and the way to the page of the personal trips. */
+    private fun personalCard(s: HomeState): View {
+        val c = card()
+        c.addView(spread(title("Viagem pessoal"), text("fora dos ganhos", 11f, C.faint)))
+        if (s.personalRunning) {
+            c.below(text("A decorrer desde ${timeOf(s.personalSince)} · ${String.format(pt, "%.1f km", s.personalKm)}", 14f, C.text, bold = true), 10)
+            c.below(dangerButton("Parar a viagem pessoal") { askStopPersonal(s.personalKm) }, 12)
+        } else {
+            c.below(text("Uso do carro que não é trabalho: os km e o custo ficam à parte e não entram nos ganhos.", 13f, C.muted), 8)
+            c.below(ghostButton("Iniciar viagem pessoal") { actions.startPersonal() }, 12)
+        }
+        c.below(
+            text("Ver as viagens pessoais ›", 13f, C.green, bold = true).apply {
+                setPadding(0, dp(8), 0, dp(4))
+                setOnClickListener { actions.openTab(NavBar.PERSONAL) }
+            },
+            6,
+        )
+        return c
+    }
+
+    /**
+     * The page of the personal trips: start or stop one, what the month's personal km cost (energy, depreciation, tyres and cleaning)
+     * kept apart from the earnings, how the odometer km split between work and personal, and the trips.
+     */
+    private fun personalPage(s: HomeState): View {
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(text("Fora dos ganhos: só mostram o que o carro te custa quando o usas para ti.", 13f, C.muted))
+        // Start or stop
+        val control = card()
+        if (s.personalRunning) {
+            control.addView(title("A decorrer"))
+            control.below(text(String.format(pt, "%.1f km", s.personalKm), 34f, C.text, bold = true), 6)
+            control.addView(text("desde ${timeOf(s.personalSince)} · o GPS conta; o dia de trabalho fica em pausa", 12f, C.muted))
+            control.below(dangerButton("Parar a viagem pessoal") { askStopPersonal(s.personalKm) }, 16)
+        } else {
+            control.addView(title("Nova viagem"))
+            control.below(text("Toca em iniciar quando saíres para uma viagem tua e em parar quando chegares. Se um dia de trabalho estiver a contar, fica em pausa até parares.", 13f, C.muted), 8)
+            control.below(pill("Iniciar viagem pessoal", C.green, Color.parseColor("#0B0F17")) { actions.startPersonal() }, 14)
+        }
+        col.below(control, 14)
+
+        // The month
+        val month = LocalDate.now().toString().take(7)
+        val monthName = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM", pt))
+        val km = Personal.monthKm(s.personalTrips)[month] ?: 0.0
+        val real = s.personalCharging[month]
+        val costs = Personal.costs(km, s.expenses, s.carCosts, real)
+        val hero = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(C.card, 20, C.border)
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+        }
+        hero.addView(title("Este mês · $monthName"))
+        hero.below(text(String.format(pt, "%.0f km", km) + " pessoais", 30f, C.text, bold = true), 6)
+        hero.addView(text("Custo do carro: ${eur(costs.totalCents)} · fica de fora dos ganhos", 13f, C.amber))
+        hero.divider(16)
+        fun line(label: String, cents: Int) = hero.below(spread(text(label, 14f, C.muted), text(eur(cents), 14f, C.text, bold = true)), 10)
+        line(if (real != null) "Energia (valor real)" else "Energia (estimada pelos km)", costs.energyCents)
+        line("Desvalorização do carro", costs.depreciationCents)
+        line("Pneus e limpeza", costs.wearCents)
+        s.monthKm[month]?.let { work ->
+            hero.divider(14)
+            hero.below(text("No conta-quilómetros deste mês: trabalho ${String.format(pt, "%.0f", work)} km + pessoais ${String.format(pt, "%.0f", km)} km", 12f, C.muted), 10)
+        }
+        hero.below(ghostButton(if (real != null) "Alterar a energia pessoal do mês" else "Energia pessoal do mês (valor real)") { askPersonalCharging(month, monthName, real) }, 16)
+        hero.below(ghostButton("Adicionar uma viagem pessoal (km)") { askAddPersonal() }, 8)
+        col.below(hero, 12)
+
+        // Earlier months
+        val others = Personal.monthKm(s.personalTrips).filterKeys { it != month }.toSortedMap(compareByDescending { it })
+        if (others.isNotEmpty()) {
+            col.below(sectionLabel("Meses anteriores"), 28)
+            for ((m, k) in others.entries.take(6)) {
+                val label = LocalDate.parse("$m-01").format(DateTimeFormatter.ofPattern("MMMM yyyy", pt)).replaceFirstChar { it.uppercase(pt) }
+                val cost = Personal.costs(k, s.expenses, s.carCosts, s.personalCharging[m]).totalCents
+                col.below(
+                    card().apply {
+                        addView(spread(text(label, 15f, C.text, bold = true), text(String.format(pt, "%.0f km", k), 15f, C.text, bold = true)))
+                        addView(text("Custo do carro ${eur(cost)}", 12f, C.muted))
+                    },
+                    8,
+                )
+            }
+        }
+
+        // The trips
+        col.below(sectionLabel("Viagens", "Toca numa viagem para a apagar, se foi engano"), 28)
+        if (s.personalTrips.isEmpty()) {
+            col.below(card().apply { addView(text("Ainda sem viagens pessoais.", 14f, C.muted)) }, 10)
+        } else {
+            val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", pt)
+            for (t in s.personalTrips.sortedByDescending { it.startedAt }.take(30)) {
+                val minutes = ((t.endedAt - t.startedAt) / 60_000).toInt()
+                val sub = listOfNotNull(
+                    if (t.manual) "posta à mão" else if (minutes > 0) hours(minutes / 60.0) else null,
+                    t.note,
+                ).joinToString(" · ")
+                col.below(
+                    card().apply {
+                        addView(spread(text(t.date.format(dayFmt).replace(".", ""), 15f, C.text, bold = true), text(String.format(pt, "%.1f km", t.km), 15f, C.text, bold = true)))
+                        if (sub.isNotEmpty()) addView(text(sub, 12f, C.muted))
+                        setOnClickListener { askDeletePersonal(t) }
+                    },
+                    8,
+                )
+            }
+        }
+        return col
+    }
+
+    /** Stops the trip: the km of the GPS can be replaced by the odometer's, and a note added. */
+    private fun askStopPersonal(gpsKm: Double) {
+        val km = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = String.format(pt, "km do GPS: %.1f (opcional: os do conta-quilómetros)", gpsKm)
+        }
+        val note = android.widget.EditText(context).apply { hint = "Nota (opcional), ex. supermercado" }
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(km)
+            addView(note)
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Parar a viagem pessoal?")
+            .setView(box)
+            .setPositiveButton("Parar") { _, _ -> actions.stopPersonal(km.text.toString().replace(',', '.').toDoubleOrNull(), note.text.toString()) }
+            .setNegativeButton("Continuar", null)
+            .show()
+    }
+
+    /** Adds a personal trip that was not started in the app. */
+    private fun askAddPersonal() {
+        val date = android.widget.EditText(context).apply {
+            hint = "Dia (aaaa-mm-dd)"
+            setText(LocalDate.now().toString())
+        }
+        val km = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "Km da viagem"
+        }
+        val note = android.widget.EditText(context).apply { hint = "Nota (opcional)" }
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(date)
+            addView(km)
+            addView(note)
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Viagem pessoal")
+            .setMessage("Uma viagem tua que não iniciaste na app. Os km entram nos pessoais e saem dos de trabalho.")
+            .setView(box)
+            .setPositiveButton("Guardar") { _, _ ->
+                val d = runCatching { LocalDate.parse(date.text.toString().trim()) }.getOrNull()
+                val k = km.text.toString().replace(',', '.').toDoubleOrNull()
+                if (d != null && k != null && k > 0) actions.addPersonal(d, k, note.text.toString())
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun askDeletePersonal(t: PersonalTrip) {
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Apagar esta viagem?")
+            .setMessage(String.format(pt, "%.1f km em %s", t.km, t.date))
+            .setPositiveButton("Apagar") { _, _ -> actions.deletePersonal(t.startedAt) }
+            .setNegativeButton("Manter", null)
+            .show()
+    }
+
+    /** What was really paid for the personal charging in the month, when known. */
+    private fun askPersonalCharging(month: String, label: String, current: Int?) {
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "ex. 32,40"
+            if (current != null) setText(String.format(pt, "%.2f", current / 100.0))
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Energia pessoal · $label")
+            .setMessage("Quanto pagaste neste mês pelos carregamentos para uso pessoal, em euros. Fica no lugar da estimativa pelos km. Não entra nos ganhos.")
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()
+                if (v != null && v >= 0) actions.setPersonalCharging(month, (v * 100).roundToInt())
+            }
+            .setNeutralButton("Voltar ao estimado") { _, _ -> actions.setPersonalCharging(month, null) }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     // ---- Design: sections, buttons and the receipt ----
@@ -258,6 +477,16 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                     col.below(weekCard(s.week), 10)
                 }
             }
+            NavBar.PERSONAL -> {
+                col.addView(
+                    text("‹ Início", 13f, C.green, bold = true).apply {
+                        setPadding(0, 0, dp(12), dp(8))
+                        setOnClickListener { actions.openTab(NavBar.HOME) }
+                    },
+                )
+                col.addView(text("Viagens pessoais", 24f, C.text, bold = true))
+                col.below(personalPage(s), 4)
+            }
             NavBar.OFFERS -> {
                 col.addView(text("Propostas", 24f, C.text, bold = true))
                 col.below(offersPage(s.decisions), 16)
@@ -272,6 +501,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 for (p in s.problems) col.below(problem(p), 8)
                 col.below(todayCard(s), 12)
                 nextStop(s.plan)?.let { col.below(it, 12) }
+                col.below(personalCard(s), 12)
             }
         }
         return col
