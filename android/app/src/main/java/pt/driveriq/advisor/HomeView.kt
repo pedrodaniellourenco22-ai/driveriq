@@ -41,6 +41,8 @@ data class HomeState(
     val car: CarProfile? = null,
     /** What was really paid for charging, by month. */
     val actualCharging: Map<String, Int> = emptyMap(),
+    /** The tolls paid by month besides the bridges (Via Verde). */
+    val extraTolls: Map<String, Int> = emptyMap(),
     /** The usual goal for a day (cents of invoiced, 0 = off) and the goal for the month (cents of real net, 0 = off). */
     val dayGoalCents: Int = 0,
     val monthGoalCents: Int = 0,
@@ -60,6 +62,8 @@ class HomeActions(
     val setOutcome: (String, String) -> Unit = { _, _ -> },
     /** The driver says what he really paid for charging in a month ("2026-10", cents); null goes back to the estimate. */
     val setCharging: (String, Int?) -> Unit = { _, _ -> },
+    /** The driver says what he paid in tolls in a month besides the bridges (Via Verde); null removes it. */
+    val setTolls: (String, Int?) -> Unit = { _, _ -> },
     /** The driver edits a goal or an expense on the page Ganhos: "dayGoal", "monthGoal", "insurance" (euros), "irs" (%), "social" (1 = on, 0 = off). */
     val setValue: (String, Double) -> Unit = { _, _ -> },
 )
@@ -689,7 +693,8 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         }
         line("Faturado (Uber + Bolt)", t.grossCents, minus = false, color = C.text)
         line(if (t.chargingReal) "Carregamento (valor real)" else "Carregamento", t.chargingCents)
-        line("Portagens", t.tollsCents)
+        line("Portagens (pontes, pelo GPS)", t.tollsCents)
+        line("Portagens da Via Verde (valor do mês)", t.viaVerdeCents)
         line("Pneus, desvalorização e limpeza", t.costs.wearCents)
         line("Seguro", t.costs.insuranceCents)
         line("Outras despesas", t.costs.otherCents)
@@ -731,6 +736,13 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 },
                 8,
             )
+            detail.below(
+                text(if (t.viaVerdeCents > 0) "Alterar as portagens da Via Verde" else "Colocar as portagens pagas (Via Verde)", 13f, C.green, bold = true).apply {
+                    setPadding(0, dp(6), 0, dp(6))
+                    setOnClickListener { askTolls(monthKey, label, if (t.viaVerdeCents > 0) t.viaVerdeCents else null) }
+                },
+                4,
+            )
             if (!t.chargingReal) detail.below(text("O carregamento está estimado pelos km. Com os relatórios da PowerDot podes pôr aqui o valor exato deste mês.", 11f, C.faint), 2)
         }
         if (days.size > 1) {
@@ -752,12 +764,12 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
      * The balance, at the end of Ganhos: this month against what another job would pay, how the last months went, and the car against its
      * planned sale (the km left, its estimated value). Only signals: the decision is the driver's.
      */
-    private fun balanceCard(days: List<DaySummary>, jobCents: Int, car: CarProfile?, actual: Map<String, Int> = emptyMap()): View? {
+    private fun balanceCard(days: List<DaySummary>, jobCents: Int, car: CarProfile?, actual: Map<String, Int> = emptyMap(), tolls: Map<String, Int> = emptyMap()): View? {
         if (jobCents <= 0 && car == null) return null
         val c = card()
         c.addView(spread(title("Balanço"), text("só um sinal", 11f, C.faint)))
         if (jobCents > 0) {
-            val months = Balance.months(days, jobCents, LocalDate.now().toString().take(7), actual)
+            val months = Balance.months(days, jobCents, LocalDate.now().toString().take(7), actual, tolls)
             val netNow = months.firstOrNull { it.current }?.netCents ?: 0
             c.below(text("Trabalho · este mês", 13f, C.muted), 12)
             c.below(spread(text(eur(netNow), 22f, if (netNow >= jobCents) C.green else C.text, bold = true), text("de ${eur(jobCents)} noutro trabalho", 12f, C.muted)), 4)
@@ -856,6 +868,26 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         return c
     }
 
+    /** Asks what was paid in tolls in the month besides the bridges (the Via Verde statement). */
+    private fun askTolls(monthKey: String, label: String, current: Int?) {
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "ex. 45,60"
+            if (current != null) setText(String.format(pt, "%.2f", current / 100.0))
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Portagens · " + label)
+            .setMessage("O total das portagens que pagaste neste mês na Via Verde, em euros (sem as pontes, que a app já soma pelo GPS). Fica descontado ao líquido do mês.")
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()
+                if (v != null && v >= 0) actions.setTolls(monthKey, if (v == 0.0) null else (v * 100).roundToInt())
+            }
+            .setNeutralButton("Remover") { _, _ -> actions.setTolls(monthKey, null) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     /** Asks how much was really paid for charging in the month (from the PowerDot reports, for instance). */
     private fun askCharging(monthKey: String, label: String, current: Int?) {
         val input = android.widget.EditText(context).apply {
@@ -884,7 +916,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                 addView(title("Ainda sem dias terminados"))
                 below(text("Cada dia que terminas fica aqui, com o líquido real (depois do seguro, dos pneus, da desvalorização e dos impostos), somado por semana e por mês.", 14f, C.muted), 10)
             })
-            balanceCard(days, jobCents, car, actual)?.let { col.below(it, 12) }
+            balanceCard(days, jobCents, car, actual, state?.extraTolls.orEmpty())?.let { col.below(it, 12) }
             if (state != null) col.below(editCard(state), 12)
             return col
         }
@@ -893,7 +925,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val thisMonth = days.filter { it.date.year == today.year && it.date.month == today.month }
         val pair = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         pair.addView(summaryTile("Esta semana", Workday.totals(thisWeek)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        pair.addView(summaryTile("Este mês", Workday.byMonth(days, actual).firstOrNull { it.first == today.toString().take(7) }?.second ?: Workday.totals(thisMonth), state?.monthGoalCents ?: 0), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+        pair.addView(summaryTile("Este mês", Workday.byMonth(days, actual, state?.extraTolls.orEmpty()).firstOrNull { it.first == today.toString().take(7) }?.second ?: Workday.totals(thisMonth), state?.monthGoalCents ?: 0), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
         col.addView(pair)
 
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -918,7 +950,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                     val range = "${first.format(shortFmt).replace(".", "")} – ${first.plusDays(6).format(shortFmt).replace(".", "")}"
                     list.below(periodRow("Semana ${key.substringAfter("-S").trimStart('0')}", "$range · ${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inWeek), 8)
                 }
-                1 -> for ((key, t) in Workday.byMonth(days, actual).take(12)) {
+                1 -> for ((key, t) in Workday.byMonth(days, actual, state?.extraTolls.orEmpty()).take(12)) {
                     val inMonth = days.filter { it.date.toString().startsWith(key) }
                     val label = LocalDate.parse("$key-01").format(monthFmt).replaceFirstChar { it.uppercase(pt) }
                     list.below(periodRow(label, "${t.days} ${if (t.days == 1) "dia" else "dias"} · ${hours(t.hours)}", t, inMonth, key), 8)
@@ -939,7 +971,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         col.below(tabs, 14)
         col.below(list, 4)
         show(0)
-        balanceCard(days, jobCents, car, actual)?.let { col.below(it, 16) }
+        balanceCard(days, jobCents, car, actual, state?.extraTolls.orEmpty())?.let { col.below(it, 16) }
         if (state != null) col.below(editCard(state), 16)
         return col
     }

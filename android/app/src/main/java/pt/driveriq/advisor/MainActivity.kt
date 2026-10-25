@@ -65,6 +65,10 @@ class MainActivity : Activity() {
                 }
                 refresh()
             },
+            setTolls = { month, cents ->
+                TollActuals.set(this, month, cents)
+                refresh()
+            },
             setCharging = { month, cents ->
                 ChargingActuals.set(this, month, cents)
                 refresh()
@@ -161,6 +165,7 @@ class MainActivity : Activity() {
             jobCents = prefs.jobCents,
             car = CarStore.load(this),
             actualCharging = ChargingActuals.load(this),
+            extraTolls = TollActuals.load(this),
             dayGoalCents = prefs.dailyGoalCents,
             monthGoalCents = prefs.monthGoalCents,
             expenses = ExpensePlan.load(this),

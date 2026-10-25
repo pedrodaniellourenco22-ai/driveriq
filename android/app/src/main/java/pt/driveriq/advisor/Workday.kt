@@ -61,6 +61,8 @@ data class Totals(
     val costs: DayCosts = DayCosts(),
     /** The charging is what the driver paid in the month (from the charging reports), not the estimate from the km. */
     val chargingReal: Boolean = false,
+    /** Tolls the driver put in for the month (from the Via Verde statement): taken off the net on top of the bridges counted by the GPS. */
+    val viaVerdeCents: Int = 0,
 )
 
 /**
@@ -163,9 +165,16 @@ object Workday {
     fun withActualCharging(t: Totals, cents: Int?): Totals =
         if (cents == null) t else t.copy(chargingCents = cents, netCents = t.netCents + t.chargingCents - cents, realNetCents = t.realNetCents + t.chargingCents - cents, chargingReal = true)
 
-    /** The months, newest first; [actualCharging] (month "2026-10" → cents paid) replaces the estimated charging of those months. */
-    fun byMonth(days: List<DaySummary>, actualCharging: Map<String, Int> = emptyMap()): List<Pair<String, Totals>> =
-        days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to withActualCharging(totals(v), actualCharging[k]) }.sortedByDescending { it.first }
+    /** A month's totals with the tolls the driver paid on top of the bridges ([cents], from the Via Verde statement) taken off the net. */
+    fun withExtraTolls(t: Totals, cents: Int?): Totals =
+        if (cents == null || cents <= 0) t else t.copy(netCents = t.netCents - cents, realNetCents = t.realNetCents - cents, viaVerdeCents = cents)
+
+    /**
+     * The months, newest first; [actualCharging] (month "2026-10" → cents paid) replaces the estimated charging of those months, and
+     * [extraTolls] (month → cents) is what was paid in tolls besides the bridges.
+     */
+    fun byMonth(days: List<DaySummary>, actualCharging: Map<String, Int> = emptyMap(), extraTolls: Map<String, Int> = emptyMap()): List<Pair<String, Totals>> =
+        days.groupBy { it.date.toString().take(7) }.map { (k, v) -> k to withExtraTolls(withActualCharging(totals(v), actualCharging[k]), extraTolls[k]) }.sortedByDescending { it.first }
 }
 
 /**

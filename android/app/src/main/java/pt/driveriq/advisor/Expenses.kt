@@ -20,6 +20,21 @@ object ChargingActuals {
     }
 }
 
+/** The tolls paid in a month besides the bridges (the Via Verde statement), by month "2026-10", in cents. */
+object TollActuals {
+    private fun p(context: Context) = context.getSharedPreferences("driveriq", Context.MODE_PRIVATE)
+
+    fun load(context: Context): Map<String, Int> =
+        p(context).all.filterKeys { it.startsWith("viaverde_") }.mapNotNull { (k, v) -> (v as? Int)?.let { k.removePrefix("viaverde_") to it } }.toMap()
+
+    /** Sets the month's amount; null removes it. */
+    fun set(context: Context, month: String, cents: Int?) {
+        val e = p(context).edit()
+        if (cents == null) e.remove("viaverde_$month") else e.putInt("viaverde_$month", cents)
+        e.apply()
+    }
+}
+
 /** An expense that is not planned in the other fields: a name, an amount in cents, and how often it comes ("dia", "mes" or "ano"). */
 data class OtherExpense(val name: String, val cents: Int, val period: String = "mes")
 

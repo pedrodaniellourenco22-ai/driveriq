@@ -119,7 +119,7 @@ class HomeSnapshotTest {
 
     @Test
     fun ganhos_mesComValorReal() {
-        val v = screen(running.copy(actualCharging = mapOf("2026-10" to 17_900)), NavBar.EARNINGS, 1100)
+        val v = screen(running.copy(actualCharging = mapOf("2026-10" to 17_900), extraTolls = mapOf("2026-10" to 4_560)), NavBar.EARNINGS, 1100)
         click(v, "Meses")
         open(v, "Outubro 2026")
         paparazzi.snapshot(v)

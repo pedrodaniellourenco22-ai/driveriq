@@ -45,6 +45,23 @@ class WorkdayTest {
     }
 
     @Test
+    fun theTollsOfTheMonthComeOffTheNet() {
+        val day = { date: String -> DaySummary.of(LocalDate.parse(date), 0L, 3_600_000L, 200.0, 10000, CarCosts()) }
+        val days = listOf(day("2026-09-01"), day("2026-09-02"), day("2026-10-01"))
+        val plain = Workday.byMonth(days).first { it.first == "2026-09" }.second
+        val withTolls = Workday.byMonth(days, extraTolls = mapOf("2026-09" to 4560)).first { it.first == "2026-09" }.second
+        assertEquals(4560, withTolls.viaVerdeCents)
+        assertEquals(plain.realNetCents - 4560, withTolls.realNetCents)
+        assertEquals(plain.netCents - 4560, withTolls.netCents)
+        // the other months and the bridges counted by the GPS are untouched
+        assertEquals(0, Workday.byMonth(days, extraTolls = mapOf("2026-09" to 4560)).first { it.first == "2026-10" }.second.viaVerdeCents)
+        assertEquals(plain.tollsCents, withTolls.tollsCents)
+        // both the real charging and the tolls can be in the same month
+        val both = Workday.byMonth(days, mapOf("2026-09" to 2000), mapOf("2026-09" to 4560)).first { it.first == "2026-09" }.second
+        assertEquals(plain.realNetCents + plain.chargingCents - 2000 - 4560, both.realNetCents)
+    }
+
+    @Test
     fun chargesTheBridgesOnlyIntoLisbon() {
         // 25 de Abril: Almada (south) to Alcântara (north) pays; the way back does not.
         assertEquals(Tolls.PONTE_25_ABRIL, Tolls.crossed(38.684, -9.177, 38.694, -9.176))
