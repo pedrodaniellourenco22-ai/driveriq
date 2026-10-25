@@ -22,14 +22,14 @@ class PersonalTest {
     }
 
     @Test fun theCostIsTheEnergyTheDepreciationAndTheTyresAndCleaningOnly() {
-        val plan = ExpensePlan() // depreciation 5,3 c/km, tyres 1,125 c/km, cleaning 0,4 c/km
+        val plan = ExpensePlan() // depreciation 5,3 c/km, tyres 1,125 c/km, cleaning 0,08 c/km
         val car = CarCosts() // 14 kWh/100 km, 10% losses, 44 c/kWh
         val c = Personal.costs(100.0, plan, car)
-        // 100 km: 14 kWh × 1,10 × 0,44 € = 6,78 €; depreciation 5,30 €; tyres and cleaning 1,53 €
+        // 100 km: 14 kWh × 1,10 × 0,44 € = 6,78 €; depreciation 5,30 €; tyres and cleaning 1,21 €
         assertEquals(678, c.energyCents)
         assertEquals(530, c.depreciationCents)
-        assertEquals(153, c.wearCents)
-        assertEquals(678 + 530 + 153, c.totalCents)
+        assertEquals(121, c.wearCents)
+        assertEquals(678 + 530 + 121, c.totalCents)
         // what was really paid for the charging replaces the estimate
         assertEquals(1_000, Personal.costs(100.0, plan, car, realCharging = 1_000).energyCents)
     }

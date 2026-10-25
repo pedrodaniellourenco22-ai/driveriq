@@ -111,7 +111,7 @@ data class ExpensePlan(
     val tyreLifeKm: Int = 80_000,
     /** Depreciation and cleaning, cents per km. */
     val depreciationCentsPerKm: Double = 5.3,
-    val cleaningCentsPerKm: Double = 0.4,
+    val cleaningCentsPerKm: Double = 0.08,
     /** Set aside for the social security of the independent (green receipts); off in the first year (exempt). */
     val socialSecurity: Boolean = true,
     val socialRate: Double = SOCIAL_RATE,

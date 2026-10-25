@@ -13,11 +13,11 @@ class ExpensesTest {
     }
 
     @Test fun theTyresAreSharedOverTheKm() {
-        // 900 € for 80 000 km = 1,125 c/km; with 5,3 c depreciation and 0,4 c cleaning: 6,825 c/km. 300 km: 20,48 €
+        // 900 € for 80 000 km = 1,125 c/km; with 5,3 c depreciation and 0,08 c cleaning (1 € per 1 200 km): 6,505 c/km. 300 km: 19,52 €
         val plan = ExpensePlan()
         assertEquals(1.125, plan.tyreCentsPerKm, 1e-9)
-        assertEquals(6.825, plan.wearCentsPerKm, 1e-9)
-        assertEquals(2048, plan.dayCosts(300.0, 0).wearCents)
+        assertEquals(6.505, plan.wearCentsPerKm, 1e-9)
+        assertEquals(1952, plan.dayCosts(300.0, 0).wearCents)
         // worth 28 000 € at 72 000 km, 23 300 € expected at 160 000 km: 4 700 € over 88 000 km = 5,3 c/km
         assertEquals(5.3, (28_000 - 23_300) * 100.0 / (160_000 - 72_000), 0.05)
     }
