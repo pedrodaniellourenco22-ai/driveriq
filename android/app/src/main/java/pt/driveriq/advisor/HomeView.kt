@@ -284,7 +284,8 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val next = plan.blocks.firstOrNull { !it.lunch && it.to > now } ?: return null
         val c = card()
         c.addView(spread(title("A seguir"), text("Ver conselho ›", 12f, C.green, bold = true)))
-        val where = next.zone + (next.parish?.let { " · $it" } ?: "")
+        // The parish first (where to be), the municipality after it.
+        val where = (next.parish ?: next.zone) + (next.parish?.let { " · " + next.zone } ?: "")
         c.below(text(where, 18f, C.text, bold = true), 8)
         c.addView(text("${hhmm(next.from)} – ${hhmm(next.to)} · ~${(next.grossPerHourCents / 100.0).roundToInt()} €/h", 13f, C.muted))
         c.setOnClickListener { actions.openTab(NavBar.ROUTE) }
@@ -617,8 +618,8 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         val words = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(text("${hhmm(b.from)} – ${hhmm(b.to)}", 12f, C.muted, bold = true))
-            addView(text(if (b.lunch) "Almoço" else b.zone, 17f, if (b.lunch) C.muted else C.text, bold = true))
-            if (!b.lunch) b.parish?.let { addView(text(it, 12f, C.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }) }
+            addView(text(if (b.lunch) "Almoço" else (b.parish ?: b.zone), 17f, if (b.lunch) C.muted else C.text, bold = true))
+            if (!b.lunch && b.parish != null) addView(text(b.zone, 12f, C.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         }
         line.addView(words, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (!b.lunch) {

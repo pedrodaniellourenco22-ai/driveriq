@@ -62,7 +62,8 @@ object DayPlan {
                     append("Almoço (hora mais fraca)")
                     continue
                 }
-                append(b.zone + (b.parish?.let { " ($it)" } ?: ""))
+                // The parish first, the municipality in brackets.
+                append((b.parish ?: b.zone) + (b.parish?.let { " (" + b.zone + ")" } ?: ""))
                 append(" · ~${(b.grossPerHourCents / 100.0).roundToInt()} €/h (${(b.netPerHourCents / 100.0).roundToInt()} € líq.)")
                 if (b.cases > 0) append(" · ${b.cases} vezes")
                 b.note?.let { append(" · $it") }
