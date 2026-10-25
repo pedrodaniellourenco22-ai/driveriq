@@ -273,6 +273,7 @@ class PlanReceiver : BroadcastReceiver() {
         Thread {
             try {
                 DayPlan.notify(context)
+                runCatching { Odometer.remind(context) }
             } finally {
                 pending.finish()
             }

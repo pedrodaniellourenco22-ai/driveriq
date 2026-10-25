@@ -65,6 +65,10 @@ class MainActivity : Activity() {
                 }
                 refresh()
             },
+            addReading = { km ->
+                Odometer.add(this, java.time.LocalDate.now(Zones.LISBON), km)
+                refresh()
+            },
             setKm = { month, km ->
                 KmActuals.set(this, month, km)
                 refresh()
@@ -175,7 +179,10 @@ class MainActivity : Activity() {
             actualCharging = ChargingActuals.load(this),
             extraTolls = TollActuals.load(this),
             weeklyActuals = WeeklyActuals.load(this),
-            monthKm = KmActuals.load(this),
+            // The km read from the odometer readings; the month's total put in by hand wins over them.
+            monthKm = Odometer.monthKms(Odometer.load(this)) + KmActuals.load(this),
+            odometerDue = Odometer.due(Odometer.load(this), java.time.LocalDate.now(Zones.LISBON)),
+            carKm = CarStore.load(this).odometerKm,
             dayGoalCents = prefs.dailyGoalCents,
             monthGoalCents = prefs.monthGoalCents,
             expenses = ExpensePlan.load(this),

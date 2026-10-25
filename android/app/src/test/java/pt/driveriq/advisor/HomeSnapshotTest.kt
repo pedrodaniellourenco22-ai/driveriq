@@ -116,6 +116,15 @@ class HomeSnapshotTest {
         paparazzi.snapshot(v)
     }
 
+    /** The start of the month: the app asks for the odometer, and the month shows the real km next to the GPS ones. */
+    @Test
+    fun ganhos_kmCarro() {
+        val v = screen(running.copy(odometerDue = true, carKm = 76_800.0, monthKm = mapOf("2026-10" to 4_800.0)), NavBar.EARNINGS, 1200)
+        click(v, "Meses")
+        open(v, "Outubro 2026")
+        paparazzi.snapshot(v)
+    }
+
     /** A month opened: the button for what was really paid for charging; and one with the amount already put in. */
     @Test
     fun ganhos_mesAberto() {

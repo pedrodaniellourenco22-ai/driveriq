@@ -47,6 +47,10 @@ data class HomeState(
     val weeklyActuals: Map<String, WeekEntry> = emptyMap(),
     /** The km for work put in by the driver, by month. */
     val monthKm: Map<String, Double> = emptyMap(),
+    /** The app is asking for the odometer reading (the 1st to the 3rd of the month, none put in yet). */
+    val odometerDue: Boolean = false,
+    /** The car's km now, to start the dialog from. */
+    val carKm: Double = 0.0,
     /** The usual goal for a day (cents of invoiced, 0 = off) and the goal for the month (cents of real net, 0 = off). */
     val dayGoalCents: Int = 0,
     val monthGoalCents: Int = 0,
@@ -72,6 +76,8 @@ class HomeActions(
     val setWeekly: (String, Int?, Int?) -> Unit = { _, _, _ -> },
     /** The driver puts in the km he drove for work in a month ("2026-10", from the odometer); null removes them. */
     val setKm: (String, Double?) -> Unit = { _, _ -> },
+    /** The driver puts in the km of the car's odometer, as it is now. */
+    val addReading: (Double) -> Unit = {},
     /** The driver edits a goal or an expense on the page Ganhos: "dayGoal", "monthGoal", "insurance" (euros), "irs" (%), "social" (1 = on, 0 = off). */
     val setValue: (String, Double) -> Unit = { _, _ -> },
 )
@@ -710,7 +716,7 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
         line("IRS (reserva)", t.costs.irsCents)
         box.divider(8)
         line("Líquido real", t.realNetCents, minus = false, color = if (t.realNetCents >= 0) C.green else C.red, bold = true)
-        box.below(text("${String.format(pt, "%.0f km", t.km)}${if (t.kmReal) " (postos por ti)" else ""} · ${hours(t.hours)} · ${perHour(t.realNetCents, t.hours)} líquido real", 12f, C.faint), 6)
+        box.below(text("${String.format(pt, "%.0f km", t.km)}${if (t.kmReal) " (reais" + (if (t.gpsKm > 0) "; o GPS contou %.0f".format(pt, t.gpsKm) else "") + ")" else ""} · ${hours(t.hours)} · ${perHour(t.realNetCents, t.hours)} líquido real", 12f, C.faint), 6)
         return box
     }
 
@@ -755,6 +761,13 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
                     setOnClickListener { askCharging(monthKey, label, if (t.chargingReal) t.chargingCents else null) }
                 },
                 8,
+            )
+            detail.below(
+                text("Colocar os km do carro agora (conta-quilómetros)", 13f, C.green, bold = true).apply {
+                    setPadding(0, dp(6), 0, dp(6))
+                    setOnClickListener { askReading(0.0) }
+                },
+                4,
             )
             detail.below(
                 text(if (t.kmReal) "Alterar os km do mês" else "Colocar os km do mês (conta-quilómetros)", 13f, C.green, bold = true).apply {
@@ -921,6 +934,34 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             .show()
     }
 
+    /** The card that asks for the odometer reading (the 1st to the 3rd of the month): one reading is the end of the month before and the start of this one. */
+    private fun odometerCard(carKm: Double): View {
+        val c = card()
+        c.addView(title("Km do carro"))
+        c.below(text("Início do mês: escreve os km do conta-quilómetros. Esta leitura é o fim do mês passado e o início deste, e assim os km do mês ficam reais, ao lado dos que o GPS contou.", 13f, C.text), 8)
+        c.below(pill("Colocar os km do carro", C.green, Color.parseColor("#0B0F17")) { askReading(carKm) }, 12)
+        return c
+    }
+
+    /** Asks for the odometer reading as it is now. */
+    private fun askReading(current: Double) {
+        val input = android.widget.EditText(context).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "ex. 76800"
+            if (current > 0) setText(String.format(Locale.US, "%.0f", current))
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle("Km do carro")
+            .setMessage("Os km que o conta-quilómetros mostra agora. Fica guardado com a data de hoje: a leitura do dia 1 é o fim do mês passado e o início deste.")
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()
+                if (v != null && v > 0) actions.addReading(v)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     /** Asks the km driven for work in the month, from the odometer: they replace the GPS ones for the costs that depend on the km. */
     private fun askKm(monthKey: String, label: String, current: Double?) {
         val input = android.widget.EditText(context).apply {
@@ -993,15 +1034,17 @@ class HomeView(private val context: Context, private val actions: HomeActions) {
             })
             balanceCard(days, jobCents, car, actual, state?.extraTolls.orEmpty(), state?.monthKm.orEmpty())?.let { col.below(it, 12) }
             if (state != null) col.below(editCard(state), 12)
+            if (state?.odometerDue == true) col.below(odometerCard(state.carKm), 12)
             return col
         }
         val today = LocalDate.now()
+        if (state?.odometerDue == true) col.below(odometerCard(state.carKm), 0)
         val thisWeek = days.filter { weekKey(it) == weekKey(DaySummary.of(today, 0L, null, 0.0, 0, CarCosts())) }
         val thisMonth = days.filter { it.date.year == today.year && it.date.month == today.month }
         val pair = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         pair.addView(summaryTile("Esta semana", Workday.totals(thisWeek)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
         pair.addView(summaryTile("Este mês", Workday.byMonth(days, actual, state?.extraTolls.orEmpty(), state?.monthKm.orEmpty()).firstOrNull { it.first == today.toString().take(7) }?.second ?: Workday.totals(thisMonth), state?.monthGoalCents ?: 0), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
-        col.addView(pair)
+        col.below(pair, if (state?.odometerDue == true) 12 else 0)
 
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val tabs = LinearLayout(context).apply {

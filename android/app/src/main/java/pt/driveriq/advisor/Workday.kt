@@ -72,6 +72,8 @@ data class Totals(
     val viaVerdeCents: Int = 0,
     /** The km are what the driver put in (from the odometer), not what the GPS counted. */
     val kmReal: Boolean = false,
+    /** What the GPS counted, when the km were replaced by the driver's ([kmReal]). */
+    val gpsKm: Double = 0.0,
 )
 
 /**
@@ -209,7 +211,7 @@ object Workday {
         val charging = Math.round(t.chargingCents * k).toInt()
         val wear = Math.round(t.costs.wearCents * k).toInt()
         val extra = (charging - t.chargingCents) + (wear - t.costs.wearCents)
-        return t.copy(km = km, chargingCents = charging, netCents = t.netCents - (charging - t.chargingCents), realNetCents = t.realNetCents - extra, costs = t.costs.copy(wearCents = wear), kmReal = true)
+        return t.copy(km = km, chargingCents = charging, netCents = t.netCents - (charging - t.chargingCents), realNetCents = t.realNetCents - extra, costs = t.costs.copy(wearCents = wear), kmReal = true, gpsKm = t.km)
     }
 
     /** A month's totals with the tolls the driver paid on top of the bridges ([cents], from the Via Verde statement) taken off the net. */
